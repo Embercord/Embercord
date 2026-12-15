@@ -1,0 +1,24 @@
+name: Plugin request
+description: Ask someone to build a new plugin.
+title: "[Plugin request] "
+body:
+  - type: markdown
+    attributes:
+      value: Already built it? Use the plugin proposal form instead. Use fictional examples in public reports.
+  - type: textarea
+    id: problem
+    attributes:
+      label: What problem would this plugin solve?
+    validations:
+      required: true
+  - type: textarea
+    id: behavior
+    attributes:
+      label: What should happen when you enable it?
+      description: Walk through one example and describe what you expect to see.
+    validations:
+      required: true
+  - type: textarea
+    id: references
+    attributes:
+      label: Related plugins or public examples
