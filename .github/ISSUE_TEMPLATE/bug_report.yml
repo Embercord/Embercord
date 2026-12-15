@@ -2,6 +2,15 @@ name: Bug report
 description: Report a reproducible problem with Embercord.
 title: "[Bug] "
 body:
+  - type: markdown
+    attributes:
+      value: This report is public. Keep private messages, user IDs and credentials out of it. Send sensitive reports privately to support@embercord.dev.
+  - type: input
+    id: channel
+    attributes:
+      label: Release channel or custom build
+    validations:
+      required: true
   - type: input
     id: embercord
     attributes:
@@ -33,8 +42,18 @@ body:
       label: Steps to reproduce
     validations:
       required: true
+  - type: dropdown
+    id: plugins
+    attributes:
+      label: Does this happen with optional plugins disabled?
+      options:
+        - "Yes"
+        - "No"
+        - "Not tested"
+    validations:
+      required: true
   - type: textarea
     id: logs
     attributes:
       label: Logs or screenshots
-      description: Remove tokens, identifiers, and private information before posting.
+      description: Optional. Share only a short, redacted excerpt or a cropped screenshot with fictional data.

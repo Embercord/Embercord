@@ -2,6 +2,9 @@ name: Feature request
 description: Suggest a feature or improvement for Embercord.
 title: "[Feature] "
 body:
+  - type: markdown
+    attributes:
+      value: Use the plugin request form for a new plugin. Keep personal information out of public examples.
   - type: textarea
     id: problem
     attributes:
