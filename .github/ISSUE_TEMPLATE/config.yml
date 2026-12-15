@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: Security and privacy reports
+    url: https://github.com/Embercord/Embercord/security/policy
+    about: Email support@embercord.dev privately. Keep sensitive details out of public issues.
+  - name: Support and frequently asked questions
+    url: https://embercord.dev/support/
+    about: Check release availability, compatibility and support options.
+  - name: Embercord Discord
+    url: https://discord.gg/SstR8959v8
+    about: Ask the community for help or discuss an idea before filing a request.
