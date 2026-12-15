@@ -1,6 +1,6 @@
 # Embercord
 
-Embercord is an open-source Rust mod for Discord Phoenix on Windows. The goal is to
+Embercord is an open-source Rust mod for Discord Phoenix. The goal is to
 let you choose plugins and configure them in Discord while keeping resource use low.
 
 **Pre-release** · We're preparing the first public Experimental build. This repository
@@ -10,6 +10,10 @@ installer or buildable client source yet.
 [Website](https://embercord.dev/) · [Plugin previews](https://embercord.dev/plugins/) ·
 [Downloads](https://embercord.dev/download/) · [Releases](https://github.com/Embercord/Embercord/releases) ·
 [Discord](https://discord.gg/SstR8959v8)
+
+## Platforms
+
+We’re focusing on Windows first. We plan to work on Linux once we’re happy with the Windows version. There’s no Linux release date yet.
 
 ## Release channels
 
