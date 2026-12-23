@@ -1,0 +1,25 @@
+[package]
+name = "embercord-setup"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+build = "build.rs"
+
+[[bin]]
+name = "EmbercordSetup"
+path = "src/main.rs"
+
+[dependencies]
+embercord-core.workspace = true
+serde_json.workspace = true
+
+[target.'cfg(windows)'.dependencies]
+eframe = { version = "=0.38.0", default-features = false, features = ["glow", "accesskit", "default_fonts", "clipboard"] }
+windows-sys = { workspace = true, features = ["Win32_System_Registry", "Win32_UI_Controls_Dialogs"] }
+windows = { version = "0.62", features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_Storage_FileSystem"] }
+
+[target.'cfg(windows)'.dev-dependencies]
+winit = { version = "=0.30.13", default-features = false }
+
+[lints]
+workspace = true

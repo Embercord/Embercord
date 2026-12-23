@@ -1,7 +1,11 @@
 Embercord
 Copyright (C) 2026 FletcherRenn1 and Embercord contributors
 
-Embercord's original code is licensed under the GNU General Public License,
-version 3 only (SPDX: GPL-3.0-only). See LICENSE for the full terms.
+Embercord's original Rust code in this Experimental distribution is
+licensed under the GNU General Public License, version 3 or any later
+version (SPDX: GPL-3.0-or-later). See LICENSE for the full terms.
+
+The project documentation and community templates published before the
+Experimental source release retain their original terms (GPL-3.0-only).
 
 Third-party material remains subject to its own copyright and license notices.

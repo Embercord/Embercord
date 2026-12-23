@@ -1,0 +1,43 @@
+{
+  "schema_version": 1,
+  "purpose": "Public acceptance inputs and expected results, not recorded live passes or a private profile",
+  "restart_matrix": [
+    { "active": false, "requested": false, "restart_required": false, "effective_before_restart": false, "effective_after_restart": false },
+    { "active": false, "requested": true, "restart_required": true, "effective_before_restart": false, "effective_after_restart": true },
+    { "active": true, "requested": false, "restart_required": true, "effective_before_restart": true, "effective_after_restart": false },
+    { "active": true, "requested": true, "restart_required": false, "effective_before_restart": true, "effective_after_restart": true }
+  ],
+  "plugins": [
+    {
+      "name": "NoF1",
+      "missing_preference": false,
+      "disabled_startup_entry_hooks": 1,
+      "enabled_startup_entry_hooks": 1,
+      "scenarios": [
+        { "id": "f1-disabled", "startup": false, "input": "F1 on focused Workspace", "expected": "Help opens" },
+        { "id": "f1-enabled", "startup": true, "input": "F1 on the same focused Workspace", "expected": "No Help opens through this default binding" },
+        { "id": "help-chord", "startup": "both", "input": "Ctrl+Shift+H on the same focused Workspace", "expected": "Same Help behavior as disabled baseline; native descriptor still retains this chord" },
+        { "id": "help-button", "startup": "both", "input": "Existing Help button", "expected": "Same Help route opens" },
+        { "id": "scope", "startup": "both", "input": "Other established shortcut and ordinary text input", "expected": "Same behavior as disabled baseline; no global key swallowing" },
+        { "id": "labels", "startup": "both", "input": "Native Help shortcut display", "expected": "Agrees with active startup binding set, including while a saved edit awaits restart" },
+        { "id": "restore", "startup": false, "input": "Restart after saved disable", "expected": "F1 opens Help again" }
+      ]
+    },
+    {
+      "name": "NoTypingAnimation",
+      "missing_preference": false,
+      "disabled_startup_entry_hooks": 0,
+      "enabled_startup_entry_hooks": 1,
+      "scenarios": [
+        { "id": "ordinary-dots", "startup": "both", "input": "Existing native ordinary typing-dots preview or naturally occurring indicator", "expected": "Disabled preserves native motion; enabled retains three native static dots" },
+        { "id": "avatar-dots", "startup": "both", "input": "Existing native avatar-status typing-dots preview or naturally occurring indicator", "expected": "Disabled preserves native motion; enabled retains native static dots" },
+        { "id": "content", "startup": "both", "input": "Same indicator at same size/theme", "expected": "Native geometry, color, alpha, typing-user text and visibility lifecycle remain intact" },
+        { "id": "other-motion", "startup": "both", "input": "An established unrelated native animation", "expected": "Same motion as disabled baseline" },
+        { "id": "reduced-motion", "startup": "both", "input": "Existing reduced-motion mode in a synthetic fixture or previously configured client", "expected": "Both native duration alternatives stop dots when enabled; no preference mutation by test" },
+        { "id": "restore", "startup": false, "input": "Restart after saved disable", "expected": "Native dot motion returns" }
+      ]
+    }
+  ],
+  "measurement_fields": ["binary_build", "candidate_build", "startup_value", "locator_ms", "attachment_ms", "hook_count", "sample_count", "median_ns_per_native_call", "allocations_per_call", "observation"],
+  "forbidden_test_actions": ["send messages", "emit typing requests", "invoke native renderers outside their normal owner", "change unrelated user preferences", "write real preferences from an offline fixture"]
+}

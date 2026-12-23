@@ -1,0 +1,576 @@
+{
+  "documents": [
+    {
+      "bytes": 346,
+      "id": "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-AUTHORS",
+      "sha256": "3bab8c36f6a85657504aaefb37c7ff34e29b8c917290f3d28a1f0920c992e502",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-AUTHORS.txt",
+      "upstream_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "upstream_path": "AUTHORS",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/AUTHORS"
+    },
+    {
+      "bytes": 9723,
+      "id": "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-APACHE.txt",
+      "upstream_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "upstream_path": "LICENSE-APACHE",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-APACHE"
+    },
+    {
+      "bytes": 1023,
+      "id": "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-MIT.txt",
+      "upstream_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "upstream_path": "LICENSE-MIT",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE-MIT"
+    },
+    {
+      "bytes": 1559,
+      "id": "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE.chromium",
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE.chromium.txt",
+      "upstream_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "upstream_path": "LICENSE.chromium",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8/LICENSE.chromium"
+    },
+    {
+      "bytes": 346,
+      "id": "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-AUTHORS",
+      "sha256": "3bab8c36f6a85657504aaefb37c7ff34e29b8c917290f3d28a1f0920c992e502",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-AUTHORS.txt",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "upstream_path": "AUTHORS",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/AUTHORS"
+    },
+    {
+      "bytes": 9723,
+      "id": "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE.txt",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "upstream_path": "LICENSE-APACHE",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-APACHE"
+    },
+    {
+      "bytes": 1023,
+      "id": "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT.txt",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "upstream_path": "LICENSE-MIT",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE-MIT"
+    },
+    {
+      "bytes": 1559,
+      "id": "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium",
+      "sha256": "845022e0c1db1abb41a6ba4cd3c4b674ec290f3359d9d3c78ae558d4c0ed9308",
+      "source_file": "tools/dependency-notices/accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium.txt",
+      "upstream_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "upstream_path": "LICENSE.chromium",
+      "upstream_repository": "https://github.com/AccessKit/accesskit",
+      "upstream_url": "https://raw.githubusercontent.com/AccessKit/accesskit/f3026222559c7f5f46d8f25cb7404de68eb149f0/LICENSE.chromium"
+    },
+    {
+      "bytes": 10818,
+      "id": "aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-APACHE",
+      "sha256": "10d30a673cd5e9349bdc02aeb48f14b3386d27d0da32df8f0a555d4aa16aa551",
+      "source_file": "tools/dependency-notices/aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-APACHE.txt",
+      "upstream_commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "upstream_path": "LICENSE-APACHE",
+      "upstream_repository": "https://github.com/aclysma/profiling",
+      "upstream_url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-APACHE"
+    },
+    {
+      "bytes": 1093,
+      "id": "aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-MIT",
+      "sha256": "c8167fdeeed46d3f244d3f85c5bf998ce889343691c32be2c61a8bc4b5c08333",
+      "source_file": "tools/dependency-notices/aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-MIT.txt",
+      "upstream_commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "upstream_path": "LICENSE-MIT",
+      "upstream_repository": "https://github.com/aclysma/profiling",
+      "upstream_url": "https://raw.githubusercontent.com/aclysma/profiling/8271551172eb6fa4cba47369aedd93790c623df9/LICENSE-MIT"
+    },
+    {
+      "bytes": 11358,
+      "id": "brendanzab-gl-rs-ea503e8d5fb6d73c6030e6191ce738cd3bf3433e-LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source_file": "tools/dependency-notices/brendanzab-gl-rs-ea503e8d5fb6d73c6030e6191ce738cd3bf3433e-LICENSE.txt",
+      "upstream_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "upstream_path": "LICENSE",
+      "upstream_repository": "https://github.com/brendanzab/gl-rs",
+      "upstream_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/ea503e8d5fb6d73c6030e6191ce738cd3bf3433e/LICENSE"
+    },
+    {
+      "bytes": 11358,
+      "id": "brendanzab-gl-rs-f150967b1c44ae888e6676f93f639ebc82771bdc-LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30",
+      "source_file": "tools/dependency-notices/brendanzab-gl-rs-f150967b1c44ae888e6676f93f639ebc82771bdc-LICENSE.txt",
+      "upstream_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "upstream_path": "LICENSE",
+      "upstream_repository": "https://github.com/brendanzab/gl-rs",
+      "upstream_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/LICENSE"
+    },
+    {
+      "bytes": 1338,
+      "id": "doumanash-clipboard-win-a71229f8eab05000491982a0e6b4b3e66b3e0c6c-LICENSE",
+      "sha256": "c9bff75738922193e67fa726fa225535870d2aa1059f91452c411736284ad566",
+      "source_file": "tools/dependency-notices/doumanash-clipboard-win-a71229f8eab05000491982a0e6b4b3e66b3e0c6c-LICENSE.txt",
+      "upstream_commit": "a71229f8eab05000491982a0e6b4b3e66b3e0c6c",
+      "upstream_path": "LICENSE",
+      "upstream_repository": "https://github.com/DoumanAsh/clipboard-win",
+      "upstream_url": "https://raw.githubusercontent.com/DoumanAsh/clipboard-win/a71229f8eab05000491982a0e6b4b3e66b3e0c6c/LICENSE"
+    },
+    {
+      "bytes": 10850,
+      "id": "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+      "source_file": "docs/third-party/eframe-0.38.0-LICENSE-APACHE.txt",
+      "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "upstream_path": "LICENSE-APACHE",
+      "upstream_repository": "https://github.com/emilk/egui",
+      "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/LICENSE-APACHE"
+    },
+    {
+      "bytes": 1092,
+      "id": "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+      "sha256": "95ca92f5f8ea5231f1580b3a2a799e8260af3114b900e1def5355a7f44bcf60c",
+      "source_file": "docs/third-party/eframe-0.38.0-LICENSE-MIT.txt",
+      "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "upstream_path": "LICENSE-MIT",
+      "upstream_repository": "https://github.com/emilk/egui",
+      "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/LICENSE-MIT"
+    },
+    {
+      "bytes": 1114,
+      "id": "icedland-iced-cae65b1e90451f22c65f580d4acc752c8a486754-LICENSE.txt",
+      "sha256": "93a47598376fd3f276b631e75149340087153c6ff1635a53c5790249e9124e2d",
+      "source_file": "tools/dependency-notices/icedland-iced-cae65b1e90451f22c65f580d4acc752c8a486754-LICENSE.txt.txt",
+      "upstream_commit": "cae65b1e90451f22c65f580d4acc752c8a486754",
+      "upstream_path": "LICENSE.txt",
+      "upstream_repository": "https://github.com/icedland/iced",
+      "upstream_url": "https://raw.githubusercontent.com/icedland/iced/cae65b1e90451f22c65f580d4acc752c8a486754/LICENSE.txt"
+    }
+  ],
+  "packages": [
+    {
+      "archive_sha256": "4e883d1d28c5fd5568c79ed2d2bd48d9f2fd3945c8974ed0f53690ceddb051be",
+      "declared_repository": "https://github.com/AccessKit/accesskit",
+      "documents": [
+        "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-MIT",
+        "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE-APACHE",
+        "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-LICENSE.chromium",
+        "accesskit-accesskit-f3026222559c7f5f46d8f25cb7404de68eb149f0-AUTHORS"
+      ],
+      "name": "accesskit",
+      "package_notices": [],
+      "package_path": "accesskit",
+      "path_in_vcs": "accesskit",
+      "repository": "https://github.com/AccessKit/accesskit",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion.",
+        "Root README identifies AUTHORS and Chromium-derived code license; original declared package license remains unchanged."
+      ],
+      "vcs_commit": "f3026222559c7f5f46d8f25cb7404de68eb149f0",
+      "version": "0.25.2"
+    },
+    {
+      "archive_sha256": "d3c24cf7f7bebc256ccf27aa3a1e41a3bac8c3ceb8f6a6a61ec987f9f0fca43d",
+      "declared_repository": "https://github.com/AccessKit/accesskit",
+      "documents": [
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-MIT",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-APACHE",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE.chromium",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-AUTHORS"
+      ],
+      "name": "accesskit_consumer",
+      "package_notices": [],
+      "package_path": "accesskit_consumer",
+      "path_in_vcs": "accesskit_consumer",
+      "repository": "https://github.com/AccessKit/accesskit",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion.",
+        "Root README identifies AUTHORS and Chromium-derived code license; original declared package license remains unchanged."
+      ],
+      "vcs_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "version": "0.39.3"
+    },
+    {
+      "archive_sha256": "2cf48dbd04039df6029473f97881c7302010896ff48fa1d967422f312f44a12c",
+      "declared_repository": "https://github.com/AccessKit/accesskit",
+      "documents": [
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-MIT",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-APACHE",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE.chromium",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-AUTHORS"
+      ],
+      "name": "accesskit_windows",
+      "package_notices": [],
+      "package_path": "adapters/windows",
+      "path_in_vcs": "adapters/windows",
+      "repository": "https://github.com/AccessKit/accesskit",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion.",
+        "Root README identifies AUTHORS and Chromium-derived code license; original declared package license remains unchanged."
+      ],
+      "vcs_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "version": "0.35.3"
+    },
+    {
+      "archive_sha256": "0f40e0334712f85951a788509caa660b37a55fe92fd497efc5ce246174d74964",
+      "declared_repository": "https://github.com/AccessKit/accesskit",
+      "documents": [
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-MIT",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE-APACHE",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-LICENSE.chromium",
+        "accesskit-accesskit-6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8-AUTHORS"
+      ],
+      "name": "accesskit_winit",
+      "package_notices": [],
+      "package_path": "adapters/winit",
+      "path_in_vcs": "adapters/winit",
+      "repository": "https://github.com/AccessKit/accesskit",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion.",
+        "Root README identifies AUTHORS and Chromium-derived code license; original declared package license remains unchanged."
+      ],
+      "vcs_commit": "6d0a5fef47a2b4a4395b8689eb6db9d35874f7f8",
+      "version": "0.34.3"
+    },
+    {
+      "archive_sha256": "9b76efc7832e7f5d7c01ab24ca5cd8041a47dd58e2f6054bfb53a815a2b4bf6f",
+      "declared_repository": "https://github.com/DoumanAsh/clipboard-win",
+      "documents": [
+        "doumanash-clipboard-win-a71229f8eab05000491982a0e6b4b3e66b3e0c6c-LICENSE"
+      ],
+      "name": "clipboard-win",
+      "package_notices": [],
+      "package_path": "",
+      "path_in_vcs": "",
+      "repository": "https://github.com/DoumanAsh/clipboard-win",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "a71229f8eab05000491982a0e6b4b3e66b3e0c6c",
+      "version": "5.5.0"
+    },
+    {
+      "archive_sha256": "aa37fe156f296ffe69bb2a132b513cbe06075b3f8f8157179c06f9ea7b274c05",
+      "declared_repository": "https://github.com/emilk/egui",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "ecolor",
+      "package_notices": [],
+      "package_path": "crates/ecolor",
+      "path_in_vcs": "crates/ecolor",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "3b97e2e4b2c3b6322927d71869d13046eccaf0e7c8dd6f41da503a4d5aca5278",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/eframe",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "eframe",
+      "package_notices": [],
+      "package_path": "crates/eframe",
+      "path_in_vcs": "crates/eframe",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "e31ec8afef9124ff0d878187fc02023e61af8823e328bbefd4a4c2b112ca438b",
+      "declared_repository": "https://github.com/emilk/egui",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "egui",
+      "package_notices": [],
+      "package_path": "crates/egui",
+      "path_in_vcs": "crates/egui",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "716ad746afba4b2d6ce5983692f33289f0b2d262fcf9a6ba08f10a420c0aa8bf",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/egui-winit",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "egui-winit",
+      "package_notices": [],
+      "package_path": "crates/egui-winit",
+      "path_in_vcs": "crates/egui-winit",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "b9a5431dcfd4e6df7a1fe48c2f00ecb7b82c330eb13ce38f0acc1f00bf53b696",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/egui_glow",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "egui_glow",
+      "package_notices": [],
+      "package_path": "crates/egui_glow",
+      "path_in_vcs": "crates/egui_glow",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "38818ee44b05cd130535c99758d0c991286c052ffaccf4104d2a096698c7c906",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/emath",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "emath",
+      "package_notices": [],
+      "package_path": "crates/emath",
+      "path_in_vcs": "crates/emath",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "21e2d10b3623c6d8f717d1aade61137eda2a4c40d99d4ddb06395712d3a560ac",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/epaint",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "epaint",
+      "package_notices": [],
+      "package_path": "crates/epaint",
+      "path_in_vcs": "crates/epaint",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "d0ae6efb3ef44405ea764cb736c6886414b9b9dc4cc0ffb6fb0fb68dbc42da64",
+      "declared_repository": "https://github.com/emilk/egui/tree/main/crates/epaint_default_fonts",
+      "documents": [
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-MIT",
+        "emilk-egui-21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67-LICENSE-APACHE"
+      ],
+      "name": "epaint_default_fonts",
+      "package_notices": [
+        {
+          "bytes": 3734,
+          "path": "fonts/Hack-Regular.txt",
+          "sha256": "47c0cccbeec7e8614548cc485588b28149e7874188df5f41b36efebcee285c87",
+          "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+          "upstream_path": "crates/epaint_default_fonts/fonts/Hack-Regular.txt",
+          "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/crates/epaint_default_fonts/fonts/Hack-Regular.txt"
+        },
+        {
+          "bytes": 4301,
+          "path": "fonts/OFL.txt",
+          "sha256": "6a73f9541c2de74158c0e7cf6b0a58ef774f5a780bf191f2d7ec9cc53efe2bf2",
+          "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+          "upstream_path": "crates/epaint_default_fonts/fonts/OFL.txt",
+          "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/crates/epaint_default_fonts/fonts/OFL.txt"
+        },
+        {
+          "bytes": 4673,
+          "path": "fonts/UFL.txt",
+          "sha256": "2f0015108d68627bd788d313f529c21ff4da2c2c42a5e1f3883acc83480f9002",
+          "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+          "upstream_path": "crates/epaint_default_fonts/fonts/UFL.txt",
+          "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/crates/epaint_default_fonts/fonts/UFL.txt"
+        },
+        {
+          "bytes": 761,
+          "path": "fonts/egui-icons.txt",
+          "sha256": "36dbbfd79d73974f864116879c17dd11559e1340277385f1ac52d8d29a5f5c79",
+          "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+          "upstream_path": "crates/epaint_default_fonts/fonts/egui-icons.txt",
+          "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/crates/epaint_default_fonts/fonts/egui-icons.txt"
+        },
+        {
+          "bytes": 1069,
+          "path": "fonts/emoji-icon-font-mit-license.txt",
+          "sha256": "b9d2c1d909aa149996fd4c91dcb92b2362a04431640c1d200959da94caf8cde1",
+          "upstream_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+          "upstream_path": "crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt",
+          "upstream_url": "https://raw.githubusercontent.com/emilk/egui/21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67/crates/epaint_default_fonts/fonts/emoji-icon-font-mit-license.txt"
+        }
+      ],
+      "package_path": "crates/epaint_default_fonts",
+      "path_in_vcs": "crates/epaint_default_fonts",
+      "repository": "https://github.com/emilk/egui",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion.",
+        "All five exact package font attribution texts retained, including optional-feature font texts."
+      ],
+      "vcs_commit": "21a8dcf42b84f2e8cbdcfd8b2b414488535d0d67",
+      "version": "0.38.0"
+    },
+    {
+      "archive_sha256": "1a95dfc23a2b4a9a2f5ab41d194f8bfda3cabec42af4e39f08c339eb2a0c124d",
+      "declared_repository": "https://github.com/brendanzab/gl-rs/",
+      "documents": [
+        "brendanzab-gl-rs-ea503e8d5fb6d73c6030e6191ce738cd3bf3433e-LICENSE"
+      ],
+      "name": "gl_generator",
+      "package_notices": [],
+      "package_path": "gl_generator",
+      "path_in_vcs": null,
+      "repository": "https://github.com/brendanzab/gl-rs",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "ea503e8d5fb6d73c6030e6191ce738cd3bf3433e",
+      "version": "0.14.0"
+    },
+    {
+      "archive_sha256": "c23ad4d19dca41180e835ef6fbd2c1ee655777eca086ad80dd517e0513322879",
+      "declared_repository": "https://github.com/icedland/iced",
+      "documents": [
+        "icedland-iced-cae65b1e90451f22c65f580d4acc752c8a486754-LICENSE.txt"
+      ],
+      "name": "iced-x86",
+      "package_notices": [],
+      "package_path": "src/rust/iced-x86",
+      "path_in_vcs": "src/rust/iced-x86",
+      "repository": "https://github.com/icedland/iced",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "cae65b1e90451f22c65f580d4acc752c8a486754",
+      "version": "1.22.0"
+    },
+    {
+      "archive_sha256": "e2db585e1d738fc771bf08a151420d3ed193d9d895a36df7f6f8a9456b911ddc",
+      "declared_repository": "https://github.com/brendanzab/gl-rs/",
+      "documents": [
+        "brendanzab-gl-rs-f150967b1c44ae888e6676f93f639ebc82771bdc-LICENSE"
+      ],
+      "name": "khronos_api",
+      "package_excerpts": [
+        {
+          "bytes": 1080,
+          "gitlink": {
+            "commit": "85d924a5165e7206f4c73c8c10307658dc2bbe10",
+            "gitmodules_bytes": 455,
+            "gitmodules_sha256": "6024f0df9ac9609199b69ec9bbaf3e37a73f93f306336b6ab832f63a1df4288b",
+            "gitmodules_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules",
+            "path": "khronos_api/api",
+            "review": "Pinned root .gitmodules and mode160000 git tree entries independently reviewed; pinned upstream full member bytes equal the locked package member.",
+            "root_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+            "root_repository": "https://github.com/brendanzab/gl-rs"
+          },
+          "length": 1080,
+          "notice_path": "registry-headers/WGL-LICENSE.txt",
+          "offset": 54,
+          "selection": "Windows glutin_wgl_sys 0.6.1 build.rs selects WGL 1.0; gl_generator skips registry comment metadata.",
+          "sha256": "7ef045c445242d054a04c414c512e0a37beb2e53dae44be9c5b78559c95e032c",
+          "source_member": "api/xml/wgl.xml",
+          "source_member_bytes": 104058,
+          "source_member_sha256": "41e0a2182217b099b1628757956cb103cea9660e830f4d2f9fa07bf3a3679feb",
+          "upstream_commit": "85d924a5165e7206f4c73c8c10307658dc2bbe10",
+          "upstream_path": "xml/wgl.xml",
+          "upstream_repository": "https://github.com/KhronosGroup/OpenGL-Registry",
+          "upstream_url": "https://raw.githubusercontent.com/KhronosGroup/OpenGL-Registry/85d924a5165e7206f4c73c8c10307658dc2bbe10/xml/wgl.xml"
+        },
+        {
+          "bytes": 1164,
+          "gitlink": {
+            "commit": "b6b558e7042d67fc7543383bb0e13a075f21d8ab",
+            "gitmodules_bytes": 455,
+            "gitmodules_sha256": "6024f0df9ac9609199b69ec9bbaf3e37a73f93f306336b6ab832f63a1df4288b",
+            "gitmodules_url": "https://raw.githubusercontent.com/brendanzab/gl-rs/f150967b1c44ae888e6676f93f639ebc82771bdc/.gitmodules",
+            "path": "khronos_api/api_egl",
+            "review": "Pinned root .gitmodules and mode160000 git tree entries independently reviewed; pinned upstream full member bytes equal the locked package member.",
+            "root_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+            "root_repository": "https://github.com/brendanzab/gl-rs"
+          },
+          "length": 1164,
+          "notice_path": "registry-headers/EGL-LICENSE.txt",
+          "offset": 54,
+          "selection": "Windows glutin_egl_sys 0.7.1 build.rs selects EGL 1.5 without requested EGL_ANGLE_ overlays; gl_generator drops XML comments.",
+          "sha256": "eb3e21cfe1e6d8d8702381336180735a3ebf6aceb55e027ec5286364e41ef810",
+          "source_member": "api_egl/api/egl.xml",
+          "source_member_bytes": 167957,
+          "source_member_sha256": "523fc17745545daca85c5b107b4a4c1a23dd3de39f70e499c77249e3dd6569ec",
+          "upstream_commit": "b6b558e7042d67fc7543383bb0e13a075f21d8ab",
+          "upstream_path": "api/egl.xml",
+          "upstream_repository": "https://github.com/KhronosGroup/EGL-Registry",
+          "upstream_url": "https://raw.githubusercontent.com/KhronosGroup/EGL-Registry/b6b558e7042d67fc7543383bb0e13a075f21d8ab/api/egl.xml"
+        }
+      ],
+      "package_notices": [],
+      "package_path": "khronos_api",
+      "path_in_vcs": null,
+      "repository": "https://github.com/brendanzab/gl-rs",
+      "scope_notes": [
+        "Exact package repository Apache text and selected Windows WGL/EGL complete copyright/license comments retained. Other bundled ANGLE/WebGL/extension data attribution is not inferred; final per-binary attribution/legal review remains open."
+      ],
+      "vcs_commit": "f150967b1c44ae888e6676f93f639ebc82771bdc",
+      "version": "3.1.0"
+    },
+    {
+      "archive_sha256": "3d595e54a326bc53c1c197b32d295e14b169e3cfeaa8dc82b529f947fba6bcf5",
+      "declared_repository": "https://github.com/aclysma/profiling",
+      "documents": [
+        "aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-MIT",
+        "aclysma-profiling-8271551172eb6fa4cba47369aedd93790c623df9-LICENSE-APACHE"
+      ],
+      "name": "profiling",
+      "package_notices": [],
+      "package_path": "profiling",
+      "path_in_vcs": "profiling",
+      "repository": "https://github.com/aclysma/profiling",
+      "scope_notes": [
+        "Exact pinned upstream texts retained; no legal compatibility or final attribution conclusion."
+      ],
+      "vcs_commit": "8271551172eb6fa4cba47369aedd93790c623df9",
+      "version": "1.0.18"
+    }
+  ],
+  "schema_version": 1,
+  "scope": "Reviewed supplemental text retention for 17 exact locked packages; not legal compatibility or full attribution clearance."
+}

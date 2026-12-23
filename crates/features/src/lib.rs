@@ -1,0 +1,29 @@
+//! Feature logic independent of the access gate, injector, JavaScript and Phoenix's binary ABI.
+
+pub mod better_search;
+pub mod composer;
+pub mod draft_workspace;
+pub mod fix_images_quality;
+pub mod game_activity_toggle;
+pub mod image_zoom;
+pub mod links;
+pub mod message_click_actions;
+pub mod message_logger;
+pub mod multi_call_companion;
+pub mod no_reply_mention;
+pub mod no_track;
+pub mod notification_rules;
+pub mod notifications;
+pub mod notification_log_codec;
+pub mod pin_dms;
+pub mod read_all_notifications_button;
+pub mod relationship_notifier;
+pub mod send_timestamps;
+pub mod server_info;
+pub mod silent_typing;
+pub mod user_settings;
+pub mod valid_reply;
+pub mod valid_user;
+pub mod voice_chat_double_click;
+pub mod voice_session_toolkit;
+pub mod volume_booster;

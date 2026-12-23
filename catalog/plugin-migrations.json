@@ -1,0 +1,76 @@
+{
+  "schema": 1,
+  "helper": {
+    "source": "api/Settings.ts",
+    "line": 235,
+    "sha256": "274602600b94235b312c7b722e5c5bd5a5a28d98be908dd687fa9bbc3239a6bd"
+  },
+  "ordering": "disjoint-rules; aliases-left-to-right",
+  "migrations": [
+    {
+      "new_name": "AlwaysExpandRoles",
+      "old_names": [
+        "ShowAllRoles"
+      ],
+      "source": "plugins/alwaysExpandRoles/index.ts",
+      "line": 23
+    },
+    {
+      "new_name": "CustomCommands",
+      "old_names": [
+        "MessageTags"
+      ],
+      "source": "plugins/customCommands/index.ts",
+      "line": 90
+    },
+    {
+      "new_name": "ExpressionManager",
+      "old_names": [
+        "ExpressionCloner",
+        "EmoteCloner"
+      ],
+      "source": "plugins/expressionManager/index.tsx",
+      "line": 347
+    },
+    {
+      "new_name": "FullSearchContext",
+      "old_names": [
+        "SearchReply"
+      ],
+      "source": "plugins/fullSearchContext/index.tsx",
+      "line": 80
+    },
+    {
+      "new_name": "GifProviderSwitcher",
+      "old_names": [
+        "TenorGifSearch"
+      ],
+      "source": "plugins/gifProviderSwitcher/index.tsx",
+      "line": 82
+    },
+    {
+      "new_name": "HideMedia",
+      "old_names": [
+        "HideAttachments"
+      ],
+      "source": "plugins/hideAttachments/index.tsx",
+      "line": 41
+    },
+    {
+      "new_name": "MusicRichPresence",
+      "old_names": [
+        "LastFMRichPresence"
+      ],
+      "source": "plugins/musicRichPresence/index.tsx",
+      "line": 283
+    },
+    {
+      "new_name": "UserMessagesPronouns",
+      "old_names": [
+        "PronounDB"
+      ],
+      "source": "plugins/userMessagesPronouns/index.ts",
+      "line": 26
+    }
+  ]
+}

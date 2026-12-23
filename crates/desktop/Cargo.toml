@@ -1,0 +1,44 @@
+[package]
+name = "embercord-desktop"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[lib]
+name = "embercord"
+crate-type = ["cdylib"]
+
+[features]
+native-development-hooks = ["dep:png", "embercord-core/official-ui-fixture"]
+
+[dependencies]
+image = { version = "0.25.10", default-features = false, features = ["png", "gif"] }
+embercord-core.workspace = true
+chrono = { version = "0.4.46", default-features = false, features = ["std"] }
+embercord-features.workspace = true
+phoenix-hook.workspace = true
+phoenix-sigs.workspace = true
+serde.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+log = "0.4"
+iced-x86.workspace = true
+memchr.workspace = true
+png = { version = "0.18.1", optional = true }
+
+[lints]
+workspace = true
+
+[dev-dependencies]
+phoenix-sigs = { workspace = true, features = ["file"] }
+
+[dependencies.embercord-plugin-api]
+path = '../plugin-api'
+
+[dependencies.windows-sys]
+workspace = true
+features = ["Win32_System_ProcessStatus", "Win32_System_SystemInformation", "Win32_UI_Controls_Dialogs", "Win32_Globalization", "Win32_System_Time", "Win32_Graphics_Dwm", "Win32_Graphics_Gdi"]
+
+[target.'cfg(windows)'.dependencies.windows]
+version = "0.62"
+features = ["Win32_Foundation", "Win32_System_Com", "Win32_UI_Shell", "Win32_UI_Shell_Common", "Win32_Storage_FileSystem"]

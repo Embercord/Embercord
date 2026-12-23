@@ -1,0 +1,24 @@
+[package]
+name = "embercord-launcher"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+
+[[bin]]
+name = "Embercord"
+path = "src/main.rs"
+
+[dependencies]
+embercord-core.workspace = true
+serde_json.workspace = true
+sha2.workspace = true
+zeroize = "=1.9.2"
+
+[target.'cfg(windows)'.dependencies]
+windows-sys = { workspace = true, features = ["Win32_NetworkManagement_IpHelper", "Win32_Networking_WinSock", "Win32_System_Environment", "Win32_System_Pipes", "Win32_Globalization", "Win32_Security_Cryptography"] }
+
+[dev-dependencies]
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["std", "zeroize"] }
+
+[lints]
+workspace = true

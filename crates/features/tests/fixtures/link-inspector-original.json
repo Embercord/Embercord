@@ -1,0 +1,5232 @@
+{
+  "source": "Local Vencord LinkInspector original functions, synthetic inputs only",
+  "inspections": [
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://EXAMPLE.com",
+      "expected": {
+        "raw": "https://EXAMPLE.com",
+        "clean": "https://example.com/",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+      "expected": {
+        "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+        "clean": "https://example.com/b?x=~%20",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+      "expected": {
+        "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+        "clean": "http://a/?keep=%7E+z#f",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": [
+          "REF",
+          "source",
+          "utm_a",
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+      "expected": {
+        "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+        "clean": "https://a/?keep=%EF%BF%BD&flag=",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_source",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#f",
+      "expected": {
+        "raw": "https://a/?ref=1#f",
+        "clean": "https://a/#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&ref=1&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&ref=1&y=2",
+        "clean": "https://a/?x=1&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&y=2",
+        "clean": "https://a/?x=1&&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref&",
+      "expected": {
+        "raw": "https://a/?ref&",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%72%65%66=1&REF=2",
+      "expected": {
+        "raw": "https://a/?%72%65%66=1&REF=2",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?UTM_=1",
+      "expected": {
+        "raw": "https://a/?UTM_=1",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "UTM_"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm=1",
+      "expected": {
+        "raw": "https://a/?utm=1",
+        "clean": "https://a/?utm=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?referrer=1",
+      "expected": {
+        "raw": "https://a/?referrer=1",
+        "clean": "https://a/?referrer=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user:pass@127.0.0.1/a.EXE",
+      "expected": {
+        "raw": "http://user:pass@127.0.0.1/a.EXE",
+        "clean": "http://user:pass@127.0.0.1/a.EXE",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Destination uses a raw IP address.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user@xn--xample-9ua.com/a.exe",
+      "expected": {
+        "raw": "http://user@xn--xample-9ua.com/a.exe",
+        "clean": "http://user@xn--xample-9ua.com/a.exe",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Domain contains Punycode; verify it carefully for lookalike characters.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://@a/",
+      "expected": {
+        "raw": "https://@a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://:pass@a/",
+      "expected": {
+        "raw": "https://:pass@a/",
+        "clean": "https://:pass@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://user:@a/",
+      "expected": {
+        "raw": "https://user:@a/",
+        "clean": "https://user@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a%2eexe",
+      "expected": {
+        "raw": "https://a/a%2eexe",
+        "clean": "https://a/a%2eexe",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe/",
+      "expected": {
+        "raw": "https://a/a.exe/",
+        "clean": "https://a/a.exe/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe?ref=1#p",
+      "expected": {
+        "raw": "https://a/a.exe?ref=1#p",
+        "clean": "https://a/a.exe#p",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.bat",
+      "expected": {
+        "raw": "https://a/a.bat",
+        "clean": "https://a/a.bat",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.py",
+      "expected": {
+        "raw": "https://a/a.py",
+        "clean": "https://a/a.py",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.vbs",
+      "expected": {
+        "raw": "https://a/a.vbs",
+        "clean": "https://a/a.vbs",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.EXE%20",
+      "expected": {
+        "raw": "https://a/a.EXE%20",
+        "clean": "https://a/a.EXE%20",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://éxample.com",
+      "expected": {
+        "raw": "https://éxample.com",
+        "clean": "https://xn--xample-9ua.com/",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://faß.de",
+      "expected": {
+        "raw": "https://faß.de",
+        "clean": "https://xn--fa-hia.de/",
+        "hostname": "xn--fa-hia.de",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://xn--example.com",
+      "expected": {
+        "raw": "https://xn--example.com",
+        "clean": "https://xn--example.com",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://☃.net",
+      "expected": {
+        "raw": "https://☃.net",
+        "clean": "https://xn--n3h.net/",
+        "hostname": "xn--n3h.net",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[::1]/",
+      "expected": {
+        "raw": "https://[::1]/",
+        "clean": "https://[::1]/",
+        "hostname": "[::1]",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://[::ffff:127.0.0.1]/",
+      "expected": {
+        "raw": "http://[::ffff:127.0.0.1]/",
+        "clean": "http://[::ffff:7f00:1]/",
+        "hostname": "[::ffff:7f00:1]",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0x7f000001/",
+      "expected": {
+        "raw": "http://0x7f000001/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://127.1/",
+      "expected": {
+        "raw": "http://127.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0177.0.0.1/",
+      "expected": {
+        "raw": "http://0177.0.0.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://4294967295/",
+      "expected": {
+        "raw": "http://4294967295/",
+        "clean": "http://255.255.255.255/",
+        "hostname": "255.255.255.255",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://256.0.0.1/",
+      "expected": {
+        "raw": "http://256.0.0.1/",
+        "clean": "http://256.0.0.1/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:65536/",
+      "expected": {
+        "raw": "https://a:65536/",
+        "clean": "https://a:65536/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:/",
+      "expected": {
+        "raw": "https://a:/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": " https://a/\t",
+      "expected": {
+        "raw": " https://a/\t",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:\\a\\b?ref=1",
+      "expected": {
+        "raw": "https:\\a\\b?ref=1",
+        "clean": "https://a/b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:/a/",
+      "expected": {
+        "raw": "https:/a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http:a/b",
+      "expected": {
+        "raw": "http:a/b",
+        "clean": "http://a/b",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+      "expected": {
+        "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+        "clean": "https://a/%ZZ?x=%25ZZ",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a b?ref=x",
+      "expected": {
+        "raw": "https://a/a b?ref=x",
+        "clean": "https://a/a%20b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[",
+      "expected": {
+        "raw": "https://[",
+        "clean": "https://[",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "not a url",
+      "expected": {
+        "raw": "not a url",
+        "clean": "not a url",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "",
+      "expected": {
+        "raw": "",
+        "clean": "",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "ftp://a/file.exe?ref=1",
+      "expected": {
+        "raw": "ftp://a/file.exe?ref=1",
+        "clean": "ftp://a/file.exe",
+        "hostname": "a",
+        "protocol": "ftp:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "mailto:a@example.com",
+      "expected": {
+        "raw": "mailto:a@example.com",
+        "clean": "mailto:a@example.com",
+        "hostname": "",
+        "protocol": "mailto:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "data:text/plain,hello",
+      "expected": {
+        "raw": "data:text/plain,hello",
+        "clean": "data:text/plain,hello",
+        "hostname": "",
+        "protocol": "data:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "file:///C:/a.exe",
+      "expected": {
+        "raw": "file:///C:/a.exe",
+        "clean": "file:///C:/a.exe",
+        "hostname": "",
+        "protocol": "file:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+      "expected": {
+        "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+        "clean": "https://a/?x=1&Y=2&z=3&keep=4",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_é=1&REF=2&ref=3",
+      "expected": {
+        "raw": "https://a/?utm_é=1&REF=2&ref=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_é",
+          "REF",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=1&x=%00#f",
+      "expected": {
+        "raw": "https://a/?utm_a=1&x=%00#f",
+        "clean": "https://a/?x=%00#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+      "expected": {
+        "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+        "clean": "https://a/?x=a+b&x=%2B&x=%21%7E*%27%28%29",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&ref=2&REF=3",
+      "expected": {
+        "raw": "https://a/?ref=1&ref=2&REF=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=%FF&x=1",
+      "expected": {
+        "raw": "https://a/?utm_a=%FF&x=1",
+        "clean": "https://a/?x=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#",
+      "expected": {
+        "raw": "https://a/?ref=1#",
+        "clean": "https://a/#",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://EXAMPLE.com",
+      "expected": {
+        "raw": "https://EXAMPLE.com",
+        "clean": "https://EXAMPLE.com",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+      "expected": {
+        "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+        "clean": "HTTPS://Example.COM:443/a/../b?x=~%20",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+      "expected": {
+        "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+        "clean": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+      "expected": {
+        "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+        "clean": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#f",
+      "expected": {
+        "raw": "https://a/?ref=1#f",
+        "clean": "https://a/?ref=1#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&ref=1&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&ref=1&y=2",
+        "clean": "https://a/?x=1&&ref=1&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&y=2",
+        "clean": "https://a/?x=1&&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref&",
+      "expected": {
+        "raw": "https://a/?ref&",
+        "clean": "https://a/?ref&",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%72%65%66=1&REF=2",
+      "expected": {
+        "raw": "https://a/?%72%65%66=1&REF=2",
+        "clean": "https://a/?%72%65%66=1&REF=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?UTM_=1",
+      "expected": {
+        "raw": "https://a/?UTM_=1",
+        "clean": "https://a/?UTM_=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm=1",
+      "expected": {
+        "raw": "https://a/?utm=1",
+        "clean": "https://a/?utm=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?referrer=1",
+      "expected": {
+        "raw": "https://a/?referrer=1",
+        "clean": "https://a/?referrer=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user:pass@127.0.0.1/a.EXE",
+      "expected": {
+        "raw": "http://user:pass@127.0.0.1/a.EXE",
+        "clean": "http://user:pass@127.0.0.1/a.EXE",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Destination uses a raw IP address.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user@xn--xample-9ua.com/a.exe",
+      "expected": {
+        "raw": "http://user@xn--xample-9ua.com/a.exe",
+        "clean": "http://user@xn--xample-9ua.com/a.exe",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Domain contains Punycode; verify it carefully for lookalike characters.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://@a/",
+      "expected": {
+        "raw": "https://@a/",
+        "clean": "https://@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://:pass@a/",
+      "expected": {
+        "raw": "https://:pass@a/",
+        "clean": "https://:pass@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://user:@a/",
+      "expected": {
+        "raw": "https://user:@a/",
+        "clean": "https://user:@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a%2eexe",
+      "expected": {
+        "raw": "https://a/a%2eexe",
+        "clean": "https://a/a%2eexe",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe/",
+      "expected": {
+        "raw": "https://a/a.exe/",
+        "clean": "https://a/a.exe/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe?ref=1#p",
+      "expected": {
+        "raw": "https://a/a.exe?ref=1#p",
+        "clean": "https://a/a.exe?ref=1#p",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.bat",
+      "expected": {
+        "raw": "https://a/a.bat",
+        "clean": "https://a/a.bat",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.py",
+      "expected": {
+        "raw": "https://a/a.py",
+        "clean": "https://a/a.py",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.vbs",
+      "expected": {
+        "raw": "https://a/a.vbs",
+        "clean": "https://a/a.vbs",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.EXE%20",
+      "expected": {
+        "raw": "https://a/a.EXE%20",
+        "clean": "https://a/a.EXE%20",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://éxample.com",
+      "expected": {
+        "raw": "https://éxample.com",
+        "clean": "https://éxample.com",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://faß.de",
+      "expected": {
+        "raw": "https://faß.de",
+        "clean": "https://faß.de",
+        "hostname": "xn--fa-hia.de",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://xn--example.com",
+      "expected": {
+        "raw": "https://xn--example.com",
+        "clean": "https://xn--example.com",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://☃.net",
+      "expected": {
+        "raw": "https://☃.net",
+        "clean": "https://☃.net",
+        "hostname": "xn--n3h.net",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[::1]/",
+      "expected": {
+        "raw": "https://[::1]/",
+        "clean": "https://[::1]/",
+        "hostname": "[::1]",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://[::ffff:127.0.0.1]/",
+      "expected": {
+        "raw": "http://[::ffff:127.0.0.1]/",
+        "clean": "http://[::ffff:127.0.0.1]/",
+        "hostname": "[::ffff:7f00:1]",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0x7f000001/",
+      "expected": {
+        "raw": "http://0x7f000001/",
+        "clean": "http://0x7f000001/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://127.1/",
+      "expected": {
+        "raw": "http://127.1/",
+        "clean": "http://127.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0177.0.0.1/",
+      "expected": {
+        "raw": "http://0177.0.0.1/",
+        "clean": "http://0177.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://4294967295/",
+      "expected": {
+        "raw": "http://4294967295/",
+        "clean": "http://4294967295/",
+        "hostname": "255.255.255.255",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://256.0.0.1/",
+      "expected": {
+        "raw": "http://256.0.0.1/",
+        "clean": "http://256.0.0.1/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:65536/",
+      "expected": {
+        "raw": "https://a:65536/",
+        "clean": "https://a:65536/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:/",
+      "expected": {
+        "raw": "https://a:/",
+        "clean": "https://a:/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": " https://a/\t",
+      "expected": {
+        "raw": " https://a/\t",
+        "clean": " https://a/\t",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:\\a\\b?ref=1",
+      "expected": {
+        "raw": "https:\\a\\b?ref=1",
+        "clean": "https:\\a\\b?ref=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:/a/",
+      "expected": {
+        "raw": "https:/a/",
+        "clean": "https:/a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http:a/b",
+      "expected": {
+        "raw": "http:a/b",
+        "clean": "http:a/b",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+      "expected": {
+        "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+        "clean": "https://a/%ZZ?x=%ZZ&ref=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a b?ref=x",
+      "expected": {
+        "raw": "https://a/a b?ref=x",
+        "clean": "https://a/a b?ref=x",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[",
+      "expected": {
+        "raw": "https://[",
+        "clean": "https://[",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "not a url",
+      "expected": {
+        "raw": "not a url",
+        "clean": "not a url",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "",
+      "expected": {
+        "raw": "",
+        "clean": "",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "ftp://a/file.exe?ref=1",
+      "expected": {
+        "raw": "ftp://a/file.exe?ref=1",
+        "clean": "ftp://a/file.exe?ref=1",
+        "hostname": "a",
+        "protocol": "ftp:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "mailto:a@example.com",
+      "expected": {
+        "raw": "mailto:a@example.com",
+        "clean": "mailto:a@example.com",
+        "hostname": "",
+        "protocol": "mailto:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "data:text/plain,hello",
+      "expected": {
+        "raw": "data:text/plain,hello",
+        "clean": "data:text/plain,hello",
+        "hostname": "",
+        "protocol": "data:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "file:///C:/a.exe",
+      "expected": {
+        "raw": "file:///C:/a.exe",
+        "clean": "file:///C:/a.exe",
+        "hostname": "",
+        "protocol": "file:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+      "expected": {
+        "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+        "clean": "https://a/?x=1&Y=2&z=3&keep=4",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_é=1&REF=2&ref=3",
+      "expected": {
+        "raw": "https://a/?utm_é=1&REF=2&ref=3",
+        "clean": "https://a/?utm_é=1&REF=2&ref=3",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=1&x=%00#f",
+      "expected": {
+        "raw": "https://a/?utm_a=1&x=%00#f",
+        "clean": "https://a/?utm_a=1&x=%00#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+      "expected": {
+        "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+        "clean": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&ref=2&REF=3",
+      "expected": {
+        "raw": "https://a/?ref=1&ref=2&REF=3",
+        "clean": "https://a/?ref=1&ref=2&REF=3",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=%FF&x=1",
+      "expected": {
+        "raw": "https://a/?utm_a=%FF&x=1",
+        "clean": "https://a/?utm_a=%FF&x=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": false,
+        "extraTrackingParameters": "",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#",
+      "expected": {
+        "raw": "https://a/?ref=1#",
+        "clean": "https://a/?ref=1#",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://EXAMPLE.com",
+      "expected": {
+        "raw": "https://EXAMPLE.com",
+        "clean": "https://example.com/",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+      "expected": {
+        "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+        "clean": "https://example.com/b?x=~%20",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+      "expected": {
+        "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+        "clean": "http://a/?keep=%7E+z#f",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": [
+          "REF",
+          "source",
+          "utm_a",
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+      "expected": {
+        "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+        "clean": "https://a/?keep=%EF%BF%BD&flag=",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_source",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#f",
+      "expected": {
+        "raw": "https://a/?ref=1#f",
+        "clean": "https://a/#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&ref=1&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&ref=1&y=2",
+        "clean": "https://a/?x=1&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&y=2",
+        "clean": "https://a/?x=1&&y=2",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref&",
+      "expected": {
+        "raw": "https://a/?ref&",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%72%65%66=1&REF=2",
+      "expected": {
+        "raw": "https://a/?%72%65%66=1&REF=2",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?UTM_=1",
+      "expected": {
+        "raw": "https://a/?UTM_=1",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "UTM_"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm=1",
+      "expected": {
+        "raw": "https://a/?utm=1",
+        "clean": "https://a/?utm=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?referrer=1",
+      "expected": {
+        "raw": "https://a/?referrer=1",
+        "clean": "https://a/?referrer=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user:pass@127.0.0.1/a.EXE",
+      "expected": {
+        "raw": "http://user:pass@127.0.0.1/a.EXE",
+        "clean": "http://user:pass@127.0.0.1/a.EXE",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user@xn--xample-9ua.com/a.exe",
+      "expected": {
+        "raw": "http://user@xn--xample-9ua.com/a.exe",
+        "clean": "http://user@xn--xample-9ua.com/a.exe",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "http:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://@a/",
+      "expected": {
+        "raw": "https://@a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://:pass@a/",
+      "expected": {
+        "raw": "https://:pass@a/",
+        "clean": "https://:pass@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://user:@a/",
+      "expected": {
+        "raw": "https://user:@a/",
+        "clean": "https://user@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a%2eexe",
+      "expected": {
+        "raw": "https://a/a%2eexe",
+        "clean": "https://a/a%2eexe",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe/",
+      "expected": {
+        "raw": "https://a/a.exe/",
+        "clean": "https://a/a.exe/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe?ref=1#p",
+      "expected": {
+        "raw": "https://a/a.exe?ref=1#p",
+        "clean": "https://a/a.exe#p",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.bat",
+      "expected": {
+        "raw": "https://a/a.bat",
+        "clean": "https://a/a.bat",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.py",
+      "expected": {
+        "raw": "https://a/a.py",
+        "clean": "https://a/a.py",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.vbs",
+      "expected": {
+        "raw": "https://a/a.vbs",
+        "clean": "https://a/a.vbs",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.EXE%20",
+      "expected": {
+        "raw": "https://a/a.EXE%20",
+        "clean": "https://a/a.EXE%20",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://éxample.com",
+      "expected": {
+        "raw": "https://éxample.com",
+        "clean": "https://xn--xample-9ua.com/",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://faß.de",
+      "expected": {
+        "raw": "https://faß.de",
+        "clean": "https://xn--fa-hia.de/",
+        "hostname": "xn--fa-hia.de",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://xn--example.com",
+      "expected": {
+        "raw": "https://xn--example.com",
+        "clean": "https://xn--example.com",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://☃.net",
+      "expected": {
+        "raw": "https://☃.net",
+        "clean": "https://xn--n3h.net/",
+        "hostname": "xn--n3h.net",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[::1]/",
+      "expected": {
+        "raw": "https://[::1]/",
+        "clean": "https://[::1]/",
+        "hostname": "[::1]",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://[::ffff:127.0.0.1]/",
+      "expected": {
+        "raw": "http://[::ffff:127.0.0.1]/",
+        "clean": "http://[::ffff:7f00:1]/",
+        "hostname": "[::ffff:7f00:1]",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0x7f000001/",
+      "expected": {
+        "raw": "http://0x7f000001/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://127.1/",
+      "expected": {
+        "raw": "http://127.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0177.0.0.1/",
+      "expected": {
+        "raw": "http://0177.0.0.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://4294967295/",
+      "expected": {
+        "raw": "http://4294967295/",
+        "clean": "http://255.255.255.255/",
+        "hostname": "255.255.255.255",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://256.0.0.1/",
+      "expected": {
+        "raw": "http://256.0.0.1/",
+        "clean": "http://256.0.0.1/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:65536/",
+      "expected": {
+        "raw": "https://a:65536/",
+        "clean": "https://a:65536/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:/",
+      "expected": {
+        "raw": "https://a:/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": " https://a/\t",
+      "expected": {
+        "raw": " https://a/\t",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:\\a\\b?ref=1",
+      "expected": {
+        "raw": "https:\\a\\b?ref=1",
+        "clean": "https://a/b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:/a/",
+      "expected": {
+        "raw": "https:/a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http:a/b",
+      "expected": {
+        "raw": "http:a/b",
+        "clean": "http://a/b",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+      "expected": {
+        "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+        "clean": "https://a/%ZZ?x=%25ZZ",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a b?ref=x",
+      "expected": {
+        "raw": "https://a/a b?ref=x",
+        "clean": "https://a/a%20b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[",
+      "expected": {
+        "raw": "https://[",
+        "clean": "https://[",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "not a url",
+      "expected": {
+        "raw": "not a url",
+        "clean": "not a url",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "",
+      "expected": {
+        "raw": "",
+        "clean": "",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "ftp://a/file.exe?ref=1",
+      "expected": {
+        "raw": "ftp://a/file.exe?ref=1",
+        "clean": "ftp://a/file.exe",
+        "hostname": "a",
+        "protocol": "ftp:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "mailto:a@example.com",
+      "expected": {
+        "raw": "mailto:a@example.com",
+        "clean": "mailto:a@example.com",
+        "hostname": "",
+        "protocol": "mailto:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "data:text/plain,hello",
+      "expected": {
+        "raw": "data:text/plain,hello",
+        "clean": "data:text/plain,hello",
+        "hostname": "",
+        "protocol": "data:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "file:///C:/a.exe",
+      "expected": {
+        "raw": "file:///C:/a.exe",
+        "clean": "file:///C:/a.exe",
+        "hostname": "",
+        "protocol": "file:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+      "expected": {
+        "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+        "clean": "https://a/?x=1&Y=2&z=3&keep=4",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_é=1&REF=2&ref=3",
+      "expected": {
+        "raw": "https://a/?utm_é=1&REF=2&ref=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_é",
+          "REF",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=1&x=%00#f",
+      "expected": {
+        "raw": "https://a/?utm_a=1&x=%00#f",
+        "clean": "https://a/?x=%00#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+      "expected": {
+        "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+        "clean": "https://a/?x=a+b&x=%2B&x=%21%7E*%27%28%29",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&ref=2&REF=3",
+      "expected": {
+        "raw": "https://a/?ref=1&ref=2&REF=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=%FF&x=1",
+      "expected": {
+        "raw": "https://a/?utm_a=%FF&x=1",
+        "clean": "https://a/?x=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "",
+        "warnHttp": false,
+        "warnPunycode": false,
+        "warnIpAddress": false,
+        "warnExecutable": false,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#",
+      "expected": {
+        "raw": "https://a/?ref=1#",
+        "clean": "https://a/#",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://EXAMPLE.com",
+      "expected": {
+        "raw": "https://EXAMPLE.com",
+        "clean": "https://example.com/",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+      "expected": {
+        "raw": "HTTPS://Example.COM:443/a/../b?x=~%20",
+        "clean": "https://example.com/b",
+        "hostname": "example.com",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "x"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+      "expected": {
+        "raw": "http://a/?REF=x&source=y&utm_a=1&utm_a=2&keep=~%20z#f",
+        "clean": "http://a/?keep=%7E+z#f",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": [
+          "REF",
+          "source",
+          "utm_a",
+          "utm_a"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+      "expected": {
+        "raw": "https://a/?%75tm_source=1&keep=%FF&flag&ref=2",
+        "clean": "https://a/?keep=%EF%BF%BD&flag=",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_source",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#f",
+      "expected": {
+        "raw": "https://a/?ref=1#f",
+        "clean": "https://a/#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&ref=1&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&ref=1&y=2",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "x",
+          "ref",
+          "y"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&&y=2",
+      "expected": {
+        "raw": "https://a/?x=1&&y=2",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "x",
+          "y"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref&",
+      "expected": {
+        "raw": "https://a/?ref&",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?%72%65%66=1&REF=2",
+      "expected": {
+        "raw": "https://a/?%72%65%66=1&REF=2",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?UTM_=1",
+      "expected": {
+        "raw": "https://a/?UTM_=1",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "UTM_"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm=1",
+      "expected": {
+        "raw": "https://a/?utm=1",
+        "clean": "https://a/?utm=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?referrer=1",
+      "expected": {
+        "raw": "https://a/?referrer=1",
+        "clean": "https://a/?referrer=1",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user:pass@127.0.0.1/a.EXE",
+      "expected": {
+        "raw": "http://user:pass@127.0.0.1/a.EXE",
+        "clean": "http://user:pass@127.0.0.1/a.EXE",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Destination uses a raw IP address.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://user@xn--xample-9ua.com/a.exe",
+      "expected": {
+        "raw": "http://user@xn--xample-9ua.com/a.exe",
+        "clean": "http://user@xn--xample-9ua.com/a.exe",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "URL contains embedded credentials.",
+          "Domain contains Punycode; verify it carefully for lookalike characters.",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://@a/",
+      "expected": {
+        "raw": "https://@a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://:pass@a/",
+      "expected": {
+        "raw": "https://:pass@a/",
+        "clean": "https://:pass@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://user:@a/",
+      "expected": {
+        "raw": "https://user:@a/",
+        "clean": "https://user@a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "URL contains embedded credentials."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a%2eexe",
+      "expected": {
+        "raw": "https://a/a%2eexe",
+        "clean": "https://a/a%2eexe",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe/",
+      "expected": {
+        "raw": "https://a/a.exe/",
+        "clean": "https://a/a.exe/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.exe?ref=1#p",
+      "expected": {
+        "raw": "https://a/a.exe?ref=1#p",
+        "clean": "https://a/a.exe#p",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.bat",
+      "expected": {
+        "raw": "https://a/a.bat",
+        "clean": "https://a/a.bat",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.py",
+      "expected": {
+        "raw": "https://a/a.py",
+        "clean": "https://a/a.py",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.vbs",
+      "expected": {
+        "raw": "https://a/a.vbs",
+        "clean": "https://a/a.vbs",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a.EXE%20",
+      "expected": {
+        "raw": "https://a/a.EXE%20",
+        "clean": "https://a/a.EXE%20",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://éxample.com",
+      "expected": {
+        "raw": "https://éxample.com",
+        "clean": "https://xn--xample-9ua.com/",
+        "hostname": "xn--xample-9ua.com",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://faß.de",
+      "expected": {
+        "raw": "https://faß.de",
+        "clean": "https://xn--fa-hia.de/",
+        "hostname": "xn--fa-hia.de",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://xn--example.com",
+      "expected": {
+        "raw": "https://xn--example.com",
+        "clean": "https://xn--example.com",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://☃.net",
+      "expected": {
+        "raw": "https://☃.net",
+        "clean": "https://xn--n3h.net/",
+        "hostname": "xn--n3h.net",
+        "protocol": "https:",
+        "warnings": [
+          "Domain contains Punycode; verify it carefully for lookalike characters."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[::1]/",
+      "expected": {
+        "raw": "https://[::1]/",
+        "clean": "https://[::1]/",
+        "hostname": "[::1]",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://[::ffff:127.0.0.1]/",
+      "expected": {
+        "raw": "http://[::ffff:127.0.0.1]/",
+        "clean": "http://[::ffff:7f00:1]/",
+        "hostname": "[::ffff:7f00:1]",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0x7f000001/",
+      "expected": {
+        "raw": "http://0x7f000001/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://127.1/",
+      "expected": {
+        "raw": "http://127.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://0177.0.0.1/",
+      "expected": {
+        "raw": "http://0177.0.0.1/",
+        "clean": "http://127.0.0.1/",
+        "hostname": "127.0.0.1",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://4294967295/",
+      "expected": {
+        "raw": "http://4294967295/",
+        "clean": "http://255.255.255.255/",
+        "hostname": "255.255.255.255",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Destination uses a raw IP address."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http://256.0.0.1/",
+      "expected": {
+        "raw": "http://256.0.0.1/",
+        "clean": "http://256.0.0.1/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:65536/",
+      "expected": {
+        "raw": "https://a:65536/",
+        "clean": "https://a:65536/",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a:/",
+      "expected": {
+        "raw": "https://a:/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": " https://a/\t",
+      "expected": {
+        "raw": " https://a/\t",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:\\a\\b?ref=1",
+      "expected": {
+        "raw": "https:\\a\\b?ref=1",
+        "clean": "https://a/b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https:/a/",
+      "expected": {
+        "raw": "https:/a/",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "http:a/b",
+      "expected": {
+        "raw": "http:a/b",
+        "clean": "http://a/b",
+        "hostname": "a",
+        "protocol": "http:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+      "expected": {
+        "raw": "https://a/%ZZ?x=%ZZ&ref=1",
+        "clean": "https://a/%ZZ",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "x",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/a b?ref=x",
+      "expected": {
+        "raw": "https://a/a b?ref=x",
+        "clean": "https://a/a%20b",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://[",
+      "expected": {
+        "raw": "https://[",
+        "clean": "https://[",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "not a url",
+      "expected": {
+        "raw": "not a url",
+        "clean": "not a url",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "",
+      "expected": {
+        "raw": "",
+        "clean": "",
+        "hostname": "Invalid URL",
+        "protocol": "unknown",
+        "warnings": [
+          "This URL could not be parsed."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "ftp://a/file.exe?ref=1",
+      "expected": {
+        "raw": "ftp://a/file.exe?ref=1",
+        "clean": "ftp://a/file.exe",
+        "hostname": "a",
+        "protocol": "ftp:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": [
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "mailto:a@example.com",
+      "expected": {
+        "raw": "mailto:a@example.com",
+        "clean": "mailto:a@example.com",
+        "hostname": "",
+        "protocol": "mailto:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "data:text/plain,hello",
+      "expected": {
+        "raw": "data:text/plain,hello",
+        "clean": "data:text/plain,hello",
+        "hostname": "",
+        "protocol": "data:",
+        "warnings": [
+          "Connection is not encrypted (HTTP)."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "file:///C:/a.exe",
+      "expected": {
+        "raw": "file:///C:/a.exe",
+        "clean": "file:///C:/a.exe",
+        "hostname": "",
+        "protocol": "file:",
+        "warnings": [
+          "Connection is not encrypted (HTTP).",
+          "Link points to an executable or script file."
+        ],
+        "removed": []
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+      "expected": {
+        "raw": "https://a/?x=1&Y=2&z=3&keep=4",
+        "clean": "https://a/?keep=4",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "x",
+          "Y",
+          "z"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_é=1&REF=2&ref=3",
+      "expected": {
+        "raw": "https://a/?utm_é=1&REF=2&ref=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_é",
+          "REF",
+          "ref"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=1&x=%00#f",
+      "expected": {
+        "raw": "https://a/?utm_a=1&x=%00#f",
+        "clean": "https://a/#f",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a",
+          "x"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+      "expected": {
+        "raw": "https://a/?ref=1&x=a+b&x=%2B&x=!~*'()",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "x",
+          "x",
+          "x"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1&ref=2&REF=3",
+      "expected": {
+        "raw": "https://a/?ref=1&ref=2&REF=3",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref",
+          "ref",
+          "REF"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?utm_a=%FF&x=1",
+      "expected": {
+        "raw": "https://a/?utm_a=%FF&x=1",
+        "clean": "https://a/",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "utm_a",
+          "x"
+        ]
+      }
+    },
+    {
+      "options": {
+        "stripTracking": true,
+        "extraTrackingParameters": "X,\nY﻿Z",
+        "warnHttp": true,
+        "warnPunycode": true,
+        "warnIpAddress": true,
+        "warnExecutable": true,
+        "showOpenButton": true,
+        "showMessageMenu": true
+      },
+      "raw": "https://a/?ref=1#",
+      "expected": {
+        "raw": "https://a/?ref=1#",
+        "clean": "https://a/#",
+        "hostname": "a",
+        "protocol": "https:",
+        "warnings": [],
+        "removed": [
+          "ref"
+        ]
+      }
+    }
+  ],
+  "extraction": [
+    {
+      "content": "",
+      "expected": []
+    },
+    {
+      "content": "https:// https://. https://ab",
+      "expected": [
+        "https://",
+        "https://ab"
+      ]
+    },
+    {
+      "content": "x HTTPS://a/x(y) https://b/﻿ https://c/` https://a/] https://d/?ref=x!!! HTTPS://a/x",
+      "expected": [
+        "HTTPS://a/x",
+        "https://b/",
+        "https://c/`",
+        "https://a/]",
+        "https://d/?ref=x"
+      ]
+    },
+    {
+      "content": "<https://a/> (https://b/) https://a/a(b)c https://a/a[b] https://a/a\"! https://a/a,",
+      "expected": [
+        "https://a/",
+        "https://b/",
+        "https://a/a",
+        "https://a/a[b]"
+      ]
+    },
+    {
+      "content": "https://a/https://b/ HTTP://a/ httpS://a/ https://a/",
+      "expected": [
+        "https://a/https://b/",
+        "HTTP://a/",
+        "httpS://a/",
+        "https://a/"
+      ]
+    },
+    {
+      "content": "https://a/ https://b/ https://c/​https://d/",
+      "expected": [
+        "https://a/",
+        "https://b/",
+        "https://c/​https://d/"
+      ]
+    },
+    {
+      "content": "https://a/\u000bhttps://b/\fhttps://c/﻿https://d/",
+      "expected": [
+        "https://a/",
+        "https://b/",
+        "https://c/",
+        "https://d/"
+      ]
+    },
+    {
+      "content": "https://x.!?;:'\" http://y/), https://z/?q=(x)",
+      "expected": [
+        "https://x",
+        "http://y/",
+        "https://z/?q="
+      ]
+    }
+  ]
+}

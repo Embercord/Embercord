@@ -1,0 +1,141 @@
+{
+  "schema": 1,
+  "dependency_policy": "reject",
+  "scope": "User-requested exclusions cover FakeNitro, paid-feature entitlement spoofing, hidden-channel visibility, and the four custom plugins requested on December 13. Other included plugin behavior remains in scope.",
+  "excluded": [
+    {
+      "id": "FakeNitro",
+      "user_constraint": "Skip FakeNitro and plugins bypassing paid perks.",
+      "reason": "Imitates Nitro-only emoji/sticker behavior and bypasses premium theme, icon and stream-quality eligibility.",
+      "evidence": [
+        {
+          "source": "src/plugins/fakeNitro/index.tsx at 383409e6a6ec9008ee8a7496500f1e75f17824d1",
+          "finding": "enableEmojiBypass, enableStickerBypass and enableStreamQualityBypass options; canUsePremiumAppIcons patch; guildPremiumTier removal and isPremium theme override."
+        }
+      ]
+    },
+    {
+      "id": "FakeProfileThemes",
+      "user_constraint": "Skip paid-perk bypass equivalents to FakeNitro.",
+      "reason": "Overrides profile-theme edit eligibility and imitates paid profile themes through encoded bio colors.",
+      "evidence": [
+        {
+          "source": "src/plugins/fakeProfileThemes/index.tsx at 383409e6a6ec9008ee8a7496500f1e75f17824d1",
+          "finding": "patches canEditThemes() to return true; preview passes canUsePremiumCustomization=true; colorDecodeHook decodes theme colors from the bio."
+        }
+      ]
+    },
+    {
+      "id": "SpotifyCrack",
+      "user_constraint": "Skip paid-perk bypass and entitlement spoofing equivalents.",
+      "reason": "Spoofs a Spotify Premium subscription to enable free listen-along.",
+      "evidence": [
+        {
+          "source": "src/plugins/spotifyCrack/index.ts at 383409e6a6ec9008ee8a7496500f1e75f17824d1",
+          "finding": "SPOTIFY_PROFILE_UPDATE replacement assigns response body.product=\"premium\" before the isPremium check."
+        }
+      ]
+    },
+    {
+      "id": "ShowHiddenChannels",
+      "user_constraint": "Skip the plugin that shows hidden channels.",
+      "reason": "Enumerates and renders channels the user lacks permission to view.",
+      "evidence": [
+        {
+          "source": "src/plugins/showHiddenChannels/index.tsx at 383409e6a6ec9008ee8a7496500f1e75f17824d1",
+          "finding": "isHiddenChannel alters channel list render levels and renders HiddenChannelLockScreen for inaccessible channels; source description explicitly states hidden channel visibility."
+        }
+      ]
+    },
+    {
+      "id": "DraftWorkspace",
+      "user_constraint": "Skip the draft plugin.",
+      "reason": "The user removed the custom reusable draft workspace from the Embercord port and release scope.",
+      "evidence": [
+        {
+          "source": "userplugins/draftWorkspace/index.tsx",
+          "finding": "DraftWorkspace owns the reusable draft editor, saved records, command and chat-bar entry."
+        }
+      ]
+    },
+    {
+      "id": "VoiceSessionToolkit",
+      "user_constraint": "Skip the voice session plugin.",
+      "reason": "The user removed the custom voice session and participant history tracker from scope.",
+      "evidence": [
+        {
+          "source": "userplugins/voiceSessionToolkit/index.tsx",
+          "finding": "VoiceSessionToolkit observes voice state and stores local voice session summaries."
+        }
+      ]
+    },
+    {
+      "id": "NotificationRules",
+      "user_constraint": "Skip the “stalker” plugin, confirmed as NotificationRules.",
+      "reason": "The user removed the custom watcher for selected users and channels from scope.",
+      "evidence": [
+        {
+          "source": "userplugins/notificationRules/index.tsx",
+          "finding": "NotificationRules watches selected users and channels and matches incoming messages for notifications."
+        }
+      ]
+    },
+    {
+      "id": "MultiCallCompanion",
+      "user_constraint": "Skip the double voice call plugin.",
+      "reason": "The user removed the custom browser call companion and its Custom Tools hub from scope.",
+      "evidence": [
+        {
+          "source": "userplugins/multiCallCompanion/index.tsx",
+          "finding": "MultiCallCompanion opens a second Discord browser session and offers a desktop call rejoin alert."
+        }
+      ]
+    }
+  ],
+  "reviewed_retained": [
+    {
+      "ids": [
+        "ClientTheme"
+      ],
+      "reason": "Own color/CSS styling via startClientTheme; no paid-theme eligibility override."
+    },
+    {
+      "ids": [
+        "Decor",
+        "USRBG"
+      ],
+      "reason": "Custom third-party decoration/banner assets; reviewed source integrates external assets rather than claiming ownership of paid Discord assets or spoofing subscription entitlement."
+    },
+    {
+      "ids": [
+        "CopyEmojiMarkdown",
+        "CopyStickerLinks",
+        "ExpressionManager",
+        "StickerPaste"
+      ],
+      "reason": "Copy, clone/manage or insert available emoji/sticker links; not FakeNitro entitlement or premium eligibility patches."
+    },
+    {
+      "ids": [
+        "ShowHiddenThings"
+      ],
+      "reason": "Timeout icons, invites-paused indicator and member mod-view UI; no hidden-channel enumeration in reviewed source."
+    },
+    {
+      "ids": [
+        "WebScreenShare",
+        "WebScreenShareFixes"
+      ],
+      "reason": "Browser capture constraints and codec/preview fixes; reviewed source does not spoof subscription or paid-feature eligibility."
+    },
+    {
+      "ids": [
+        "SuperReactionTweaks",
+        "CharacterCounter",
+        "NoProfileThemes",
+        "NoPendingCount"
+      ],
+      "reason": "Honor existing premium state or customize/remove UI; no premium entitlement grant."
+    }
+  ]
+}
