@@ -140,7 +140,7 @@ pub unsafe fn drain(
     #[cfg(all(feature = "native-development-hooks", windows, target_arch = "x86_64"))]
     crate::gateway_dispatch_observation::flush();
     #[cfg(all(windows, target_arch = "x86_64"))]
-    let _ = std::panic::catch_unwind(|| crate::relationship_notifier::native::drain(window,app));
+    let _ = std::panic::catch_unwind(|| crate::relationship_notifier::native::drain(window, app));
     let schedule = crate::update_ui::drain();
     let due = crate::shared_ui_deadlines::take_due();
     if schedule || !due.is_empty() {
@@ -156,6 +156,14 @@ pub unsafe fn drain(
     }
     #[cfg(target_arch = "x86_64")]
     crate::settings_official_runtime::refresh_updater(app);
+    // A failed plugin restart changes the cached Plugins banner. Notify its owner once; a
+    // Settings page in another window repaints from a later drain or its own next render.
+    #[cfg(all(windows, target_arch = "x86_64"))]
+    if crate::update_restart::relaunch_result_unseen()
+        && crate::modal::notify_settings(window, app).is_some()
+    {
+        crate::update_restart::relaunch_result_shown();
+    }
     #[cfg(target_arch = "x86_64")]
     crate::gpui::notification_log_panel::drain(window, app);
     crate::draft_workspace::drain();

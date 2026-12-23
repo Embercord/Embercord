@@ -128,7 +128,7 @@ fn new_receipt(bundle: &AuthenticatedBootstrapBundle) -> Result<Vec<u8>, Error> 
     ))
     .map_err(|_| Error::OwnershipChanged)
 }
-fn settled(root: &Path) -> Result<(), Error> {
+pub(crate) fn settled(root: &Path) -> Result<(), Error> {
     for name in [
         "install.json",
         "update-journal.json",

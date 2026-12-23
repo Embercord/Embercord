@@ -201,7 +201,12 @@ fn saved(state: &mut State, generation: u32, success: bool, extra: bool) {
         state.extra_resync |= extra;
     }
 }
-unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: *mut c_void) {
+unsafe extern "C" fn switched(
+    data: *const u64,
+    checked: u8,
+    window: *mut c_void,
+    app: *mut c_void,
+) {
     if data.is_null() {
         return;
     }
@@ -229,6 +234,9 @@ unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: 
             refresh::redraw();
         }
     });
+    // Settings is a cached view: a platform redraw alone reuses its last frame, so the
+    // switch and any save error showed only after the next input. Notify the owner.
+    let _ = std::panic::catch_unwind(|| crate::modal::notify_input(window, app));
 }
 fn accepts_extra_change(state: &State, token: u64) -> bool {
     state.settings && state.generation != 0 && state.generation == (token >> 32) as u32

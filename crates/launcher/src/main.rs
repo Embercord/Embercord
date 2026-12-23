@@ -948,8 +948,14 @@ mod windows {
     }
 
     pub fn launch(arguments: &[OsString]) -> Result<(), String> {
-        let installation = phoenix_installation::resolve_default()
-            .map_err(|error| format!("Could not select the official Phoenix installation: {error}. Refresh Discord's installation before starting Embercord."))?;
+        let installation = match phoenix_installation::resolve_default() {
+            Ok(installation) => installation,
+            // Discord is set to another build (Electron, stock or with a mod that patches its
+            // files). Embercord stays installed and unchanged and starts again once Discord is
+            // back on Phoenix. Until then this shortcut opens Discord exactly as its own would.
+            Err(phoenix_installation::Error::WrongDistribution) => return open_selected_discord(),
+            Err(error) => return Err(format!("Could not select the official Phoenix installation: {error}. Refresh Discord's installation before starting Embercord.")),
+        };
         let distribution = installation.distribution();
         launch_with_source(arguments, installation, || {
             let folder = launcher_folder(distribution)?;
@@ -1278,6 +1284,15 @@ mod windows {
                 MB_ICONWARNING,
             );
         }
+    }
+
+    /// Open whatever Discord build is selected through Discord's own starter. Nothing of
+    /// Embercord is loaded, staged or changed.
+    fn open_selected_discord() -> Result<(), String> {
+        let local = std::env::var_os("LOCALAPPDATA").ok_or("LOCALAPPDATA is unavailable")?;
+        let starter = phoenix_installation::official_starter(std::path::Path::new(&local))
+            .map_err(|error| format!("Discord is not set to Phoenix, and Discord's own starter could not be opened: {error}."))?;
+        open_plain_discord_path(&starter)
     }
 
     /// Start stock Discord directly after an Embercord child already exited.

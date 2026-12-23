@@ -371,6 +371,76 @@ impl std::fmt::Debug for AuthenticatedBootstrapBundle {
     }
 }
 
+/// Publisher signature, key scope and strict metadata only. No payload member has been checked:
+/// this proves which six sizes/hashes the publisher signed, so a caller can decide whether to
+/// fetch members, but it grants no install authority until `into_bundle` checks all six bytes.
+pub struct AuthenticatedBootstrapManifest {
+    manifest: Manifest,
+    envelope: Vec<u8>,
+    identity: String,
+    key_id: String,
+}
+impl std::fmt::Debug for AuthenticatedBootstrapManifest {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        f.debug_struct("AuthenticatedBootstrapManifest")
+            .field("identity", &self.identity)
+            .field("sequence", &self.sequence())
+            .finish_non_exhaustive()
+    }
+}
+
+/// Authenticate a bootstrap envelope without the payload files. No I/O.
+pub fn authenticate_envelope(
+    keys: &Keyring,
+    envelope: &[u8],
+) -> Result<AuthenticatedBootstrapManifest, Error> {
+    let (manifest, exact, key_id) = authenticate_manifest(keys, envelope)?;
+    Ok(AuthenticatedBootstrapManifest {
+        manifest,
+        envelope: envelope.to_vec(),
+        identity: digest(&exact),
+        key_id,
+    })
+}
+
+impl AuthenticatedBootstrapManifest {
+    pub fn sequence(&self) -> u64 {
+        self.manifest.metadata.sequence
+    }
+    pub fn channel(&self) -> Channel {
+        self.manifest.metadata.channel
+    }
+    pub fn numeric_version(&self) -> Version {
+        self.manifest.metadata.version
+    }
+    pub fn identity(&self) -> &str {
+        &self.identity
+    }
+    /// Signed (size, lowercase SHA-256) of one fixed member, by its fixed file name.
+    pub fn member(&self, name: &str) -> Option<(u64, &str)> {
+        self.manifest
+            .artifacts
+            .iter()
+            .find(|artifact| artifact.name == name)
+            .map(|artifact| (artifact.size, artifact.sha256.as_str()))
+    }
+    /// Check all six exact members and return the full authenticated bundle proof.
+    pub fn into_bundle(
+        self,
+        payload: &BootstrapPayload<'_>,
+    ) -> Result<AuthenticatedBootstrapBundle, Error> {
+        check_payload(&self.manifest, payload)?;
+        let version = self.manifest.metadata.version;
+        Ok(AuthenticatedBootstrapBundle {
+            manifest: self.manifest,
+            envelope: self.envelope,
+            identity: self.identity,
+            version: format!("{}.{}.{}", version.major, version.minor, version.patch),
+            key_id: self.key_id,
+        })
+    }
+}
+
 /// Reauthenticate historical bundles for exact installed-state/recovery checks, with no I/O.
 /// New admission also requires trusted freshness policy and the relevant guarded empty-root or
 /// exact-predecessor replacement transaction. Historical authentication is never activation.
@@ -379,16 +449,7 @@ pub fn verify_bundle(
     envelope: &[u8],
     payload: &BootstrapPayload<'_>,
 ) -> Result<AuthenticatedBootstrapBundle, Error> {
-    let (manifest, exact, key_id) = authenticate_manifest(keys, envelope)?;
-    check_payload(&manifest, payload)?;
-    let version = manifest.metadata.version;
-    Ok(AuthenticatedBootstrapBundle {
-        manifest,
-        envelope: envelope.to_vec(),
-        identity: digest(&exact),
-        version: format!("{}.{}.{}", version.major, version.minor, version.patch),
-        key_id,
-    })
+    authenticate_envelope(keys, envelope)?.into_bundle(payload)
 }
 
 pub fn verify_bundle_for_context(
@@ -621,6 +682,32 @@ mod tests {
             }),
             Err(Error::WrongPredecessor)
         );
+    }
+
+    #[test]
+    fn envelope_only_authentication_exposes_signed_members_but_no_bundle_without_bytes() {
+        let source = manifest_bytes(&metadata(4, None), &payload(true)).unwrap();
+        let signed = sign_manifest(&key(), &source).unwrap();
+        let manifest = authenticate_envelope(&keys(), signed.bytes()).unwrap();
+        assert_eq!(manifest.sequence(), 4);
+        assert_eq!(manifest.channel(), Channel::Stable);
+        let launcher = payload(true).launcher;
+        assert_eq!(
+            manifest.member("Embercord.exe"),
+            Some((launcher.len() as u64, digest(launcher).as_str()))
+        );
+        assert_eq!(manifest.member("embercord.dll"), None);
+        assert!(matches!(
+            authenticate_envelope(&keys(), signed.bytes())
+                .unwrap()
+                .into_bundle(&payload(false)),
+            Err(Error::MemberHash)
+        ));
+        let bundle = manifest.into_bundle(&payload(true)).unwrap();
+        assert_eq!(bundle.sequence(), 4);
+        assert!(authenticate_envelope(&keys(), &source).is_err());
+        let stranger = sign_manifest(&SigningKey::from_bytes(&[72; 32]), &source).unwrap();
+        assert!(authenticate_envelope(&keys(), stranger.bytes()).is_err());
     }
 
     #[test]

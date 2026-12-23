@@ -112,6 +112,9 @@ pub(crate) unsafe fn after_settings_change(window: *mut c_void, app: *mut c_void
     }
 }
 pub(crate) fn notice(checked: bool) -> Option<&'static str> {
+    if checked && crate::settings_official::plugin_skipped(ID) {
+        return Some(crate::settings_official::SKIPPED_NOTICE);
+    }
     (checked && !attached()).then_some("Restart Discord to enable.")
 }
 pub(crate) fn toolbox_available() -> bool {
@@ -178,7 +181,9 @@ pub(crate) fn prepare(
         },
     })
 }
-pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+/// Everything attach needs that this plugin does not install itself. Checked before any hook,
+/// so a failure can skip the plugin and leave Discord unchanged.
+pub(crate) fn prerequisites() -> Result<(), String> {
     let (_, glyphs) = gpui::native_button_metadata().ok_or("Activity button metadata")?;
     if !input::clicks_ready()
         || !input::owned_mouse_down_available()
@@ -191,6 +196,10 @@ pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), S
     {
         return Err("Activity toggle requires the native Workspace, button and tooltip".into());
     }
+    Ok(())
+}
+pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+    prerequisites()?;
     #[cfg(feature = "native-development-hooks")]
     super::recorder::begin()?;
     prepared.panel.attach(image, render_panel_button)?;

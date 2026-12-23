@@ -1116,7 +1116,7 @@ fn offline_producer_verifies_real_source_zip_then_store_and_selector_accept_exac
     fs::copy(&archive, dist.join("Embercord-source.zip")).unwrap();
     let metadata = t.base.join("producer-metadata.json");
     fs::write(&metadata, serde_json::to_vec(&json!({
-        "release_id":release.id,"version":{"major":0,"minor":1,"patch":0},"sequence":1,"channel":"stable",
+        "release_id":release.id,"version":numeric_version(),"sequence":1,"channel":"stable",
         "artifact_base_url":"https://updates.example.invalid","minimum_bootstrap":{"major":0,"minor":1,"patch":0},
         "protocol":1,"runtime_abi":1,"package_abi":1,"catalog_schema":1,"settings":{"read_min":1,"read_max":1,"write":1},
         "issued_at":1000,"verification_time":1500,"source_profile":"dev-fast",
@@ -1202,4 +1202,12 @@ fn offline_producer_verifies_real_source_zip_then_store_and_selector_accept_exac
         SelectedFrom::Active
     );
     assert_eq!(fs::read(&seed).unwrap(), [71; 32]);
+}
+
+/// The workspace version as {major, minor, patch}; the producer requires it to match the
+/// source build declaration, so the fixture follows every version bump.
+fn numeric_version() -> serde_json::Value {
+    let numeric = env!("CARGO_PKG_VERSION").split('-').next().unwrap();
+    let parts: Vec<u64> = numeric.split('.').map(|part| part.parse().unwrap()).collect();
+    serde_json::json!({"major": parts[0], "minor": parts[1], "patch": parts[2]})
 }

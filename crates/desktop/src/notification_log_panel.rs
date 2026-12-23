@@ -473,6 +473,15 @@ pub(crate) fn notify(window: *mut c_void, app: *mut c_void) -> Option<()> {
     owner.user.notify(app)
 }
 
+/// Repaint the Settings owner offered by the Main tab in this window, for any modal.
+pub(crate) fn notify_host(window: *mut c_void, app: *mut c_void) -> Option<()> {
+    let host = HOST.with_borrow(Clone::clone)?;
+    if window_key(window) != Some(host.window) {
+        return None;
+    }
+    host.user.notify(app)
+}
+
 fn owns_current_scope(window: *mut c_void, app: *mut c_void) -> bool {
     let owner = PANEL.with_borrow(|state| state.as_ref()?.owner.clone());
     owner.is_some_and(|owner| owns_scope(&owner, window, app))

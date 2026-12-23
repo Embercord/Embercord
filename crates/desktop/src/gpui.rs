@@ -309,8 +309,10 @@ unsafe extern "C" fn button_callback(
             return;
         };
         #[cfg(target_arch = "x86_64")]
-        if matches!(&action, Action::CheckUpdates | Action::DownloadUpdate(_) | Action::RestartForUpdate(_))
-            && crate::update_host::account_binding_enabled()
+        if matches!(
+            &action,
+            Action::CheckUpdates | Action::DownloadUpdate(_) | Action::RestartForUpdate(_)
+        ) && crate::update_host::account_binding_enabled()
         {
             // Revalidate the actual button's Window before using an earlier account's
             // check or restart. This callback holds no App or updater mutex.
@@ -365,12 +367,15 @@ unsafe extern "C" fn button_callback(
             Action::ManageUi => {
                 drop(app);
                 crate::ui_elements::open();
+                // The cached Settings page must repaint now, not on the next unrelated input.
+                let _ = crate::modal::notify_settings(window, native_app);
                 return;
             }
             Action::Expand(id) => {
                 if id == "LinkInspector" {
                     drop(app);
                     crate::link_inspector::open_settings();
+                    let _ = crate::modal::notify_settings(window, native_app);
                     return;
                 }
                 drop(app);
@@ -380,6 +385,7 @@ unsafe extern "C" fn button_callback(
                     return;
                 }
                 crate::plugin_settings::open(&id);
+                let _ = crate::modal::notify_settings(window, native_app);
                 return;
             }
             Action::OpenDataFolder => {
@@ -390,12 +396,15 @@ unsafe extern "C" fn button_callback(
             Action::NotificationSettings => {
                 drop(app);
                 notification_panel::open();
+                let _ = crate::modal::notify_settings(window, native_app);
                 return;
             }
             Action::RestartForPlugins => {
                 drop(app);
                 // The updater's verified launcher handoff, reopening the active release.
                 crate::update_restart::relaunch();
+                // Show "Restarting..." now; a platform redraw alone reuses the cached page.
+                let _ = crate::modal::notify_settings(window, native_app);
                 crate::refresh::redraw();
                 return;
             }
@@ -709,7 +718,14 @@ pub(crate) fn render_tab_for(
             match mode {
                 Ok(mode) => {
                     let (_, label, detail) = update_mode_option(mode);
-                    preferences = b.push_div(preferences, paragraph(&b, "Update mode for all accounts on this installation", detail));
+                    preferences = b.push_div(
+                        preferences,
+                        paragraph(
+                            &b,
+                            "Update mode for all accounts on this installation",
+                            detail,
+                        ),
+                    );
                     let choices = [
                         UpdateMode::Manual,
                         UpdateMode::NotifyOnly,
@@ -1206,11 +1222,14 @@ fn restart_notice(
             ) != active
         })
     };
-    [("NoF1", no_f1, "No F1"), ("NoTypingAnimation", typing, "No Typing Animation")]
-        .into_iter()
-        .filter(|(id, active, _)| changed(id, *active))
-        .map(|(_, _, name)| name)
-        .collect()
+    [
+        ("NoF1", no_f1, "No F1"),
+        ("NoTypingAnimation", typing, "No Typing Animation"),
+    ]
+    .into_iter()
+    .filter(|(id, active, _)| changed(id, *active))
+    .map(|(_, _, name)| name)
+    .collect()
 }
 
 /// Every plugin whose saved switch differs from what this Discord session started with.
@@ -1267,7 +1286,10 @@ fn restart_banner_copy(names: &[String], failed: bool) -> Option<(&'static str, 
     let detail = if failed {
         "Couldn't restart automatically. Close and reopen Discord.".to_owned()
     } else {
-        format!("Restart Discord to apply changes to {}.", restart_names(names))
+        format!(
+            "Restart Discord to apply changes to {}.",
+            restart_names(names)
+        )
     };
     Some(("Embercord needs a restart to apply these changes", detail))
 }
@@ -1456,20 +1478,16 @@ fn plugin_heading(count: usize) -> String {
     format!("{count} {noun}")
 }
 
-// Keep the plugin's own description. A pending restart is shown on the notice line below it,
-// like availability and error messages.
+// The plugin card always shows its own description; the banner at the top of the list covers
+// pending restarts. Availability and error messages still appear on the notice line.
 fn card_status<'a>(
     summary: &'a str,
     checked: bool,
     notice: Option<&'a str>,
 ) -> (&'a str, Option<&'a str>) {
     match (notice, checked) {
-        (Some("Restart Discord to apply." | "Restart Discord to enable."), true) => {
-            (summary, Some("Restart Discord to turn this plugin on."))
-        }
-        (Some("Restart Discord to apply."), false) => {
-            (summary, Some("Restart Discord to turn this plugin off."))
-        }
+        // The banner at the top of the list covers pending restarts; the card stays unchanged.
+        (Some("Restart Discord to apply." | "Restart Discord to enable."), _) => (summary, None),
         _ => (summary, notice),
     }
 }
@@ -1481,12 +1499,18 @@ fn pending_restart_keeps_description_and_heading_without_hiding_failures() {
     assert_eq!(plugin_heading(15), "15 plugins");
     assert_eq!(restart_banner_copy(&[], false), None);
     assert_eq!(restart_banner_copy(&[], true), None);
-    let names = |list: &[&str]| list.iter().map(|name| (*name).to_owned()).collect::<Vec<_>>();
+    let names = |list: &[&str]| {
+        list.iter()
+            .map(|name| (*name).to_owned())
+            .collect::<Vec<_>>()
+    };
     let (title, detail) = restart_banner_copy(&names(&["No F1"]), false).unwrap();
     assert_eq!(title, "Embercord needs a restart to apply these changes");
     assert_eq!(detail, "Restart Discord to apply changes to No F1.");
     assert_eq!(
-        restart_banner_copy(&names(&["No F1", "Fake Nitro"]), false).unwrap().1,
+        restart_banner_copy(&names(&["No F1", "Fake Nitro"]), false)
+            .unwrap()
+            .1,
         "Restart Discord to apply changes to No F1 and Fake Nitro."
     );
     assert_eq!(
@@ -1504,11 +1528,9 @@ fn pending_restart_keeps_description_and_heading_without_hiding_failures() {
         (false, "Restart Discord to apply.", "off"),
     ] {
         let (body, extra) = card_status("Description", checked, Some(text));
+        let _ = action;
         assert_eq!(body, "Description");
-        assert_eq!(
-            extra,
-            Some(format!("Restart Discord to turn this plugin {action}.").as_str())
-        );
+        assert!(extra.is_none());
     }
     for message in [
         None,
@@ -1672,6 +1694,8 @@ pub fn render_page(out: *mut RawAnyElement, window: *mut c_void, native_app: *mu
     b.style_div(&mut root, |style| {
         style.length(style.at.size[0], gpui_px(700.0))
     });
+    // This render shows the latest restart result; the UI queue need not notify again.
+    crate::update_restart::relaunch_result_shown();
     if let Some(banner) = restart_banner(&b, &pending_restarts(&app)) {
         root = b.push_div(root, banner);
     }

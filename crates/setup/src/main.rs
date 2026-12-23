@@ -53,7 +53,10 @@ fn resolve_phoenix_target(
 
 fn main() {
     let quiet_requested = std::env::args().skip(1).any(|arg| arg == "--quiet");
-    let headless_requested = std::env::args().nth(1).as_deref() == Some("--upgrade-bootstrap");
+    let headless_requested = matches!(
+        std::env::args().nth(1).as_deref(),
+        Some("--upgrade-bootstrap" | "--apply-bootstrap")
+    );
     match run() {
         Ok(RunOutcome::Complete) => {}
         #[cfg(windows)]
@@ -726,6 +729,40 @@ mod argument_tests {
     }
 
     #[test]
+    fn apply_bootstrap_requires_exactly_one_root_and_envelope() {
+        let args = |values: &[&str]| values.iter().map(|v| (*v).to_owned()).collect::<Vec<_>>();
+        let parsed = super::parse_apply_bootstrap(&args(&[
+            "--apply-bootstrap",
+            "--envelope",
+            "C:\\t\\e.json",
+            "--root",
+            "C:\\u\\Embercord",
+        ]))
+        .unwrap();
+        assert_eq!(parsed.root, std::path::PathBuf::from("C:\\u\\Embercord"));
+        assert_eq!(parsed.envelope, std::path::PathBuf::from("C:\\t\\e.json"));
+        for bad in [
+            vec!["--apply-bootstrap"],
+            vec!["--apply-bootstrap", "--root", "C:\\u\\Embercord"],
+            vec!["--apply-bootstrap", "--envelope", "C:\\t\\e.json"],
+            vec!["--apply-bootstrap", "--root", "a", "--root", "b"],
+            vec!["--apply-bootstrap", "--root", "a", "--quiet"],
+            vec!["--apply-bootstrap", "--root", "--envelope", "e"],
+            vec!["--apply-bootstrap", "--envelope", "e", "extra"],
+        ] {
+            assert!(super::parse_apply_bootstrap(&args(&bad)).is_err());
+        }
+        // Not an action of the ordinary parser, so no UI/default-root path can reach it.
+        assert!(parse(&["--apply-bootstrap"]).is_err());
+        // Refusals precede any file or installation access in every build of this test.
+        let refused = super::run_apply_bootstrap_cli(&super::ApplyBootstrapPaths {
+            root: "relative\\Embercord".into(),
+            envelope: "C:\\missing\\e.json".into(),
+        });
+        assert!(refused.is_err());
+    }
+
+    #[test]
     fn quiet_is_limited_to_explicit_install_and_repair() {
         for action in ["--install", "--repair"] {
             let parsed = parse(&[action, "--quiet"]).unwrap();
@@ -1179,6 +1216,10 @@ fn run() -> Result<RunOutcome, String> {
 }
 
 fn run_with_args(args: &[String]) -> Result<RunOutcome, String> {
+    if args.first().map(String::as_str) == Some("--apply-bootstrap") {
+        // Headless in-app launcher update: explicit root, no discovery, UI or parent handoff.
+        return run_apply_bootstrap_cli(&parse_apply_bootstrap(args)?);
+    }
     let options = parse_args(args)?;
     if options.action.as_deref() == Some("--upgrade-bootstrap") {
         // This headless action has an explicit root and never enters default discovery or UI.
@@ -1381,6 +1422,128 @@ fn run_bootstrap_upgrade_cli(options: &Options) -> Result<RunOutcome, String> {
     {
         let _ = options;
         Err("Embercord bootstrap upgrade currently targets Windows x64.".into())
+    }
+}
+
+#[derive(Debug, PartialEq, Eq)]
+struct ApplyBootstrapPaths {
+    root: PathBuf,
+    envelope: PathBuf,
+}
+
+/// `--apply-bootstrap --root <Embercord> --envelope <file>`, each exactly once, nothing else.
+fn parse_apply_bootstrap(args: &[String]) -> Result<ApplyBootstrapPaths, String> {
+    let (mut root, mut envelope) = (None, None);
+    let mut index = 1;
+    while index < args.len() {
+        let slot = match args[index].as_str() {
+            "--root" => &mut root,
+            "--envelope" => &mut envelope,
+            _ => return Err("Options: --apply-bootstrap --root <Embercord> --envelope <bootstrap-bundle-envelope.json>".into()),
+        };
+        let value = args
+            .get(index + 1)
+            .filter(|value| !value.is_empty() && !value.starts_with('-'))
+            .ok_or("--apply-bootstrap paths must be explicit.")?;
+        if slot.replace(PathBuf::from(value)).is_some() {
+            return Err("--apply-bootstrap paths may be specified only once.".into());
+        }
+        index += 2;
+    }
+    Ok(ApplyBootstrapPaths {
+        root: root.ok_or("--apply-bootstrap requires --root <Embercord>.")?,
+        envelope: envelope.ok_or("--apply-bootstrap requires --envelope <file>.")?,
+    })
+}
+
+/// Replace the receipt-owned launcher/Setup files with the members embedded in this Setup, as
+/// authorized by the publisher's signed bootstrap envelope for the active release. Started by
+/// the installed runtime from a verified temporary copy of the signed Setup. Exit code 0 means
+/// applied or already current; any refusal leaves the installed files unchanged.
+fn run_apply_bootstrap_cli(paths: &ApplyBootstrapPaths) -> Result<RunOutcome, String> {
+    #[cfg(windows)]
+    {
+        use std::io::Read;
+        // Compiled authority gates precede any path, file or installation inspection.
+        let keys = embercord_core::release_auth::Keyring::production();
+        if !keys.is_configured() {
+            return Err("Launcher update is unavailable: this Setup has no configured production signing trust. No files were changed.".into());
+        }
+        if env!("CARGO_PKG_VERSION").ends_with("-dev") {
+            return Err("Launcher update is unavailable in this pinned development build. No files were changed.".into());
+        }
+        for path in [&paths.root, &paths.envelope] {
+            if !matches!(path.components().next(), Some(std::path::Component::Prefix(prefix))
+                if matches!(prefix.kind(), std::path::Prefix::Disk(_) | std::path::Prefix::VerbatimDisk(_)))
+                || path.components().any(|component| {
+                    matches!(
+                        component,
+                        std::path::Component::ParentDir | std::path::Component::CurDir
+                    )
+                })
+            {
+                return Err(
+                    "Launcher update requires normalized absolute local drive paths.".into(),
+                );
+            }
+        }
+        if paths
+            .root
+            .file_name()
+            .is_none_or(|name| name != "Embercord")
+        {
+            return Err(
+                "Launcher update requires an explicit Embercord installation directory.".into(),
+            );
+        }
+        let current = std::env::current_exe()
+            .map_err(|_| "Could not locate the running Setup image.".to_owned())?;
+        let installed = paths.root.join("EmbercordSetup.exe");
+        if current == installed
+            || matches!((current.canonicalize(), installed.canonicalize()),
+            (Ok(current), Ok(installed)) if current == installed)
+            || current.parent().is_some_and(|parent| {
+                parent == paths.root
+                    || matches!((parent.canonicalize(), paths.root.canonicalize()),
+                    (Ok(parent), Ok(root)) if parent == root)
+            })
+        {
+            return Err("Launcher update must run from a temporary copy of the signed Setup. No files were changed.".into());
+        }
+        let limit = embercord_core::bootstrap_auth::MAX_ENVELOPE_BYTES as u64;
+        let mut envelope = Vec::new();
+        fs::File::open(&paths.envelope)
+            .and_then(|file| file.take(limit + 1).read_to_end(&mut envelope))
+            .map_err(|_| "Could not read the signed bootstrap envelope.".to_owned())?;
+        if envelope.len() as u64 > limit {
+            return Err("The signed bootstrap envelope is too large.".into());
+        }
+        // The running image is the Setup member; Windows keeps a mapped image from being written.
+        let setup =
+            fs::read(&current).map_err(|_| "Could not read the running Setup image.".to_owned())?;
+        let outcome = embercord_core::bootstrap_install::apply_signed_bootstrap(
+            &paths.root,
+            &keys,
+            &envelope,
+            &bootstrap_payload(&setup),
+            &embercord_core::bootstrap_support::compiled(),
+        )
+        .map_err(|error| format!("Launcher update refused or incomplete: {error}. The previous launcher files were kept."))?;
+        println!(
+            "{}",
+            match outcome {
+                embercord_core::bootstrap_install::SignedBootstrapOutcome::Applied =>
+                    "Launcher and Setup updated.",
+                embercord_core::bootstrap_install::SignedBootstrapOutcome::AlreadyCurrent =>
+                    "Launcher and Setup are already current.",
+            }
+        );
+        Ok(RunOutcome::Complete)
+    }
+    #[cfg(not(windows))]
+    {
+        let _ = paths;
+        Err("Embercord launcher update currently targets Windows x64.".into())
     }
 }
 

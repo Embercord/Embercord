@@ -57,6 +57,9 @@ pub(crate) fn attached() -> bool {
     HOST.get().is_some()
 }
 pub(crate) fn notice(checked: bool) -> Option<&'static str> {
+    if checked && crate::settings_official::plugin_skipped(super::ID) {
+        return Some(crate::settings_official::SKIPPED_NOTICE);
+    }
     (checked && !attached()).then_some("Restart Discord to enable.")
 }
 pub(crate) fn prepare(
@@ -87,10 +90,16 @@ pub(crate) fn prepare(
         paint,
     })
 }
-pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+/// The gateway routes must already be taken by the shared dispatch observer. Checked before
+/// any hook, so a failure can skip the plugin and leave Discord unchanged.
+pub(crate) fn prerequisites(prepared: &Prepared) -> Result<(), String> {
     if prepared.routes.is_some() {
         return Err("RelationshipNotifier dispatch unavailable".into());
     }
+    Ok(())
+}
+pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+    prerequisites(&prepared)?;
     prepared.paint.attach(image)?;
     // SAFETY: suspended stock startup, checked call sites and shared observer.
     unsafe { local::install(image, prepared.local, local_intent)? };

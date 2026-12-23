@@ -31,6 +31,7 @@ workspace = true
 
 [dev-dependencies]
 phoenix-sigs = { workspace = true, features = ["file"] }
+ed25519-dalek = { version = "=2.2.0", default-features = false, features = ["std", "zeroize"] }
 
 [dependencies.embercord-plugin-api]
 path = '../plugin-api'

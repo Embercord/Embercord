@@ -314,7 +314,12 @@ static SWITCH: RcFnVtbl = RcFnVtbl {
     call: switched as *const c_void,
     extra: ptr::null(),
 };
-unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: *mut c_void) {
+unsafe extern "C" fn switched(
+    data: *const u64,
+    checked: u8,
+    window: *mut c_void,
+    app: *mut c_void,
+) {
     if data.is_null() {
         return;
     }
@@ -325,6 +330,9 @@ unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: 
             Ok((option.kind == "boolean").then_some(Value::Bool(checked != 0)))
         });
     });
+    // Settings is a cached view: a platform redraw alone reuses its last frame, so the
+    // switch and any save error showed only after the next input. Notify the owner.
+    let _ = std::panic::catch_unwind(|| crate::modal::notify_input(window, app));
 }
 fn add_text(parent: RawDiv, title: &str, description: &str) -> Option<RawDiv> {
     add_option_text(parent, title, description, None)

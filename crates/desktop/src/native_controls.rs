@@ -529,8 +529,8 @@ static CHANGE: RcFnVtbl = RcFnVtbl {
 unsafe extern "C" fn changed(
     data: *const Callback,
     value: *mut SharedString,
-    _: *mut c_void,
-    _: *mut c_void,
+    window: *mut c_void,
+    app: *mut c_void,
 ) {
     let Some(symbols) = SYMBOLS.get() else {
         return;
@@ -555,6 +555,8 @@ unsafe extern "C" fn changed(
             let data = unsafe { &*data };
             (data.callback)(data.token, &text);
         });
+        // The owner view is cached: notify it so the new choice shows without another input.
+        let _ = std::panic::catch_unwind(|| crate::modal::notify_input(window, app));
     }
 }
 pub fn select(

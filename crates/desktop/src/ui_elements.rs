@@ -63,13 +63,15 @@ static CARD_CLICK: RcFnVtbl = RcFnVtbl {
 unsafe extern "C" fn card_clicked(
     _: *const u64,
     event: *const c_void,
-    _: *mut c_void,
-    _: *mut c_void,
+    window: *mut c_void,
+    app: *mut c_void,
 ) {
     let _ = std::panic::catch_unwind(|| {
         // SAFETY: this callback is installed only in the verified native completed-click list.
         if unsafe { input::completed_click(event) }.is_some() {
             open();
+            // A platform redraw alone reuses the cached Settings page.
+            let _ = modal::notify_settings(window, app);
         }
     });
 }
@@ -140,7 +142,12 @@ static SWITCH: RcFnVtbl = RcFnVtbl {
     call: switched as *const c_void,
     extra: ptr::null(),
 };
-unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: *mut c_void) {
+unsafe extern "C" fn switched(
+    data: *const u64,
+    checked: u8,
+    window: *mut c_void,
+    app: *mut c_void,
+) {
     if data.is_null() {
         return;
     }
@@ -176,6 +183,9 @@ unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: 
         drop(state);
         refresh::redraw();
     });
+    // Settings is a cached view: a platform redraw alone reuses its last frame, so the
+    // switch and any save error showed only after the next input. Notify the owner.
+    let _ = std::panic::catch_unwind(|| crate::modal::notify_input(window, app));
 }
 
 fn section(title: &str, description: &str) -> Option<RawDiv> {

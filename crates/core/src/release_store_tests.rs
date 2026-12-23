@@ -2721,3 +2721,7 @@ fn settled_uninstall_retains_changed_partial_release_only_with_exact_surviving_e
         drop(locked);
     }
 }
+
+#[cfg(windows)]
+#[path = "release_store_bootstrap_tests.rs"]
+mod bootstrap_apply;

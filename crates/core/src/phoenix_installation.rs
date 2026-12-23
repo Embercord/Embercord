@@ -143,6 +143,19 @@ pub fn resolve_default() -> Result<Installation, Error> {
     resolve_official(&PathBuf::from(local).join("Discord"))
 }
 
+/// Discord's own starter in the official root, the target of Discord's own shortcut. It opens
+/// whichever build Discord has selected: Electron, with or without a mod that patches Discord's
+/// files, or Phoenix. Used only when Discord is not set to Phoenix, so Embercord stays out of
+/// the way without knowing or touching what runs instead.
+pub fn official_starter(local_app_data: &Path) -> Result<PathBuf, Error> {
+    let starter = local_app_data.join("Discord").join("Discord.exe");
+    safe_path(&starter)?;
+    if !starter.is_file() {
+        return Err(Error::MissingRuntime);
+    }
+    Ok(starter)
+}
+
 /// Report the known selected metadata targets and explicit legacy availability. Never enumerate
 /// or sort version directories. Legacy is informational and is never the default fallback.
 pub fn discover(local_app_data: &Path) -> Discovery {
@@ -453,6 +466,26 @@ fn component_status(root: &Path, component: &str, kind: CandidateKind) -> Candid
 mod tests {
     use super::*;
     use std::fs;
+
+    #[test]
+    fn official_starter_is_discords_own_root_executable() {
+        let fixture = std::env::temp_dir().join(format!(
+            "embercord-official-starter-{}-{}",
+            std::process::id(),
+            SystemTime::now()
+                .duration_since(SystemTime::UNIX_EPOCH)
+                .unwrap()
+                .as_nanos()
+        ));
+        fs::create_dir_all(fixture.join("Discord")).unwrap();
+        assert_eq!(official_starter(&fixture), Err(Error::MissingRuntime));
+        fs::write(fixture.join("Discord/Discord.exe"), b"inert fixture; never executed").unwrap();
+        assert_eq!(
+            official_starter(&fixture).unwrap(),
+            fixture.join("Discord").join("Discord.exe")
+        );
+        let _ = fs::remove_dir_all(&fixture);
+    }
 
     #[test]
     fn official_metadata_selects_native_target_and_refuses_unsafe_or_stale_state() {

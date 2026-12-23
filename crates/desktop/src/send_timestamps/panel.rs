@@ -534,6 +534,8 @@ fn insert(id: u64, window: *mut c_void, app: *mut c_void) {
     let Some(insertion) = state
         .picker
         .finish(PickerAction::Insert, current, generation, || {
+            // Closing from a click otherwise waits for the next input to repaint.
+            modal::notify_input(window, app);
             modal::close();
             !modal::has_open_panel()
         })

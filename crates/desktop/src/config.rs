@@ -160,8 +160,9 @@ pub(crate) fn plugin_in_scope(id: &str) -> bool {
 
 #[cfg(all(target_arch = "x86_64", not(feature = "native-development-hooks")))]
 pub(crate) fn full_experimental_profile() -> bool {
-    let visible = bundled().iter().filter(|item| !item.hidden);
-    visible.clone().count() == 16
+    // Every public plugin in the shipped catalog, whatever their number.
+    let mut visible = bundled().iter().filter(|item| !item.hidden).peekable();
+    visible.peek().is_some()
         && visible.into_iter().all(|item| active_profile(&item.id).is_some())
 }
 

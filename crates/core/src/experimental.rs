@@ -1,25 +1,6 @@
 use crate::{Plugin, plugin_policy};
 use std::collections::{BTreeMap, BTreeSet};
 
-const PUBLIC_IDS: [&str; 16] = [
-    "LinkInspector",
-    "AlwaysExpandRoles",
-    "NoF1",
-    "NoTypingAnimation",
-    "MessageClickActions",
-    "NoReplyMention",
-    "ImageZoom",
-    "GameActivityToggle",
-    "SendTimestamps",
-    "RelationshipNotifier",
-    "VoiceChatDoubleClick",
-    "ReadAllNotificationsButton",
-    "ServerInfo",
-    "FixImagesQuality",
-    "PinDMs",
-    "NoTrack",
-];
-
 const CATALOG: &[u8] = include_bytes!("../../../catalog/experimental/plugins.json");
 
 /// Load the runtime catalog with its independently verified traversal, when available.
@@ -44,16 +25,19 @@ fn validate(plugins: &[Plugin]) -> Result<(), String> {
     if by_id.len() != plugins.len() {
         return Err("duplicate plugin ID in the Experimental catalog".into());
     }
-    let visible: BTreeSet<_> = plugins
+    // The catalog is the single list of public plugins: adding one is a catalog entry, with no
+    // count or ID list to keep in step elsewhere. Every visible plugin must reach only internal
+    // APIs, and every hidden entry must be reached from a visible one.
+    let visible: Vec<_> = plugins
         .iter()
         .filter(|plugin| !plugin.hidden)
         .map(|plugin| plugin.id.as_str())
         .collect();
-    if visible != BTreeSet::from(PUBLIC_IDS) {
-        return Err("incorrect public plugin IDs in the Experimental catalog".into());
+    if visible.is_empty() {
+        return Err("the Experimental catalog has no public plugins".into());
     }
 
-    let mut pending = PUBLIC_IDS.to_vec();
+    let mut pending = visible;
     let mut reached = BTreeSet::new();
     while let Some(id) = pending.pop() {
         if !reached.insert(id) {
@@ -100,8 +84,13 @@ mod tests {
             .filter(|plugin| !plugin.hidden)
             .map(|plugin| plugin.id.as_str())
             .collect();
-        assert_eq!(visible, PUBLIC_IDS);
-        assert_eq!(shipped.iter().filter(|plugin| plugin.hidden).count(), 6);
+        assert!(!visible.is_empty());
+        assert!(shipped.iter().filter(|plugin| plugin.hidden).all(|plugin| {
+            plugin
+                .source
+                .as_deref()
+                .is_some_and(|source| source.starts_with("plugins/_api/"))
+        }));
 
         let inventory: BTreeMap<_, _> = crate::catalog()
             .unwrap()
