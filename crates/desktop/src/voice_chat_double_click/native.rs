@@ -54,6 +54,9 @@ pub(crate) fn attached() -> bool {
 }
 
 pub(crate) fn notice(checked: bool) -> Option<&'static str> {
+    if checked && crate::settings_official::plugin_skipped(ID) {
+        return Some(crate::settings_official::SKIPPED_NOTICE);
+    }
     (checked != HOST.get().is_some()).then_some("Restart Discord to apply.")
 }
 
@@ -80,10 +83,15 @@ pub(crate) fn prepare(
 
 /// The official launcher keeps the client suspended during this entire
 /// operation. No UI action can run between verification and publication.
-pub(crate) fn attach(image: &Image<'static>, host: Prepared) -> Result<(), String> {
+/// Services attach needs from the rest of Embercord, checked before any hook.
+pub(crate) fn prerequisites() -> Result<(), String> {
     if !crate::input::clicks_ready() || !messages::available() || !crate::command_runtime::ready() {
         return Err("VoiceChatDoubleClick needs completed input, messages and commands".into());
     }
+    Ok(())
+}
+pub(crate) fn attach(image: &Image<'static>, host: Prepared) -> Result<(), String> {
+    prerequisites()?;
     #[cfg(feature = "native-development-hooks")]
     if host.recording && !crate::command_runtime::no_send_guard_status().0 {
         return Err("Voice click recording requires the no-send guard".into());

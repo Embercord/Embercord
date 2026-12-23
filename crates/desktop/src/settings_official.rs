@@ -250,6 +250,40 @@ pub(crate) fn inactive_capabilities() -> Option<&'static [&'static str]> {
 const ATTACHMENT_FAILED: u32 = 0xEC03;
 static STARTUP_FAILURE: AtomicU32 = AtomicU32::new(0);
 
+/// Plugins whose startup prerequisites were missing. Each was skipped before it installed
+/// anything, so Discord starts with the rest of Embercord instead of stopping.
+static SKIPPED_PLUGINS: std::sync::Mutex<Vec<(&'static str, String)>> =
+    std::sync::Mutex::new(Vec::new());
+/// Plugin card text for a plugin skipped at startup.
+pub(crate) const SKIPPED_NOTICE: &str =
+    "Couldn't start on this Discord, so it's off for now. Restart Discord to try again.";
+
+fn skip_plugin(id: &'static str, reason: String) {
+    log::warn!("{id} skipped at startup: {reason}");
+    if let Ok(mut skipped) = SKIPPED_PLUGINS.lock() {
+        skipped.push((id, reason));
+    }
+}
+
+pub(crate) fn plugin_skipped(id: &str) -> bool {
+    SKIPPED_PLUGINS
+        .lock()
+        .is_ok_and(|skipped| skipped.iter().any(|(plugin, _)| *plugin == id))
+}
+
+/// Skipped plugins and why, for runtime-status.json.
+pub(crate) fn skipped_plugins() -> Vec<serde_json::Value> {
+    SKIPPED_PLUGINS
+        .lock()
+        .map(|skipped| {
+            skipped
+                .iter()
+                .map(|(id, reason)| serde_json::json!({ "id": id, "reason": reason }))
+                .collect()
+        })
+        .unwrap_or_default()
+}
+
 /// A development trial must fail even if discovery fails or identifies a legacy host.
 /// Ordinary launches arm the same latch once the section identifies the official adapter.
 pub(crate) fn begin_trial() -> bool {
@@ -1566,7 +1600,10 @@ pub(crate) fn install(image: &Image<'static>, section: desktop::Section, foundat
     }
     #[cfg(target_arch = "x86_64")]
     if let Some(prepared) = paired_voice {
-        crate::voice_chat_double_click::native::attach(image, prepared)?;
+        match crate::voice_chat_double_click::native::prerequisites() {
+            Ok(()) => crate::voice_chat_double_click::native::attach(image, prepared)?,
+            Err(reason) => skip_plugin("VoiceChatDoubleClick", reason),
+        }
     }
     #[cfg(target_arch = "x86_64")]
     if let Some(prepared) = server_info {
@@ -1574,15 +1611,24 @@ pub(crate) fn install(image: &Image<'static>, section: desktop::Section, foundat
     }
     #[cfg(target_arch = "x86_64")]
     if let Some(prepared) = read_all {
-        crate::read_all_notifications_button::native::attach(image, prepared)?;
+        match crate::read_all_notifications_button::native::prerequisites() {
+            Ok(()) => crate::read_all_notifications_button::native::attach(image, prepared)?,
+            Err(reason) => skip_plugin("ReadAllNotificationsButton", reason),
+        }
     }
     #[cfg(target_arch = "x86_64")]
     if let Some(prepared) = relationships {
-        crate::relationship_notifier::native::attach(image, prepared)?;
+        match crate::relationship_notifier::native::prerequisites(&prepared) {
+            Ok(()) => crate::relationship_notifier::native::attach(image, prepared)?,
+            Err(reason) => skip_plugin("RelationshipNotifier", reason),
+        }
     }
     #[cfg(target_arch = "x86_64")]
     if let Some(prepared) = game_activity {
-        crate::game_activity_toggle::native::attach(image, prepared)?;
+        match crate::game_activity_toggle::native::prerequisites() {
+            Ok(()) => crate::game_activity_toggle::native::attach(image, prepared)?,
+            Err(reason) => skip_plugin("GameActivityToggle", reason),
+        }
     }
     if let Some(prepared) = composer_receiver {
         crate::composer_lifecycle::official::attach(image, prepared);
@@ -1623,10 +1669,15 @@ pub(crate) fn install(image: &Image<'static>, section: desktop::Section, foundat
                 .get()
                 .ok_or("image startup activation unavailable")?,
             server_info: crate::server_info::native::requested(),
-            read_all: crate::read_all_notifications_button::native::requested(),
-            relationship_notifier: crate::relationship_notifier::native::requested(),
-            game_activity_toggle: crate::game_activity_toggle::native::requested(),
-            voice_clicks: crate::voice_chat_double_click::native::requested(),
+            // A skipped plugin installed nothing, so its service is expected to be off.
+            read_all: crate::read_all_notifications_button::native::requested()
+                && !plugin_skipped("ReadAllNotificationsButton"),
+            relationship_notifier: crate::relationship_notifier::native::requested()
+                && !plugin_skipped("RelationshipNotifier"),
+            game_activity_toggle: crate::game_activity_toggle::native::requested()
+                && !plugin_skipped("GameActivityToggle"),
+            voice_clicks: crate::voice_chat_double_click::native::requested()
+                && !plugin_skipped("VoiceChatDoubleClick"),
             pinned_dms,
         };
         let verified = service_readiness::verify_for_host(

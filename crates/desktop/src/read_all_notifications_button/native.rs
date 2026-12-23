@@ -53,6 +53,9 @@ pub(crate) fn notice(checked: bool) -> Option<&'static str> {
     if !checked {
         mount(None);
     }
+    if checked && crate::settings_official::plugin_skipped("ReadAllNotificationsButton") {
+        return Some(crate::settings_official::SKIPPED_NOTICE);
+    }
     (checked && !attached()).then_some("Restart Discord to enable.")
 }
 
@@ -74,10 +77,15 @@ pub(crate) fn prepare(
         },
     })
 }
-pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+/// Services attach needs from the rest of Embercord, checked before any hook.
+pub(crate) fn prerequisites() -> Result<(), String> {
     if !input::clicks_ready() || !messages::available() || !crate::command_runtime::ready() {
         return Err("Read All requires native input and workspace services".into());
     }
+    Ok(())
+}
+pub(crate) fn attach(image: &Image<'static>, prepared: Prepared) -> Result<(), String> {
+    prerequisites()?;
     #[cfg(feature = "native-development-hooks")]
     if super::recorder::requested() {
         super::recorder::begin()?;

@@ -1206,6 +1206,27 @@ impl ReleaseStore {
         ))
     }
 
+    /// The authenticated Healthy active release of a settled store, for bootstrap-only maintenance.
+    /// Any staged, pending, interrupted or unhealthy state refuses; nothing is recovered here.
+    pub(crate) fn healthy_active(&self, keys: &Keyring) -> Result<ReleaseRef, Error> {
+        for marker in [
+            JOURNAL,
+            STAGE,
+            ".active-release.json.next",
+            ".update-journal.json.next",
+        ] {
+            if exists(&self.root.join(marker))? {
+                return Err(Error::RecoveryRequired);
+            }
+        }
+        let record = self.raw_record()?;
+        self.verify_record(&record, keys)?;
+        if record.health != Health::Healthy {
+            return Err(Error::Conflict);
+        }
+        record.current.ok_or(Error::InvalidState)
+    }
+
     /// Validate an explicit restart of the release that is already active, for settings that
     /// only apply at startup. Any staged or pending update refuses it.
     pub(crate) fn check_relaunch(

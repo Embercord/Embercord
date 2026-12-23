@@ -398,12 +398,146 @@ pub fn repair_matching_bootstrap(
     write_bootstrap(root, payload, version)
 }
 
+/// Result of applying a signed bootstrap bundle to an existing receipt-owned installation.
+#[derive(Debug, Eq, PartialEq)]
+pub enum SignedBootstrapOutcome {
+    Applied,
+    AlreadyCurrent,
+}
+
+fn parse_numeric_version(text: &str) -> Option<crate::release_manifest::Version> {
+    let mut parts = text.split('.');
+    let mut next = || -> Option<u32> {
+        let part = parts.next()?;
+        if part.is_empty() || !part.bytes().all(|b| b.is_ascii_digit()) {
+            return None;
+        }
+        part.parse().ok()
+    };
+    let version = crate::release_manifest::Version {
+        major: next()?,
+        minor: next()?,
+        patch: next()?,
+    };
+    parts.next().is_none().then_some(version)
+}
+
+fn reject_transaction_leftovers(root: &Path) -> io::Result<()> {
+    // An incomplete rollback keeps its originals here; never write over that evidence.
+    for entry in fs::read_dir(root)? {
+        if entry?
+            .file_name()
+            .to_string_lossy()
+            .starts_with(".transaction-")
+        {
+            return Err(io::Error::other(
+                "an interrupted bootstrap transaction needs recovery",
+            ));
+        }
+    }
+    Ok(())
+}
+
+/// Replace the six bootstrap members of an existing receipt-only installation with the members
+/// embedded in the running Setup, authorized by the publisher's bootstrap envelope. Signature,
+/// key scope and all six member hashes are checked before any root access; the signed support
+/// must equal the caller's compiled support. Under the existing release writer the root must be
+/// receipt-owned, settled, at most the signed version, and its authenticated Healthy active
+/// release must have exactly the bundle's channel and sequence (the rollback floor: a bundle
+/// can only follow the runtime the user already accepted). Remains receipt-only: no envelope.
+pub fn apply_signed_bootstrap(
+    root: &Path,
+    keys: &crate::release_auth::Keyring,
+    envelope: &[u8],
+    payload: &BootstrapPayload<'_>,
+    support: &crate::runtime_selection::BootstrapSupport,
+) -> io::Result<SignedBootstrapOutcome> {
+    if !keys.is_configured() {
+        return Err(io::Error::other("release trust is not configured"));
+    }
+    let bundle =
+        crate::bootstrap_auth::verify_bundle(keys, envelope, payload).map_err(io::Error::other)?;
+    let signed = bundle.support();
+    if signed.version != support.version
+        || signed.channel != support.channel
+        || signed.protocol != support.protocol
+        || signed.runtime_abi != support.runtime_abi
+        || signed.package_abi != support.package_abi
+        || signed.catalog_schema != support.catalog_schema
+        || signed.settings_schema != support.settings_schema
+    {
+        return Err(io::Error::other(
+            "signed bootstrap support differs from this Setup",
+        ));
+    }
+    let version = bundle.version().to_owned();
+    install::validate_root(root)?;
+    let owned = |root: &Path| -> io::Result<Receipt> {
+        reject_legacy(root)?;
+        reject_authenticated_owner(root)?;
+        crate::bootstrap_upgrade::settled(root).map_err(io::Error::other)?;
+        reject_transaction_leftovers(root)?;
+        let receipt =
+            read_receipt(root)?.ok_or_else(|| io::Error::other("missing bootstrap receipt"))?;
+        if receipt.channel.unwrap_or(Channel::Stable) != support.channel {
+            return Err(io::Error::other("bootstrap channel differs"));
+        }
+        let installed = parse_numeric_version(&receipt.version)
+            .ok_or_else(|| io::Error::other("installed bootstrap version is not ordered"))?;
+        if installed > bundle.numeric_version() {
+            return Err(io::Error::other(
+                "signed bootstrap is older than the installed bootstrap",
+            ));
+        }
+        Ok(receipt)
+    };
+    // Refuse before acquiring the writer, then repeat under it for races.
+    owned(root)?;
+    let writer = ReleaseStore::open_existing(root).map_err(io::Error::other)?;
+    let receipt = owned(root)?;
+    let active = writer.healthy_active(keys).map_err(io::Error::other)?;
+    if active.metadata.channel != bundle.channel() || active.metadata.sequence != bundle.sequence()
+    {
+        return Err(io::Error::other(
+            "signed bootstrap does not belong to the active release",
+        ));
+    }
+    let receipt_current = bundle
+        .artifacts()
+        .all(|a| receipt.matches(&version, support.channel, a.name, a.sha256));
+    if receipt_current && verify_locked_members(root, Some(&version))?.is_empty() {
+        return Ok(SignedBootstrapOutcome::AlreadyCurrent);
+    }
+    // The transaction preflights every target (exclusive open) before any rename, and restores
+    // all moved originals if a later step fails.
+    write_bootstrap_for_channel(root, payload, &version, support.channel)?;
+    if !verify_locked_members(root, Some(&version))?.is_empty() {
+        return Err(io::Error::other("applied bootstrap verification failed"));
+    }
+    drop(writer);
+    Ok(SignedBootstrapOutcome::Applied)
+}
+
 // Both callers hold the existing release writer through the same bootstrap transaction.
 fn write_bootstrap(root: &Path, payload: &BootstrapPayload<'_>, version: &str) -> io::Result<()> {
+    write_bootstrap_for_channel(
+        root,
+        payload,
+        version,
+        bootstrap_support::compiled().channel,
+    )
+}
+
+pub(crate) fn write_bootstrap_for_channel(
+    root: &Path,
+    payload: &BootstrapPayload<'_>,
+    version: &str,
+    channel: Channel,
+) -> io::Result<()> {
     let members = payload.members();
     let receipt = Receipt::for_channel(
         version,
-        bootstrap_support::compiled().channel,
+        channel,
         FILES
             .iter()
             .zip(members)

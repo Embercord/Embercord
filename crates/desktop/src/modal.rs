@@ -1,6 +1,5 @@
 //! Native Mana modal service adapted from Sunbird (MIT); see THIRD_PARTY_NOTICES.md.
 //! One shared overlay hook owns all native feature dialogs.
-use serde::{Deserialize, Serialize};
 use crate::{
     gpui::{self, RawAnyElement, RawDiv, RcFnVtbl, Scratch, SharedString, W_FULL, gpui_px},
     reference_scan::ReferenceScan,
@@ -8,6 +7,7 @@ use crate::{
 };
 use phoenix_hook::image::Image;
 use phoenix_sigs::desktop::{self, ModalLayout, layout};
+use serde::{Deserialize, Serialize};
 use std::{
     ffi::c_void,
     mem::MaybeUninit,
@@ -214,7 +214,8 @@ pub(crate) fn notify_input(window: *mut c_void, app: *mut c_void) -> Option<()> 
     #[cfg(target_arch = "x86_64")]
     {
         if IN_SETTINGS.load(Ordering::Acquire) {
-            return crate::gpui::notification_log_panel::notify(window, app);
+            return crate::gpui::notification_log_panel::notify(window, app)
+                .or_else(|| notify_settings(window, app));
         }
         if crate::server_info::panel_open() {
             return crate::server_info::native::notify_event(window, app);
@@ -229,6 +230,25 @@ pub(crate) fn notify_input(window: *mut c_void, app: *mut c_void) -> Option<()> 
     }
     #[cfg(not(target_arch = "x86_64"))]
     None
+}
+
+/// The Settings page is a cached view: a platform redraw alone reuses its last frame, so a
+/// modal opened or closed from a Settings click stays unpainted until some other input.
+/// Notify the live UserSettings owner retained by the Plugins or Main tab of this window.
+pub(crate) fn notify_settings(window: *mut c_void, app: *mut c_void) -> Option<()> {
+    #[cfg(target_arch = "x86_64")]
+    {
+        if window.is_null() || app.is_null() {
+            return None;
+        }
+        return notify_image_zoom_settings(window, app)
+            .or_else(|| crate::gpui::notification_log_panel::notify_host(window, app));
+    }
+    #[cfg(not(target_arch = "x86_64"))]
+    {
+        let _ = (window, app);
+        None
+    }
 }
 
 #[test]
@@ -550,7 +570,10 @@ impl Prepared {
     #[cfg(all(target_arch = "x86_64", not(feature = "native-development-hooks")))]
     pub(crate) fn refresh_mouse(&mut self, scan: &ReferenceScan<'_, '_>) -> Result<(), String> {
         self.mouse_down = crate::input::preflight_mouse_down(
-            scan, &self.div, self.modal.dismiss, crate::config::StartupChecks::Profile,
+            scan,
+            &self.div,
+            self.modal.dismiss,
+            crate::config::StartupChecks::Profile,
         )?;
         Ok(())
     }

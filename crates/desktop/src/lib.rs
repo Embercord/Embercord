@@ -10,6 +10,8 @@ mod backup_files;
 #[cfg(windows)]
 mod backup_task;
 #[cfg(windows)]
+mod bootstrap_task;
+#[cfg(windows)]
 mod button_locators;
 #[cfg(windows)]
 mod chat_child_prepaint_locators;
@@ -514,6 +516,7 @@ pub unsafe extern "system" fn DllMain(
                 runtime_status["official_native"] = report;
                 runtime_status["intentionally_inactive"] = serde_json::json!(settings_official::inactive_capabilities());
                 runtime_status["untested_unavailable"] = serde_json::json!(settings_official::untested_unavailable());
+                runtime_status["skipped_plugins"] = serde_json::json!(settings_official::skipped_plugins());
                 runtime_status["host_notice"] = serde_json::json!(settings_official::untested_host_notice());
                 if ready && let Ok(time) = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH) {
                     // Preserve the first service observation through a later update-commit rewrite.
@@ -532,10 +535,12 @@ pub unsafe extern "system" fn DllMain(
                 startup_commit::Outcome::Confirmed(descriptor) => {
                     let loaded = update_host::initialize();
                     update_ui::parent_commit_confirmed(descriptor, loaded.as_ref());
+                    bootstrap_task::start(loaded.as_ref());
                 }
                 startup_commit::Outcome::NotPending if ready => {
                     let loaded = update_host::initialize();
                     update_ui::reconcile_activated_catalog(loaded.as_ref());
+                    bootstrap_task::start(loaded.as_ref());
                 }
                 startup_commit::Outcome::NotPending => {},
                 startup_commit::Outcome::Unavailable | startup_commit::Outcome::TimedOut => update_ui::parent_commit_unavailable(),

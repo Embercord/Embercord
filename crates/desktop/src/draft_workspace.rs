@@ -458,7 +458,12 @@ fn change_field(state: &mut Session, field: u32, value: &str) -> bool {
     state.editor_revision = state.editor_revision.wrapping_add(1);
     true
 }
-unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: *mut c_void) {
+unsafe extern "C" fn switched(
+    data: *const u64,
+    checked: u8,
+    window: *mut c_void,
+    app: *mut c_void,
+) {
     if data.is_null() {
         return;
     }
@@ -484,6 +489,9 @@ unsafe extern "C" fn switched(data: *const u64, checked: u8, _: *mut c_void, _: 
             },
         );
     });
+    // Settings is a cached view: a platform redraw alone reuses its last frame, so the
+    // switch and any save error showed only after the next input. Notify the owner.
+    let _ = std::panic::catch_unwind(|| crate::modal::notify_input(window, app));
 }
 static SWITCH: RcFnVtbl = RcFnVtbl {
     drop_in_place: ptr::null(),
@@ -610,6 +618,8 @@ unsafe extern "C" fn clicked(
                     "draft_insert_selected",
                     None,
                 );
+                // Closing from a click otherwise waits for the next input to repaint.
+                let _ = modal::notify_input(window, app);
                 if !close_for_insert(payload.panel, about_panel) {
                     return;
                 }

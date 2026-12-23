@@ -973,6 +973,15 @@ fn owned_mouse_down_requested(checks: crate::config::StartupChecks) -> bool {
     if checks.all() || crate::valid_reply::native::requested() {
         return true;
     }
+    // Game Activity Toggle binds its button press, and Relationship Notifier dismisses a card
+    // with a right click, through the owned mouse-down. Each requests it for itself, so the
+    // plugin also works when it is the only one enabled (it used to depend on Pin DMs).
+    #[cfg(target_arch = "x86_64")]
+    if crate::game_activity_toggle::native::requested()
+        || crate::relationship_notifier::native::requested()
+    {
+        return true;
+    }
     if crate::pin_dms::startup_enabled_for(checks) {
         return true;
     }
