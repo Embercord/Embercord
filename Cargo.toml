@@ -1,0 +1,42 @@
+[workspace]
+members = ["crates/core", "crates/features", "crates/desktop", "crates/launcher", "crates/check", "crates/setup", "crates/plugin-api", "vendor/hook", "vendor/sigs"]
+default-members = ["crates/core", "crates/features", "crates/desktop", "crates/launcher", "crates/check", "crates/plugin-api"]
+resolver = "3"
+
+[workspace.package]
+version = "0.1.0-experimental"
+edition = "2024"
+license = "GPL-3.0-or-later"
+
+[workspace.dependencies]
+embercord-core = { path = "crates/core" }
+embercord-features = { path = "crates/features" }
+phoenix-hook = { path = "vendor/hook" }
+phoenix-sigs = { path = "vendor/sigs" }
+flub = "0.1"
+memchr = "2"
+iced-x86 = { default-features = false, features = ["block_encoder", "decoder", "encoder", "instr_info", "intel", "std"], version = "1.22" }
+object = { default-features = false, features = ["elf", "macho", "pe", "read_core", "std"], version = "0.41" }
+windows-sys = { version = "0.61", features = ["Win32_Foundation", "Win32_Security", "Win32_System_Threading", "Win32_System_Memory", "Win32_System_LibraryLoader", "Win32_System_Diagnostics_Debug", "Win32_System_Diagnostics_ToolHelp", "Win32_UI_WindowsAndMessaging", "Win32_UI_Controls"] }
+sha2 = "0.10"
+libc = "0.2"
+serde = { version = "1", features = ["derive"] }
+# Profile conflict checks compare decoded values with the committed snapshot.
+# Preserve exact finite numbers across a save and reload, including slider values.
+serde_json = { version = "1", features = ["raw_value", "float_roundtrip"] }
+
+[workspace.lints.rust]
+unsafe_op_in_unsafe_fn = "deny"
+
+[profile.release]
+codegen-units = 16
+lto = "thin"
+strip = true
+
+[profile.dev-fast]
+inherits = "release"
+incremental = true
+codegen-units = 16
+lto = false
+opt-level = 1
+strip = "debuginfo"

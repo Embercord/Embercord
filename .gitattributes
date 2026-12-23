@@ -1,0 +1,3 @@
+# Preserve the exact bytes verified by tools/dependency-notices.json on Windows.
+/tools/dependency-notices/** -text
+/docs/third-party/eframe-*-LICENSE-*.txt -text

@@ -1,0 +1,1108 @@
+[
+  {
+    "id": "LinkInspector",
+    "description": "Inspect links in messages, flag obvious risks, and copy tracking-free versions.",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "stripTracking",
+        "kind": "boolean",
+        "description": "Remove common tracking parameters from cleaned links.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "extraTrackingParameters",
+        "kind": "string",
+        "description": "Additional query parameter names to remove, one per line.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": true,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": ""
+      },
+      {
+        "key": "warnHttp",
+        "kind": "boolean",
+        "description": "Warn for unencrypted HTTP links.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "warnPunycode",
+        "kind": "boolean",
+        "description": "Warn for Punycode hostnames.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "warnIpAddress",
+        "kind": "boolean",
+        "description": "Warn for links to raw IP addresses.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "warnExecutable",
+        "kind": "boolean",
+        "description": "Warn for executable or script downloads.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "showOpenButton",
+        "kind": "boolean",
+        "description": "Show the Open clean URL button.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "showMessageMenu",
+        "kind": "boolean",
+        "description": "Show Inspect Links on message context menus.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      }
+    ],
+    "authors": [
+      "Local"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Privacy",
+      "Utility",
+      "Chat"
+    ],
+    "origin": "custom",
+    "source": "userplugins/linkInspector/index.tsx",
+    "status": "queued",
+    "native_module": "link-inspector",
+    "startup_api_requirements": [
+      "CommandsAPI"
+    ]
+  },
+  {
+    "id": "AlwaysExpandRoles",
+    "description": "Always expands the role list in profile popouts",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "Chloe"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Appearance",
+      "Roles"
+    ],
+    "origin": "vencord",
+    "source": "plugins/alwaysExpandRoles/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "NoF1",
+    "description": "Disables F1 help bind.",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "Cynosphere"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Utility"
+    ],
+    "origin": "vencord",
+    "source": "plugins/noF1/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "NoTypingAnimation",
+    "description": "Disables the CPU-intensive typing dots animation",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "AutumnVN"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Appearance"
+    ],
+    "origin": "vencord",
+    "source": "plugins/noTypingAnimation/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "MessageClickActions",
+    "description": "Double-click your own message to edit it or another message to reply.",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "enableDoubleClickToEdit",
+        "kind": "boolean",
+        "description": "Enable double click to edit",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "enableDoubleClickToReply",
+        "kind": "boolean",
+        "description": "Enable double click to reply",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "requireModifier",
+        "kind": "boolean",
+        "description": "Only do double click actions when shift/ctrl is held",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      }
+    ],
+    "authors": [
+      "V"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Chat",
+      "Shortcuts"
+    ],
+    "origin": "vencord",
+    "source": "plugins/messageClickActions/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": [
+      "MessageEventsAPI"
+    ]
+  },
+  {
+    "id": "NoReplyMention",
+    "description": "Disables reply pings by default",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "userList",
+        "kind": "string",
+        "description": "List of user ids to allow or exempt pings for (separated by commas or spaces)",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": true,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": "1234567890123445,1234567890123445"
+      },
+      {
+        "key": "roleList",
+        "kind": "string",
+        "description": "List of role ids to allow or exempt pings for (separated by commas or spaces)",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": true,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": "1234567890123445,1234567890123445"
+      },
+      {
+        "key": "shouldPingListed",
+        "kind": "select",
+        "description": "Behaviour",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true,
+        "choices": [
+          {
+            "label": "Do not ping the listed users / roles",
+            "value": false
+          },
+          {
+            "label": "Only ping the listed users / roles",
+            "value": true
+          }
+        ]
+      },
+      {
+        "key": "inverseShiftReply",
+        "kind": "boolean",
+        "description": "Invert Discord's shift replying behaviour (enable to make shift reply mention user)",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      }
+    ],
+    "authors": [
+      "DustyAngel47",
+      "rae",
+      "pylix",
+      "outfoxxed"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Chat",
+      "Notifications"
+    ],
+    "origin": "vencord",
+    "source": "plugins/noReplyMention/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "ImageZoom",
+    "description": "Lets you zoom in to images and gifs. Use scroll wheel to zoom in and shift + scroll wheel to increase lens radius / size",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "saveZoomValues",
+        "kind": "boolean",
+        "description": "Whether to save zoom and lens size values",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "invertScroll",
+        "kind": "boolean",
+        "description": "Invert scroll",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "nearestNeighbour",
+        "kind": "boolean",
+        "description": "Use Nearest Neighbour Interpolation when scaling images",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      },
+      {
+        "key": "square",
+        "kind": "boolean",
+        "description": "Make the lens square",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      },
+      {
+        "key": "zoom",
+        "kind": "slider",
+        "description": "Zoom of the lens",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": false,
+        "default": 2,
+        "markers": [
+          1,
+          5,
+          10,
+          20,
+          30,
+          40,
+          50
+        ]
+      },
+      {
+        "key": "size",
+        "kind": "slider",
+        "description": "Radius / Size of the lens",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": false,
+        "default": 100,
+        "markers": [
+          50,
+          100,
+          250,
+          500,
+          750,
+          1000
+        ]
+      },
+      {
+        "key": "zoomSpeed",
+        "kind": "slider",
+        "description": "How fast the zoom / lens size changes",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": false,
+        "default": 0.5,
+        "markers": [
+          0.1,
+          0.5,
+          1,
+          2,
+          3,
+          4,
+          5
+        ]
+      }
+    ],
+    "authors": [
+      "Syncxv"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [
+      "ImageUtilities"
+    ],
+    "tags": [
+      "Media",
+      "Utility"
+    ],
+    "origin": "vencord",
+    "source": "plugins/imageZoom/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "GameActivityToggle",
+    "description": "Adds a button next to the mic and deafen button to toggle game activity. Right click it to toggle Spotify activity.",
+    "dependencies": [
+      "UserSettingsAPI"
+    ],
+    "options": [
+      {
+        "key": "oldIcon",
+        "kind": "boolean",
+        "description": "Use the old icon style before Discord icon redesign",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      },
+      {
+        "key": "location",
+        "kind": "select",
+        "description": "Where to show the game activity toggle button",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": "PANEL",
+        "choices": [
+          {
+            "label": "Next to Mute/Deafen",
+            "value": "PANEL"
+          },
+          {
+            "label": "Vencord Toolbox",
+            "value": "TOOLBOX"
+          }
+        ]
+      }
+    ],
+    "authors": [
+      "Nuckyz",
+      "RuukuLada"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Activity",
+      "Shortcuts"
+    ],
+    "origin": "vencord",
+    "source": "plugins/gameActivityToggle/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "SendTimestamps",
+    "description": "Send timestamps easily via chat box button & text shortcuts. Read the extended description!",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "replaceMessageContents",
+        "kind": "boolean",
+        "description": "Replace timestamps in message contents",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      }
+    ],
+    "authors": [
+      "V",
+      "\\\\GGTyler\\\\",
+      "Grzesiek11"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Chat",
+      "Commands"
+    ],
+    "origin": "vencord",
+    "source": "plugins/sendTimestamps/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": [
+      "MessageEventsAPI",
+      "ChatInputButtonAPI"
+    ]
+  },
+  {
+    "id": "RelationshipNotifier",
+    "description": "Notifies you when a friend, group chat, or server removes you.",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "notices",
+        "kind": "boolean",
+        "description": "Also show a notice at the top of your screen when removed (use this if you don't want to miss any notifications).",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      },
+      {
+        "key": "offlineRemovals",
+        "kind": "boolean",
+        "description": "Notify you when starting discord if you were removed while offline.",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "friends",
+        "kind": "boolean",
+        "description": "Notify when a friend removes you",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "friendRequestCancels",
+        "kind": "boolean",
+        "description": "Notify when a friend request is cancelled",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "servers",
+        "kind": "boolean",
+        "description": "Notify when removed from a server",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "groups",
+        "kind": "boolean",
+        "description": "Notify when removed from a group chat",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      }
+    ],
+    "authors": [
+      "nick"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Friends",
+      "Notifications"
+    ],
+    "origin": "vencord",
+    "source": "plugins/relationshipNotifier/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "VoiceChatDoubleClick",
+    "description": "Join voice chats via double click instead of single click",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "V",
+      "D3SOX"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Voice"
+    ],
+    "origin": "vencord",
+    "source": "plugins/vcDoubleClick/index.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "ReadAllNotificationsButton",
+    "description": "Read all server notifications with a single button click!",
+    "dependencies": [
+      "ServerListAPI"
+    ],
+    "options": [],
+    "authors": [
+      "kemo"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Notifications",
+      "Shortcuts"
+    ],
+    "origin": "vencord",
+    "source": "plugins/readAllNotificationsButton/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "ServerInfo",
+    "description": "Allows you to view info about a server",
+    "dependencies": [
+      "DynamicImageModalAPI"
+    ],
+    "options": [],
+    "authors": [
+      "V",
+      "Nuckyz"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [
+      "guild",
+      "info",
+      "ServerProfile"
+    ],
+    "tags": [
+      "Servers",
+      "Utility"
+    ],
+    "origin": "vencord",
+    "source": "plugins/serverInfo/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "FixImagesQuality",
+    "description": "Improves quality of images by loading them at their original resolution",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "originalImagesInChat",
+        "kind": "boolean",
+        "description": "Also load the original image in Chat. WARNING: Read the caveats above",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false
+      }
+    ],
+    "authors": [
+      "Nuckyz",
+      "V"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Media",
+      "Appearance"
+    ],
+    "origin": "vencord",
+    "source": "plugins/fixImagesQuality/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "PinDMs",
+    "description": "Allows you to pin private channels to the top of your DM list. To pin/unpin or re-order pins, right click DMs",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "pinOrder",
+        "kind": "select",
+        "description": "Which order should pinned DMs be displayed in?",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": 0,
+        "choices": [
+          {
+            "label": "Most recent message",
+            "value": 0
+          },
+          {
+            "label": "Custom (right click channels to reorder)",
+            "value": 1
+          }
+        ]
+      },
+      {
+        "key": "canCollapseDmSection",
+        "kind": "boolean",
+        "description": "Allow uncategorised DMs section to be collapsable",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false,
+        "display_name": "Can Collapse DM Section"
+      },
+      {
+        "key": "dmSectionCollapsed",
+        "kind": "boolean",
+        "description": "Collapse DM section",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": true,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": false,
+        "display_name": "DM Section Collapsed"
+      },
+      {
+        "key": "userBasedCategoryList",
+        "kind": "custom",
+        "description": "userBasedCategoryList",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": false,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": {}
+      }
+    ],
+    "authors": [
+      "V",
+      "Syncxv"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [
+      "Friends",
+      "Organisation"
+    ],
+    "origin": "vencord",
+    "source": "plugins/pinDms/index.tsx",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "NoTrack",
+    "description": "Disable Discord's tracking (analytics/'science'), metrics and Sentry crash reporting",
+    "dependencies": [],
+    "options": [
+      {
+        "key": "disableAnalytics",
+        "kind": "boolean",
+        "description": "Block Discord's tracking analytics",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": true,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "allowBadgeTracking",
+        "kind": "boolean",
+        "description": "Still send the events needed for badges to track your progress (eg: hours played, hours streamed). Turning this off blocks every analytics event and stops badge progress",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": true,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "disableMetrics",
+        "kind": "boolean",
+        "description": "Block Discord metrics",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": true,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      },
+      {
+        "key": "disableCrashReporting",
+        "kind": "boolean",
+        "description": "Block crash reports",
+        "sensitive": false,
+        "default_known": true,
+        "multiline": false,
+        "restart_needed": true,
+        "hidden": false,
+        "disabled": false,
+        "stick_to_markers": true,
+        "default": true
+      }
+    ],
+    "authors": [
+      "Cynosphere",
+      "V",
+      "Nuckyz",
+      "arrow"
+    ],
+    "required": false,
+    "hidden": false,
+    "has_settings": true,
+    "enabled_by_default": true,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_core/noTrack.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "ChatInputButtonAPI",
+    "description": "API to add buttons to the chat input",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "V"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/chatButtons.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "CommandsAPI",
+    "description": "Api required by anything that uses commands",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "ArjixWasTaken"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/commands.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "DynamicImageModalAPI",
+    "description": "Allows you to omit either width or height when opening an image modal",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "sadan",
+      "Nuckyz"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/dynamicImageModalApi.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "MessageEventsAPI",
+    "description": "Api required by anything using message events.",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "ArjixWasTaken",
+      "hunt-g",
+      "V"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/messageEvents.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "ServerListAPI",
+    "description": "Api required for plugins that modify the server list",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "kemo"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/serverList.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  },
+  {
+    "id": "UserSettingsAPI",
+    "description": "Patches Discord's UserSettings to expose their group and name.",
+    "dependencies": [],
+    "options": [],
+    "authors": [
+      "Nuckyz"
+    ],
+    "required": false,
+    "hidden": true,
+    "has_settings": false,
+    "enabled_by_default": false,
+    "search_terms": [],
+    "tags": [],
+    "origin": "vencord",
+    "source": "plugins/_api/userSettings.ts",
+    "status": "queued",
+    "native_module": null,
+    "startup_api_requirements": []
+  }
+]
