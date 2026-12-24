@@ -35,27 +35,62 @@ pub(crate) struct Keyboard {
     unread: Unread,
 }
 
-fn unique(owners: BTreeSet<usize>) -> Option<usize> {
+/// Exact bodies per Phoenix build, in `BUILDS` order. 2.0.102170 keeps every
+/// 101989 size, call offset and direction immediate. Only relocated call and
+/// data displacements change these digests.
+struct Profile {
+    private: &'static str,
+    owner: &'static str,
+    previous: &'static str,
+    next: &'static str,
+    order: &'static str,
+    build: &'static str,
+    collect: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        private: "9040092c899bb50472727b94c2d5bc74324a13c2d268e20002b8f04ae563dd25",
+        owner: "adbfa4ede4c1d89236e9931d16191dc5e548fade8a7065fb18db6b73653043df",
+        previous: "90d020b4de44ccd14d71f127463bf0e4984881d24d60d337106f999e46ec7cbc",
+        next: "e0d5ae00d8af046ae3298feadd76b1888923b9e5e7a11e0310802aae574b17a5",
+        order: "3f838d41d7deabd3a23b50019e994cbeadb3f973051a6a04f8cefc9f5b60f6a9",
+        build: "26326ad397e02444df0428ca4c16d66ff6d7f28196cfc760f3e117f438b50f46",
+        collect: "eb6c2fdc0422c0debd7430c0770b91d1af088bcc80dad974dfe041b048a835ee",
+    },
+    // 2.0.102170
+    Profile {
+        private: "7c97bb7ed4fb284cc5e9c0eaae55b68536be88b67f26cf8e84d9eb4bc1bc5e3f",
+        owner: "a4daa39240af8005f074fb5d429fb29f326ded2ec4f560b4bfcfcb18c79cfb75",
+        previous: "ebc7ff210891239a73ceeeb4d285e2ab098531241da27822c6d478bb3cf702a7",
+        next: "9e2ecc00d7484873c7d321a7e9c56ddf4f1875bd8885c1908a903fb3ec4f4847",
+        order: "e2545e3f412c8de4a41f2ec6570a9c8cf2e8c5a6240ef8132aacf0f05476dbbf",
+        build: "26326ad397e02444df0428ca4c16d66ff6d7f28196cfc760f3e117f438b50f46",
+        collect: "48ff7d72a2ff300e9b8264c347221612218786a3b59aee6b1d03f89635eba95f",
+    },
+];
+
+fn unique<T: Ord + Copy>(owners: BTreeSet<T>) -> Option<T> {
     (owners.len() == 1).then(|| *owners.first().unwrap())
 }
 
 impl Keyboard {
     pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Self> {
-        let private = unique(
+        // The private branch selects the build. Every later body uses the same profile.
+        let (private, build_index) = unique(
             scan.find_bytes_iter(b"navigateToChannel")
                 .flat_map(|at| scan.code_refs(at..at + 1))
                 .map(|r| r.function)
-                .filter(|&start| {
-                    native::pinned(
-                        scan,
-                        start,
-                        2935,
-                        "9040092c899bb50472727b94c2d5bc74324a13c2d268e20002b8f04ae563dd25",
-                    )
-                    .is_some()
+                .flat_map(|start| {
+                    BUILDS.iter().enumerate().filter_map(move |(index, profile)| {
+                        native::pinned(scan, start, 2935, profile.private)?;
+                        Some((start, index))
+                    })
                 })
                 .collect(),
         )?;
+        let profile = &BUILDS[build_index];
         let owner = unique(
             scan.code_refs(private..private + 1)
                 .into_iter()
@@ -63,12 +98,7 @@ impl Keyboard {
                 .filter(|&start| native::call(scan, start, PRIVATE_BRANCH) == Some(private))
                 .collect(),
         )?;
-        native::pinned(
-            scan,
-            owner,
-            2475,
-            "adbfa4ede4c1d89236e9931d16191dc5e548fade8a7065fb18db6b73653043df",
-        )?;
+        native::pinned(scan, owner, 2475, profile.owner)?;
         // Both normal channel directions converge on the same workspace handler.
         let directions = scan
             .code_refs(owner..owner + 1)
@@ -82,12 +112,8 @@ impl Keyboard {
                     start,
                     186,
                     match code {
-                        [0xba, 0xff, 0xff, 0xff, 0xff] => {
-                            "90d020b4de44ccd14d71f127463bf0e4984881d24d60d337106f999e46ec7cbc"
-                        }
-                        [0xba, 1, 0, 0, 0] => {
-                            "e0d5ae00d8af046ae3298feadd76b1888923b9e5e7a11e0310802aae574b17a5"
-                        }
+                        [0xba, 0xff, 0xff, 0xff, 0xff] => profile.previous,
+                        [0xba, 1, 0, 0, 0] => profile.next,
                         _ => return None,
                     },
                 )?;
@@ -97,32 +123,14 @@ impl Keyboard {
         if directions != BTreeSet::from([1, 255]) {
             return None;
         }
-        native::pinned_call(
-            scan,
-            private,
-            0x63f,
-            191,
-            "3f838d41d7deabd3a23b50019e994cbeadb3f973051a6a04f8cefc9f5b60f6a9",
-        )?;
-        let build = native::pinned_call(
-            scan,
-            private,
-            BUILD_ORDER,
-            340,
-            "26326ad397e02444df0428ca4c16d66ff6d7f28196cfc760f3e117f438b50f46",
-        )?;
+        native::pinned_call(scan, private, 0x63f, 191, profile.order)?;
+        let build = native::pinned_call(scan, private, BUILD_ORDER, 340, profile.build)?;
         // This collector copies the incoming slice's IDs into an owned native vector before return.
-        native::pinned_call(
-            scan,
-            build,
-            0xc0,
-            247,
-            "eb6c2fdc0422c0debd7430c0770b91d1af088bcc80dad974dfe041b048a835ee",
-        )?;
+        native::pinned_call(scan, build, 0xc0, 247, profile.collect)?;
         Some(Self {
             navigate: (owner + PRIVATE_BRANCH, private),
             build: (private + BUILD_ORDER, build),
-            unread: Unread::prepare(scan)?,
+            unread: Unread::prepare(scan, build_index)?,
         })
     }
 

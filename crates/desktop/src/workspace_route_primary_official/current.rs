@@ -6,7 +6,6 @@ use phoenix_hook::x86::Abi;
 const HISTORY: &[u8] = b"\x55\x41\x57\x41\x56\x41\x55\x41\x54\x56\x57\x53\x48\x81\xec\x78\x07\x00\x00\x48\x8d\xac\x24\x80\x00\x00\x00\x48\xc7\x85\xf0\x06\x00\x00\xfe\xff\xff\xff";
 const DESCRIBE: &[u8] = b"\x55\x41\x57\x41\x56\x41\x55\x41\x54\x56\x57\x53\x48\x81\xec\x78\x01\x00\x00\x48\x8d\xac\x24\x80\x00\x00\x00\x48\xc7\x85\xf0\x00\x00\x00\xfe\xff\xff\xff";
 const SOURCE: &[u8] = b"external/+desktop_crates+ld_desktop_src/misc/incubator/libdiscord/desktop/discord-desktop-workspace/src\\nav\\history.rs";
-const QUERY: &str = "952ed729714bb72e8a8d9086eaa75f3c0600da7223a333475945f31dd171d57b";
 
 type Read = unsafe extern "C" fn(*mut Navigation, *const u8, *mut c_void) -> *mut Navigation;
 type DropSharedString = unsafe extern "C" fn(*mut u8);
@@ -50,12 +49,12 @@ fn code(image: &Image<'_>, at: usize, len: usize, digest: &str) -> Option<Vec<Li
         .then(|| x86::disasm(bytes, at, usize::MAX))
 }
 
-fn labels(image: &Image<'_>, at: usize) -> Option<()> {
+fn labels(image: &Image<'_>, at: usize, d: &Digests) -> Option<()> {
     let label = code(
         image,
         at,
         0x8c,
-        "27979805fa470406a8deef55d159b5d306e76712d59ea33cc98ccd576cafd7c4",
+        d.labels,
     )?;
     let switches = line(&label, 0x15)?.target?;
     for (index, arm, load, text) in [
@@ -72,14 +71,60 @@ fn labels(image: &Image<'_>, at: usize) -> Option<()> {
     Some(())
 }
 
+/// Body digests of the current primary route. 2.0.102170 moved this code
+/// without changing any length or offset; only bodies holding relocated
+/// references differ. One build's set is used for the whole route.
+struct Digests {
+    history: &'static str,
+    channel_route: &'static str,
+    query: &'static str,
+    guild: &'static str,
+    channel: &'static str,
+    child: &'static str,
+    description: &'static str,
+    labels: &'static str,
+    drop_string: &'static str,
+}
+
+const BUILDS: [Digests; 2] = [
+    // Official Phoenix 2.0.101989.
+    Digests {
+        history: "e52982b6d0196cb4deddeef0299254fc5fb289bc05f5d886e0fd419bc3f85c2a",
+        channel_route: "8ada9abfc3799dbbf5aa8b00029c13d4268fa98e5a367820ae36491960183d15",
+        query: "952ed729714bb72e8a8d9086eaa75f3c0600da7223a333475945f31dd171d57b",
+        guild: "eda5687b6e33ae7980b9701138e0511a0147bcc654a5ac13ae3e1ce6faeb310a",
+        channel: "9e62bc83fa737b5b99a9a321758cfb90393d15dd620399610564a1ec2901556c",
+        child: "aa95096189d699cb070c366faefe426d04e0d68fc78dd55f9930527a5eeaa3b4",
+        description: "0b2ae89e8f1b676837602beee4d0102d7e0263fbc2535c3eb7b4a83a7ca63f4f",
+        labels: "27979805fa470406a8deef55d159b5d306e76712d59ea33cc98ccd576cafd7c4",
+        drop_string: "8f9c7d12d364744cfb6b6955b3b890ebbb0ade6f96db3c3eca8811e4174dba02",
+    },
+    // Official Phoenix 2.0.102170.
+    Digests {
+        history: "b322e7a0ad485145a13c9018810d8f5e539e079507c95361f59f511f9a4ae9a1",
+        channel_route: "1e4f1c029fcf38920cb100930dc8efcb7b85aaf9b100d55b480d51ba09785dec",
+        query: "cd09c0d30faec323fa1ce1b915ce2a456ca54b7acfb1e41084549ff60d6fdc48",
+        guild: "81728d1b096c1a8bce9e2f25702bf841162af07942fa6fba294ef8a14d7f132b",
+        channel: "06b1e7ca497d7348c8d2b24d9bfeb9fd31f4f80709fb63a626313b1f6a09b48a",
+        child: "aa95096189d699cb070c366faefe426d04e0d68fc78dd55f9930527a5eeaa3b4",
+        description: "7cc6a84340327eded79fa74345b2f866b4211fa37102f1c7c86018d05b674507",
+        labels: "bca70c6f3ae746e697087dd1556bdf8c9886f3c5fcd4af84e2c7b4d25c33ea0a",
+        drop_string: "8f9c7d12d364744cfb6b6955b3b890ebbb0ade6f96db3c3eca8811e4174dba02",
+    },
+];
+
 pub(super) fn discover(image: &Image<'_>) -> Option<Primary> {
     if Abi::of(image) != Abi::Win64 {
         return None;
     }
+    unique(BUILDS.iter().filter_map(|d| discover_build(image, d)))
+}
+
+fn discover_build(image: &Image<'_>, d: &Digests) -> Option<Primary> {
     let history = whole(
         image,
         HISTORY,
-        "e52982b6d0196cb4deddeef0299254fc5fb289bc05f5d886e0fd419bc3f85c2a",
+        d.history,
         0x841,
     )?;
     let location = line(&history, 0x35e)?.target?;
@@ -93,23 +138,23 @@ pub(super) fn discover(image: &Image<'_>) -> Option<Primary> {
     let channel_route = checked_body(
         image,
         call(&history, 0x314)?,
-        "8ada9abfc3799dbbf5aa8b00029c13d4268fa98e5a367820ae36491960183d15",
+        d.channel_route,
         0x114,
     )?;
     // The pinned history caller loads App from Context and supplies it to the
     // channel-route helper, which forwards App and Workspace to this reader.
     let read = call(&channel_route, 0x38)?;
-    let query = checked_body(image, read, QUERY, 0x190)?;
+    let query = checked_body(image, read, d.query, 0x190)?;
     let guild = checked_body(
         image,
         call(&query, 0xbd)?,
-        "eda5687b6e33ae7980b9701138e0511a0147bcc654a5ac13ae3e1ce6faeb310a",
+        d.guild,
         0x94,
     )?;
     let channel = checked_body(
         image,
         call(&query, 0xce)?,
-        "9e62bc83fa737b5b99a9a321758cfb90393d15dd620399610564a1ec2901556c",
+        d.channel,
         0x91,
     )?;
     // Both scalar getters look up the same type-checked Workspace child
@@ -127,7 +172,7 @@ pub(super) fn discover(image: &Image<'_>) -> Option<Primary> {
         image,
         call(&channel_route, 0x95)?,
         0x41,
-        "aa95096189d699cb070c366faefe426d04e0d68fc78dd55f9930527a5eeaa3b4",
+        d.child,
     )?;
 
     // A separate native caller describes the result and releases the same
@@ -135,19 +180,19 @@ pub(super) fn discover(image: &Image<'_>) -> Option<Primary> {
     let description = whole(
         image,
         DESCRIBE,
-        "0b2ae89e8f1b676837602beee4d0102d7e0263fbc2535c3eb7b4a83a7ca63f4f",
+        d.description,
         0x19d,
     )?;
     let drop_string = call(&channel_route, 0x10d)?;
     if call(&description, 0x36)? != read || call(&description, 0x16f)? != drop_string {
         return None;
     }
-    labels(image, call(&description, 0x3e)?)?;
+    labels(image, call(&description, 0x3e)?, d)?;
     code(
         image,
         drop_string,
         0x1e,
-        "8f9c7d12d364744cfb6b6955b3b890ebbb0ade6f96db3c3eca8811e4174dba02",
+        d.drop_string,
     )?;
     // SAFETY: both entries are proven by complete native caller bodies with
     // the same owned 0x118-byte result and the same conditional string drop.

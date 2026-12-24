@@ -739,12 +739,22 @@ fn default_prevented_101989(image: &ReferenceScan<'_, '_>, propagate: usize) -> 
     let [dispatch] = dispatch.as_slice() else {
         return None;
     };
-    pinned(
-        image,
-        *dispatch,
-        0x3fb2,
-        "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d",
-    )?;
+    // 2.0.102170 keeps every 101989 size, signature and field. Only
+    // relocated call and data displacements change the three bodies.
+    let [_, writer_digest, reader_digest] = [
+        [
+            "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d",
+            "0a52392308d276c801de02ed7d2fef4766dac66c0cc937c20f88ad0ca0a809af",
+            "96bc6b1a4eda7db6b99803cf9fdeead02ab5a6d79852c329c7a943311f7ceac6",
+        ],
+        [
+            "ba247b8af78fc510838d3aa476b2f8388e36f442f533d877b7c15569fd147a6f",
+            "ed0c1a6bc804d59bfbcf5337740d3ebaa0e9ac0e333505e692138e28b0cf71c0",
+            "4718e675ab328c3922329b417ef6a4c0b1774bd442956b23f098ff1295f5747f",
+        ],
+    ]
+    .into_iter()
+    .find(|pins| pinned(image, *dispatch, 0x3fb2, pins[0]).is_some())?;
 
     // The Enter/Space handler marks Window and stops App propagation. Its
     // independent keyboard-click consumer tests the same Window flag before
@@ -752,18 +762,8 @@ fn default_prevented_101989(image: &ReferenceScan<'_, '_>, propagate: usize) -> 
     let writer = b"\xc6\x87\xc7\x43\x00\x00\x01\xc6\x86\xf8\x05\x00\x00\x00";
     let reader = b"\x80\xbe\xc7\x43\x00\x00\x00";
     for (signature, offset, length, digest) in [
-        (
-            writer.as_slice(),
-            0x70,
-            0xd5,
-            "0a52392308d276c801de02ed7d2fef4766dac66c0cc937c20f88ad0ca0a809af",
-        ),
-        (
-            reader.as_slice(),
-            0x70,
-            0x339,
-            "96bc6b1a4eda7db6b99803cf9fdeead02ab5a6d79852c329c7a943311f7ceac6",
-        ),
+        (writer.as_slice(), 0x70, 0xd5, writer_digest),
+        (reader.as_slice(), 0x70, 0x339, reader_digest),
     ] {
         let mut owners = image
             .find_bytes(signature)

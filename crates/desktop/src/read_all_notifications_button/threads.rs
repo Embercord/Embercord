@@ -6,6 +6,7 @@ use crate::{
     reference_scan::ReferenceScan,
 };
 use embercord_core::install::sha256;
+use phoenix_hook::x86;
 use std::{ffi::c_void, num::NonZeroU64};
 
 const CHANNELS: usize = 0x3af0;
@@ -36,7 +37,9 @@ pub(super) fn locate(
     scan: &ReferenceScan<'_, '_>,
     metadata: &Metadata,
 ) -> Result<Prepared, String> {
-    verify(scan, metadata).ok_or_else(|| "official Read All thread layout changed".into())
+    verify(scan, metadata)
+        .or_else(|| verify_102170(scan, metadata))
+        .ok_or_else(|| "official Read All thread layout changed".into())
 }
 
 fn verify(scan: &ReferenceScan<'_, '_>, metadata: &Metadata) -> Option<Prepared> {
@@ -117,6 +120,108 @@ fn verify(scan: &ReferenceScan<'_, '_>, metadata: &Metadata) -> Option<Prepared>
     if scan.read(address(0x1a4d0874)?, 8)? != b"archived" {
         return None;
     }
+
+    // SAFETY: the matching Store metadata and pinned stock call sites prove
+    // each borrowed lookup's argument layout and return type.
+    Some(unsafe {
+        Prepared {
+            channels: std::mem::transmute::<usize, Lookup>(channels),
+            contains_member: std::mem::transmute::<usize, Contains>(contains),
+        }
+    })
+}
+
+/// Phoenix 2.0.102170 keeps every 101989 body size, call offset and field
+/// operand here. The membership lookup and both leaves keep their RVAs; the
+/// rest moved. Find each body from a Store-proven getter, never a fixed RVA.
+const SYNC_102170: &str = "e994edc3b8644dd99c92ba1608f3763866fb42838b46a7d524dc85b9fb691b58";
+const CONTAINS: &str = "4e1dbf32898d1eddb51dadb432a481b2a2e2bfd7dd5a1ba4526ef343f80c00a5";
+/// The hash leaf loads its relocated multiplier through a rip operand.
+const HASH_102170: &str = "9639059b29d4310edb05585a2d487d69e49914ab90bb24c3947e35caa417a05e";
+const EQUAL: &str = "0ac53eb0c2bad6f6d0185adcb372088a33895708457b6942899cd4a3f30df9f5";
+const UNREAD_AT_TIME: &str = "6e12f9e0921d16f3119a4fed87f5b5e570ac77b70c0d56f4ce7e24b374f677df";
+const PREDICATE_102170: &str = "574334bb687fac664d61cc4ffed213cb3ae172e786759d554d153d3a0fc827ce";
+const ARCHIVED_102170: &str = "4386307b836a3d369b32e34808db9d8adee379140cc659b7275c3916202776fe";
+
+fn unique(found: impl IntoIterator<Item = usize>) -> Option<usize> {
+    let mut found: Vec<_> = found.into_iter().collect();
+    found.sort_unstable();
+    found.dedup();
+    match found.as_slice() {
+        [one] => Some(*one),
+        _ => None,
+    }
+}
+
+fn verify_102170(scan: &ReferenceScan<'_, '_>, metadata: &Metadata) -> Option<Prepared> {
+    let channels = metadata.channel_lookup;
+    if metadata.channels != CHANNELS
+        || metadata.channel_id != CHANNEL_ID
+        || metadata.guild_tag != GUILD_TAG
+        || metadata.guild_id != GUILD_ID
+    {
+        return None;
+    }
+    pinned(
+        scan,
+        channels,
+        0x33,
+        "c69d063c8ad7f14bd2bcdaef3b99b1558d250e82523f3665234d683d0c18923c",
+    )?;
+
+    // Thread List Sync is the unique pinned caller of the guild getter at
+    // +0x28c1. Its event-name compare loads THREAD_LIST_SYNC at +0x8cf.
+    let sync = unique(
+        scan.code_refs(metadata.guild_lookup..metadata.guild_lookup + 1)
+            .into_iter()
+            .map(|reference| reference.function)
+            .filter(|&function| {
+                call(scan, function, 0x28c1) == Some(metadata.guild_lookup)
+                    && pinned(scan, function, 0x3728, SYNC_102170).is_some()
+            }),
+    )?;
+    let name = x86::disasm(scan.read(sync + 0x8cf, 8)?, sync + 0x8cf, 1);
+    let name = name.first()?;
+    if !name.text.starts_with("pcmpeqb ")
+        || scan.read(name.target?, 16)? != b"THREAD_LIST_SYNC"
+        || call(scan, sync, 0x3629)? != channels
+    {
+        return None;
+    }
+    let contains = call(scan, sync, 0x8f4)?;
+    pinned(scan, contains, 0xfb, CONTAINS)?;
+    for (offset, len, digest) in [(0x38, 0x14, HASH_102170), (0xa0, 0xa, EQUAL)] {
+        let target = call(scan, contains, offset)?;
+        if sha256(scan.read(target, len)?) != digest {
+            return None;
+        }
+    }
+
+    // The stock notification predicate is the unread-at-time selector's
+    // callee at +0xf2. That selector is the unique pinned +0x24 caller of
+    // the channel getter's own index.
+    let index = call(scan, channels, 8)?;
+    let selector = unique(
+        scan.code_refs(index..index + 1)
+            .into_iter()
+            .filter(|reference| {
+                reference.line.addr == reference.function + 0x24
+                    && pinned(scan, reference.function, 0x21e, UNREAD_AT_TIME).is_some()
+            })
+            .map(|reference| reference.function),
+    )?;
+    pinned(scan, call(scan, selector, 0xf2)?, 0x204, PREDICATE_102170)?;
+    // The named serializer is the unique pinned body loading "archived" at +0x3c.
+    unique(scan.find_bytes(b"archived").into_iter().flat_map(|key| {
+        scan.code_refs(key..key + 1)
+            .into_iter()
+            .filter(|reference| {
+                reference.line.addr == reference.function + 0x3c
+                    && reference.line.text.starts_with("lea ")
+                    && pinned(scan, reference.function, 0x183, ARCHIVED_102170).is_some()
+            })
+            .map(|reference| reference.function)
+    }))?;
 
     // SAFETY: the matching Store metadata and pinned stock call sites prove
     // each borrowed lookup's argument layout and return type.

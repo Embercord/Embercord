@@ -6,6 +6,32 @@ use crate::native_control_locators::{
 use crate::reference_scan::ReferenceScan;
 use phoenix_hook::{image::Image, x86};
 use std::collections::BTreeSet;
+
+// Official Phoenix 2.0.102170 compiled this widget with different code: field
+// stores, the value move, the callback Rc and its Option checks changed shape.
+// The constructor body selects that build once; every later check then uses
+// only that build's patterns. Length and SHA-256 of the whole body.
+const NEW_102170: (usize, &str) = (
+    0x2a3,
+    "caaba75b880d7891525898d966f01b8a8b2f9b8aa024054ba7db31da9173cfd3",
+);
+
+/// Whether `text` writes any part of rbx. Calls preserve it (Win64).
+fn writes_rbx(text: &str) -> bool {
+    let (op, rest) = text.split_once(' ').unwrap_or((text, ""));
+    if matches!(op, "cmp" | "test" | "push" | "call") || op.starts_with('j') {
+        return false;
+    }
+    if op == "xchg" {
+        return rest
+            .split(',')
+            .any(|operand| matches!(operand, "bl" | "bh" | "bx" | "ebx" | "rbx"));
+    }
+    matches!(
+        rest.split(',').next().unwrap_or(""),
+        "bl" | "bh" | "bx" | "ebx" | "rbx"
+    )
+}
 #[derive(Clone, Copy, Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub struct SearchableSelect {
@@ -107,11 +133,16 @@ pub fn locate_scanned(
         image,
         "external/+desktop_crates+ld_desktop_src/misc/incubator/libdiscord/desktop/mana-stories/src\\void\\select.rs",
     );
+    let current = official
+        && constructors
+            .iter()
+            .any(|&f| crate::native_layout_read::pinned(image, f, NEW_102170.0, NEW_102170.1).is_some());
     let mut matches = Vec::new();
     let mut diagnostics = vec![format!(
-        "{} constructors, {} hosts",
+        "{} constructors, {} hosts{}",
         constructors.len(),
-        hosts.len()
+        hosts.len(),
+        if current { ", 2.0.102170" } else { "" }
     )];
     for host in hosts {
         let Some(host_lines) = lines(image, host) else {
@@ -136,6 +167,12 @@ pub fn locate_scanned(
                     .iter()
                     .take(15)
                     .any(|line| line.text == "movups xmm0,[rdx]")
+            {
+                continue;
+            }
+            if current
+                && crate::native_layout_read::pinned(image, new, NEW_102170.0, NEW_102170.1)
+                    .is_none()
             {
                 continue;
             }
@@ -168,7 +205,27 @@ pub fn locate_scanned(
                         }
                     }
                 }
-                if code.iter().any(|line| line.text == "imul r8,[r8+10h],18h")
+                // 2.0.102170: end = ptr + len * 24, then the owned vector moves in.
+                if current
+                    && code.iter().any(|line| line.text == "lea rdx,[rdx+rdx*2]")
+                    && code.iter().any(|line| line.text == "lea r8,[rcx+rdx*8]")
+                    && code
+                        .iter()
+                        .any(|line| line.text == format!("mov r8d,{size:X}h"))
+                {
+                    for line in &code {
+                        if let Some(offset) = line
+                            .text
+                            .strip_prefix("lea rcx,[rax+")
+                            .and_then(|value| value.strip_suffix(']'))
+                            .and_then(hex)
+                        {
+                            values.insert(offset);
+                        }
+                    }
+                }
+                if !current
+                    && code.iter().any(|line| line.text == "imul r8,[r8+10h],18h")
                     && code
                         .iter()
                         .any(|line| line.text == format!("mov ecx,{size:X}h"))
@@ -205,7 +262,52 @@ pub fn locate_scanned(
                         }
                     }
                 }
-                if direct.len() == 2 && code.iter().any(|line| line.text == "push 30h") {
+                // 2.0.102170: the builder allocates the 0x30-byte Rc and
+                // releases the old one inline; the many-change Fn checks its
+                // Option<Vec> niche inline before the owned vector drop.
+                // Five calls: capture drop, allocate, Rc slow release, move
+                // and the allocation-failure handler.
+                if current
+                    && direct.len() == 5
+                    && code
+                        .windows(2)
+                        .any(|pair| pair[0].text == "mov ecx,30h" && pair[1].text == "mov edx,8")
+                {
+                    let offset = code.iter().find_map(|line| {
+                        line.text
+                            .strip_prefix("lea rcx,[rax+")
+                            .and_then(|value| value.strip_suffix(']'))
+                            .and_then(hex)
+                    });
+                    let vtable = offset.and_then(|offset| {
+                        code.windows(2).find_map(|pair| {
+                            (pair[0].text.starts_with("lea rax,[")
+                                && pair[1].text == format!("mov [rdx+{:X}h],rax", offset + 8))
+                            .then_some(pair[0].target)
+                            .flatten()
+                        })
+                    });
+                    if let (Some(offset), Some(vtable)) = (offset, vtable) {
+                        let Some(function) = image.read_usize(vtable + 40) else {
+                            continue;
+                        };
+                        let Some(code) = lines(image, function) else {
+                            continue;
+                        };
+                        if code.iter().any(|line| line.text == "mov rax,[rdx+10h]")
+                            && code.iter().any(|line| line.text == "movups xmm0,[rdx]")
+                        {
+                            if let Some(drop) = inline_values_drop(&code) {
+                                callbacks.push((offset, drop));
+                                callback_sources.insert(offset, (*target, vtable));
+                            }
+                        }
+                    }
+                }
+                if !current
+                    && direct.len() == 2
+                    && code.iter().any(|line| line.text == "push 30h")
+                {
                     let offset = code.iter().find_map(|line| {
                         line.text
                             .strip_prefix("lea rcx,[rax+")
@@ -287,7 +389,32 @@ pub fn locate_scanned(
             };
             let mut multi = BTreeSet::new();
             for (index, line) in host_lines.iter().enumerate() {
-                if line.target == Some(new) && index >= 3 {
+                // 2.0.102170: the host stores bl, last set to 1, through the
+                // constructed widget's address right after the constructor.
+                if current && line.target == Some(new) && index >= 1 {
+                    let Some(widget) = host_lines[index - 1].text.strip_prefix("lea rcx,") else {
+                        continue;
+                    };
+                    let one_in_bl = host_lines[..index]
+                        .iter()
+                        .rev()
+                        .find(|line| writes_rbx(&line.text))
+                        .is_some_and(|line| line.text == "mov bl,1");
+                    let next = &host_lines[index + 1..host_lines.len().min(index + 4)];
+                    for pair in next.windows(2) {
+                        if one_in_bl && pair[0].text == format!("lea rdx,{widget}") {
+                            if let Some(offset) = pair[1]
+                                .text
+                                .strip_prefix("mov [rdx+")
+                                .and_then(|value| value.strip_suffix("],bl"))
+                                .and_then(hex)
+                            {
+                                multi.insert(offset);
+                            }
+                        }
+                    }
+                }
+                if !current && line.target == Some(new) && index >= 3 {
                     let next = &host_lines[index + 1..host_lines.len().min(index + 12)];
                     if next.iter().any(|line| line.text == "mov al,1") {
                         for line in next {
@@ -313,12 +440,32 @@ pub fn locate_scanned(
                 .iter()
                 .filter_map(|line| {
                     line.text
-                        .strip_prefix("mov byte ptr [rbx+")
+                        .strip_prefix(if current {
+                            "mov byte ptr [rsi+"
+                        } else {
+                            "mov byte ptr [rbx+"
+                        })
                         .and_then(|value| value.strip_suffix("],2"))
                         .and_then(hex)
                 })
                 .filter(|offset| {
                     host_lines.windows(3).any(|window| {
+                        if current {
+                            // The host copies clearable and closeOnSelect
+                            // from its props through one widget register.
+                            let Some(base) = window[1]
+                                .text
+                                .strip_prefix("mov [")
+                                .filter(|_| window[1].text.ends_with("],al"))
+                                .and_then(|rest| rest.split_once('+'))
+                                .map(|(base, _)| base)
+                            else {
+                                return false;
+                            };
+                            return window[0].text.starts_with("mov cl,[")
+                                && window[0].text.ends_with("+55h]")
+                                && window[2].text == format!("mov [{base}+{offset:X}h],cl");
+                        }
                         window[0].text == "mov cl,[r8+55h]"
                             && window[1].text.starts_with("mov [rdx+")
                             && window[1].text.ends_with("],al")
@@ -329,15 +476,29 @@ pub fn locate_scanned(
             let Ok(close_offset) = one(close_offsets, "searchable close-on-select flag") else {
                 continue;
             };
-            if !code
-                .iter()
-                .any(|line| line.text == format!("and qword ptr [rbx+{choices_offset:X}h],0"))
-                || !code
+            if current
+                && (!code
                     .iter()
-                    .any(|line| line.text == format!("mov [rbx+{placeholder_offset:X}h],al"))
-                || !code
+                    .any(|line| line.text == format!("mov [rsi+{choices_offset:X}h],rdi"))
+                    || !code
+                        .iter()
+                        .any(|line| line.text == format!("mov [rsi+{placeholder_offset:X}h],bl"))
+                    || !code
+                        .iter()
+                        .any(|line| line.text == format!("mov [rsi+{callback_offset:X}h],rdi")))
+            {
+                continue;
+            }
+            if !current
+                && (!code
                     .iter()
-                    .any(|line| line.text == format!("and qword ptr [rbx+{callback_offset:X}h],0"))
+                    .any(|line| line.text == format!("and qword ptr [rbx+{choices_offset:X}h],0"))
+                    || !code
+                        .iter()
+                        .any(|line| line.text == format!("mov [rbx+{placeholder_offset:X}h],al"))
+                    || !code.iter().any(|line| {
+                        line.text == format!("and qword ptr [rbx+{callback_offset:X}h],0")
+                    }))
             {
                 continue;
             }
@@ -354,6 +515,19 @@ pub fn locate_scanned(
             {
                 continue;
             }
+            // 2.0.102170 has no separate Option<Vec> drop: the callback checks
+            // the niche inline, then calls the plain vector drop, which
+            // releases the elements and tail-jumps to the allocation release.
+            if current {
+                let Some(drop) = lines(image, drop_values) else {
+                    continue;
+                };
+                if calls(&drop).len() != 1
+                    || drop.last().is_none_or(|line| !line.text.starts_with("jmp "))
+                {
+                    continue;
+                }
+            }
             let drop = x86::disasm(
                 image
                     .read(drop_values, 16)
@@ -361,13 +535,14 @@ pub fn locate_scanned(
                 drop_values,
                 3,
             );
-            if drop
-                .first()
-                .is_none_or(|line| line.text != "cmp qword ptr [rcx],0FFFFFFFFFFFFFFFFh")
-                || drop
-                    .get(1)
-                    .is_none_or(|line| !line.text.starts_with("jne "))
-                || drop.get(2).is_none_or(|line| line.text != "ret")
+            if !current
+                && (drop
+                    .first()
+                    .is_none_or(|line| line.text != "cmp qword ptr [rcx],0FFFFFFFFFFFFFFFFh")
+                    || drop
+                        .get(1)
+                        .is_none_or(|line| !line.text.starts_with("jne "))
+                    || drop.get(2).is_none_or(|line| line.text != "ret"))
             {
                 continue;
             }
@@ -396,6 +571,7 @@ pub fn locate_scanned(
                     builder,
                     table,
                     select.string_drop,
+                    current,
                 )?;
             }
             matches.push(metadata);
@@ -403,6 +579,22 @@ pub fn locate_scanned(
     }
     one(matches, "complete searchable select ABI")
         .map_err(|error| format!("{error}: {}", diagnostics.join("; ")))
+}
+
+/// 2.0.102170: `cmp [rbp-30h],None; je; lea rcx,[rbp-30h]; call drop`.
+fn inline_values_drop(code: &[phoenix_hook::x86::Line]) -> Option<usize> {
+    let drops = code
+        .windows(4)
+        .filter_map(|w| {
+            (w[0].text == "cmp qword ptr [rbp-30h],0FFFFFFFFFFFFFFFFh"
+                && w[1].text.starts_with("je ")
+                && w[2].text == "lea rcx,[rbp-30h]"
+                && w[3].text.starts_with("call "))
+            .then_some(w[3].target)
+            .flatten()
+        })
+        .collect::<BTreeSet<_>>();
+    one(drops.into_iter().collect(), "inline value drop").ok()
 }
 
 fn evidence(
@@ -463,8 +655,42 @@ fn validate_official(
     callback: usize,
     table: usize,
     string_drop: usize,
+    current: bool,
 ) -> Result<(), String> {
     let new = body(image, m.new)?;
+    if current {
+        // The pinned body keeps rsi=widget, rdi=0, rax=8, bl=None and
+        // xmm0=0 at every store below (calls preserve rsi, rdi and rbx).
+        known(
+            &new,
+            &[
+                "mov rsi,rcx",
+                "mov rax,[rdx+10h]",
+                "movups xmm0,[rdx]",
+                "mov bl,0FFh",
+                "xor edi,edi",
+                "mov eax,8",
+                "xorps xmm0,xmm0",
+            ],
+            "borrowed SharedString/default niches",
+        )?;
+        evidence(
+            &new,
+            &[
+                format!("mov [rsi+{:X}h],rdi", m.choices_offset),
+                format!("mov [rsi+{:X}h],rax", m.choices_offset + 8),
+                format!("movups [rsi+{:X}h],xmm0", m.choices_offset + 16),
+                format!("movups [rsi+{:X}h],xmm0", m.values_offset - 8),
+                format!("mov [rsi+{:X}h],rax", m.values_offset + 8),
+                format!("mov [rsi+{:X}h],rdi", m.values_offset + 16),
+                format!("mov [rsi+{:X}h],bl", m.placeholder_offset),
+                format!("mov [rsi+{:X}h],dil", m.multi_offset),
+                format!("mov byte ptr [rsi+{:X}h],2", m.close_offset),
+                format!("mov [rsi+{:X}h],rdi", m.callback_offset),
+            ],
+            "empty owned fields",
+        )?;
+    } else {
     known(
         &new,
         &[
@@ -496,6 +722,7 @@ fn validate_official(
         ],
         "empty owned fields",
     )?;
+    }
     let value_builders = targets
         .iter()
         .copied()
@@ -503,7 +730,14 @@ fn validate_official(
             body(image, *target).is_ok_and(|c| {
                 c.iter()
                     .any(|l| l.text == format!("lea rcx,[rax+{:X}h]", m.values_offset))
-                    && c.iter().any(|l| l.text == "imul r8,[r8+10h],18h")
+                    && c.iter().any(|l| {
+                        l.text
+                            == if current {
+                                "lea rdx,[rdx+rdx*2]"
+                            } else {
+                                "imul r8,[r8+10h],18h"
+                            }
+                    })
             })
         })
         .collect::<BTreeSet<_>>();
@@ -514,6 +748,54 @@ fn validate_official(
             "official selected-values builder",
         )?,
     )?;
+    if current {
+        // The source vector becomes an IntoIter {buf, ptr, cap, end} with a
+        // 24-byte stride; the in-place collect returns {cap, ptr, len},
+        // which then replaces the dropped old field.
+        known(
+            &values,
+            &[
+                "mov rax,[r8]",
+                "mov rcx,[r8+8]",
+                "mov rdx,[r8+10h]",
+                "lea rdx,[rdx+rdx*2]",
+                "lea r8,[rcx+rdx*8]",
+                "mov [rdx],rcx",
+                "mov [rdx+8],rcx",
+                "mov [rdx+10h],rax",
+                "mov [rdx+18h],r8",
+                "lea rcx,[rbp-28h]",
+                "mov [rcx+10h],rax",
+                "movups xmm0,[rbp-28h]",
+                "movups [rcx],xmm0",
+            ],
+            "owned24-byte value vector move",
+        )?;
+        let collect = body(
+            image,
+            *calls(&values)
+                .first()
+                .ok_or("official value collect absent")?,
+        )?;
+        known(
+            &collect,
+            &[
+                "mov rdi,[rdx+10h]",
+                "mov rbx,[rdx]",
+                "movups xmm0,[rdx]",
+                "mov r8,[rdx+10h]",
+                "add rdx,18h",
+                "mov [rax+10h],r8",
+                "movups [rax],xmm0",
+                "add rax,18h",
+                "mov r14,0AAAAAAAAAAAAAAABh",
+                "mov [rsi],rdi",
+                "mov [rsi+8],rbx",
+                "mov [rsi+10h],r14",
+            ],
+            "owned24-byte in-place collect",
+        )?;
+    } else {
     known(
         &values,
         &[
@@ -531,17 +813,23 @@ fn validate_official(
         ],
         "owned24-byte value vector move",
     )?;
+    }
+    let vector_drop = if current {
+        // No Option wrapper here: the callback checks the niche inline.
+        m.drop_values
+    } else {
     let option = leaf(image, m.drop_values, 3)?;
     known(
         &option,
         &["cmp qword ptr [rcx],0FFFFFFFFFFFFFFFFh", "ret"],
         "owned value-vector Option niche",
     )?;
-    let vector_drop = option
+    option
         .get(1)
         .filter(|l| l.text.starts_with("jne "))
         .and_then(|l| l.target)
-        .ok_or("official value-vector drop absent")?;
+        .ok_or("official value-vector drop absent")?
+    };
     if calls(&values).get(1) != Some(&vector_drop) {
         return Err("official value builder/callback destructors differ".into());
     }
@@ -571,17 +859,50 @@ fn validate_official(
         &["mov edx,8", "mov r8d,18h"],
         "vector allocation size/alignment",
     )?;
+    let arc_slow = if current {
+        // The Option<SharedString> drop inlines the owned-variant check and
+        // the strong decrement, then tail-jumps to the slow release.
+        let string_option = leaf(image, string_drop, 10)?;
+        let compact = string_option
+            .iter()
+            .map(|l| l.text.as_str())
+            .collect::<Vec<_>>();
+        let expected = [
+            "mov al,[rcx]",
+            "cmp al,0FFh",
+            "",
+            "cmp al,19h",
+            "",
+            "mov rax,[rcx+8]",
+            "lock dec qword ptr [rax]",
+            "",
+            "add rcx,8",
+        ];
+        if compact.len() < 10
+            || !compact.iter().zip(expected).all(|(l, t)| t.is_empty() || *l == t)
+            || !compact[2].starts_with("je ")
+            || !compact[4].starts_with("jb ")
+            || !compact[7].starts_with("jne ")
+            || !compact[9].starts_with("jmp ")
+        {
+            return Err("official SharedString drop missing".into());
+        }
+        string_option[9]
+            .target
+            .ok_or("official SharedString slow release missing")?
+    } else {
     let string_option = leaf(image, string_drop, 3)?;
     let shared_drop = string_option
         .get(1)
         .and_then(|l| l.target)
         .ok_or("official SharedString drop missing")?;
     let shared = leaf(image, shared_drop, 8)?;
-    let arc_slow = shared
+    shared
         .iter()
         .find(|l| l.text.starts_with("jmp "))
         .and_then(|l| l.target)
-        .ok_or("official SharedString slow release missing")?;
+        .ok_or("official SharedString slow release missing")?
+    };
     if !calls(&elements).contains(&arc_slow) {
         return Err("official values do not release native SharedString owners".into());
     }
@@ -700,9 +1021,59 @@ fn validate_official(
     // Existing runtime replaces only constructor-None callback storage with its own native Rc.
     let cb = body(image, callback)?;
     let cb_calls = calls(&cb);
-    if cb_calls.len() != 2 {
+    let mut inline_slow = None;
+    if current {
+        known(
+            &cb,
+            &[
+                "mov rdi,rdx",
+                "mov eax,1",
+                "mov [rbp-48h],rax",
+                "mov [rbp-40h],rax",
+                "movups [rbp-38h],xmm0",
+                "movups [rbp-28h],xmm1",
+                "mov ecx,30h",
+                "mov edx,8",
+                "movups xmm0,[rbp-48h]",
+                "movups xmm1,[rbp-38h]",
+                "movups xmm2,[rbp-28h]",
+                "movups [rax],xmm0",
+                "movups [rax+10h],xmm1",
+                "movups [rax+20h],xmm2",
+            ],
+            "callback Rc header/capture",
+        )?;
+        evidence(
+            &cb,
+            &[
+                format!("mov [rdx+{:X}h],rax", m.callback_offset),
+                format!("mov [rdx+{:X}h],rax", m.callback_offset + 8),
+                format!("mov r8d,{:X}h", m.size),
+            ],
+            "callback pair/move",
+        )?;
+        // The old Some(Rc) is released inline: strong decrement, then slow.
+        let release = [
+            format!("mov rax,[rdi+{:X}h]", m.callback_offset),
+            "test rax,rax".into(),
+            String::new(),
+            "dec qword ptr [rax]".into(),
+            String::new(),
+        ];
+        if !cb.windows(release.len()).any(|w| {
+            w.iter().zip(&release).enumerate().all(|(i, (l, t))| match i {
+                2 => l.text.starts_with("je "),
+                4 => l.text.starts_with("jne "),
+                _ => l.text == *t,
+            })
+        }) {
+            return Err("official callback Rc release unresolved".into());
+        }
+        inline_slow = Some(after(&cb, &format!("lea rcx,[rax+{:X}h]", m.callback_offset))?);
+    } else if cb_calls.len() != 2 {
         return Err("official callback constructor calls unresolved".into());
     }
+    if !current {
     known(
         &cb,
         &[
@@ -730,6 +1101,7 @@ fn validate_official(
         ],
         "callback pair/move",
     )?;
+    }
     if image.read_usize(table + 8) != Some(32)
         || image.read_usize(table + 16) != Some(8)
         || image.read_usize(table + 32) != image.read_usize(table + 40)
@@ -760,6 +1132,9 @@ fn validate_official(
     if calls(&callback_code).get(1) != Some(&m.drop_values) {
         return Err("official many-change owned values drop differs".into());
     }
+    if current && inline_values_drop(&callback_code) != Some(m.drop_values) {
+        return Err("official many-change Option niche differs".into());
+    }
     known(
         &callback_code,
         &["mov rsi,r9", "lea rcx,[rbp-30h]"],
@@ -771,6 +1146,31 @@ fn validate_official(
             .read_usize(table + 24)
             .ok_or("official many-change once missing")?,
     )?;
+    let slow = if current {
+        // FnOnce repeats the same transfer and dispatch inline instead of
+        // forwarding to the shared call.
+        known(
+            &once,
+            &[
+                "mov rsi,r9",
+                "mov r10,rcx",
+                "mov rax,[rdx+10h]",
+                "lea rcx,[rbp-30h]",
+                "mov [rcx+10h],rax",
+                "movups xmm0,[rdx]",
+                "movaps [rcx],xmm0",
+            ],
+            "four-argument callback forwarding",
+        )?;
+        if calls(&once).first().is_none() || calls(&once).first() != calls(&callback_code).first()
+        {
+            return Err("official many-change once dispatch differs".into());
+        }
+        if inline_values_drop(&once) != Some(m.drop_values) {
+            return Err("official many-change once values drop differs".into());
+        }
+        inline_slow.ok_or("official callback Rc slow release missing")?
+    } else {
     known(
         &once,
         &[
@@ -801,11 +1201,12 @@ fn validate_official(
         &["mov rax,[rcx]", "dec qword ptr [rax]", "ret"],
         "callback Rc strong release",
     )?;
-    let slow = some
+    some
         .iter()
         .find(|l| l.text.starts_with("je "))
         .and_then(|l| l.target)
-        .ok_or("official callback Rc slow release missing")?;
+        .ok_or("official callback Rc slow release missing")?
+    };
     if after(&widget, &format!("lea rcx,[rax+{:X}h]", m.callback_offset))? != slow {
         return Err("official widget callback release differs".into());
     }
@@ -825,4 +1226,43 @@ fn validate_official(
         "callback payload/weak/deallocation lifetime",
     )?;
     Ok(())
+}
+
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_current_searchable_select_prepares() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let m = locate_scanned(&scan, None).expect("searchable select ABI changed");
+        // Every field the runtime writes is distinct and inside the widget.
+        let fields = [
+            (m.choices_offset, 24),
+            (m.values_offset, 24),
+            (m.placeholder_offset, 24),
+            (m.callback_offset, 16),
+            (m.multi_offset, 1),
+            (m.close_offset, 1),
+        ];
+        for (index, &(start, len)) in fields.iter().enumerate() {
+            assert!(start + len <= m.size, "field {index} outside widget");
+            for &(other, other_len) in &fields[index + 1..] {
+                assert!(start + len <= other || other + other_len <= start, "fields overlap");
+            }
+        }
+        for code in [m.new, m.into_any, m.extend_choices, m.drop_values] {
+            assert!(scan.is_code(code));
+        }
+        let prepared = super::super::preflight(&scan, None).expect("searchable select preflight");
+        assert_eq!(
+            serde_json::to_string(&prepared.layout).unwrap(),
+            serde_json::to_string(&m).unwrap()
+        );
+    }
 }

@@ -19,7 +19,7 @@ struct TileLayout {
     copy_source: &'static str,
 }
 
-const LAYOUTS: [TileLayout; 2] = [
+const LAYOUTS: [TileLayout; 3] = [
     TileLayout {
         path: ATTACHMENT_TILES,
         ordinary_row: 1167,
@@ -49,6 +49,23 @@ const LAYOUTS: [TileLayout; 2] = [
         builder: "76533976fd529b6c00735b4df9b0ec82c6c5289902089d1d488645d287e8d748",
         fit: "c039334fc2a8df3a8747c212c2e96fd52080bf526f9b4b351a8693b6f83f1c0f",
         copy_source: "dc177b129047c41b810acb6d66912b2a9e8884d4dbc6f001149d22daa2d1014a",
+    },
+    // Phoenix 2.0.102170: the same timeline rows, lengths and call offsets,
+    // with bodies holding relocated references re-pinned.
+    TileLayout {
+        path: TIMELINE_TILES,
+        ordinary_row: 1528,
+        secondary_row: 1695,
+        secondary_call: 0x187,
+        ordinary: "cbb3984fa6181d449d81021298e53d0b0474560f22908dce829232557b33ac83",
+        secondary: (
+            0x11c6,
+            "828b47f2e761750bd6b6d2e254cbb61068be74c3e0e06be566ef19c71747a141",
+        ),
+        constructor: "237953bc3096382a29d7a2dcc56e5954b3e8b911d1fa0a8b2fbfe621c56c36b1",
+        builder: "0390ff952972c796c59a95c998bb93f2b64ac60e714cf7803eebc4990ab0be28",
+        fit: "560bd0965b40d036c312d7adbb23bda356c367201e3925457256d886668506e0",
+        copy_source: "9ac9b970653bad6f10b274d048c49d425198dea33751a7864d53e717416bb43b",
     },
 ];
 

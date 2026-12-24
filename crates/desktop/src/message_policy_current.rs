@@ -19,6 +19,68 @@ const BODIES:&[(usize,usize,&str)] = &[
     (0x140358d2, 0x2af, "7b9ddd55d65e481a2605c63e79966ae329063365d604569f7935c4fb66ba5600"),
 ];
 
+// Phoenix 2.0.102170 keeps every size and call offset, but the Store query
+// bodies moved. Keys stay the reviewed 2.0.101989 RVAs; each current address
+// is derived below from a pinned caller or callee edge.
+#[rustfmt::skip]
+const BODIES_102170:&[(usize,usize,&str)] = &[
+    (0x5f29f58, 0x505, "863cab4b13c86f182068d253bfd0da985ffdde2a7cb53b0833b26a701099586e"),
+    (0xcc552e0, 0x33, "c69d063c8ad7f14bd2bcdaef3b99b1558d250e82523f3665234d683d0c18923c"),
+    (0xcc59990, 0x30c, "d8210e1a70c60385dd5cd55f671ed17803b7e50105a064d280444e26dcbf98ef"),
+    (0xccfafc0, 0xad, "08784c9f4230839ee2ce3df5caf63ac7abdabce594cafabe34c697a87d03af32"),
+    (0xbebce90, 0x8c, "2e7cd37126f561c6f4aa1baf69709ea94f13869d55f6fc8718a195ecfb3eb1e0"),
+    (0xcce9f80, 0x77e, "c812a6ebe2146b748606b735bf5aab9f44a2d76fa3681e9cdf32b5f1728ff272"),
+    (0xcd14c00, 0xc4, "4998f726352b315a91eeb3482807df824d66d90fb807d7bf73616efe4fa08491"),
+    (0xbc8a680, 0x111, "17ad4abe40c0e3cdb027ce9412fff8f8ff90089a36c4eb81eade73a8d2007452"),
+    (0x140358d2, 0x2af, "e900c099c2ed4e04c1ddca4610a5850f39375880c4cddb3524828505446c34f3"),
+];
+
+fn digest_102170(rva: usize) -> Option<(usize, &'static str)> {
+    BODIES_102170
+        .iter()
+        .find(|&&(at, _, _)| at == rva)
+        .map(|&(_, len, digest)| (len, digest))
+}
+
+/// Current addresses of the reviewed 2.0.101989 RVAs. The channel lookup and
+/// read wrapper are the ones the cache proof already derived.
+fn moved_102170(
+    s: &ReferenceScan<'_, '_>,
+    at: impl Fn(usize) -> usize,
+    cache: &CacheMetadata,
+) -> Option<Vec<(usize, usize)>> {
+    // The unique caller of a derived callee whose own complete body matches.
+    let caller = |target: usize, rva: usize, offset: usize| {
+        let (len, digest) = digest_102170(rva)?;
+        let mut found = s
+            .code_refs(target..target + 1)
+            .into_iter()
+            .filter(|r| {
+                r.line.text.starts_with("call ")
+                    && r.line.target == Some(target)
+                    && r.line.addr == r.function + offset
+                    && pinned(s, r.function, len, digest).is_some()
+            })
+            .map(|r| r.function);
+        let first = found.next()?;
+        found.next().is_none().then_some(first)
+    };
+    let lookup = at(0xbc8a680);
+    let query = caller(lookup, 0xcce9f80, 0x414)?;
+    Some(vec![
+        (0xc845b20, cache.read_wrapper),
+        (0xcc552e0, cache.channel_lookup),
+        (0xca97870, call(s, cache.channel_lookup, 8)?),
+        (0xbfcd6b0, call(s, lookup, 0x3a)?),
+        (0x12a8bb0, call(s, lookup, 0xa6)?),
+        (0xcce9f80, query),
+        (0xcd14c00, call(s, query, 0x63)?),
+        (0x140358d2, call(s, query, 0x716)?),
+        (0xcc59990, caller(query, 0xcc59990, 0x17a)?),
+        (0xccfafc0, caller(query, 0xccfafc0, 0x9b)?),
+    ])
+}
+
 pub(super) fn prepare(
     s: &ReferenceScan<'_, '_>,
     cache: &CacheMetadata,
@@ -31,6 +93,20 @@ pub(super) fn prepare(
     base.checked_add(0x15000000)
         .ok_or_else(|| fail("current policy base overflow"))?;
     let at = |rva| base + rva;
+    // The dispatcher is pinned by the Reply proof. Its digest names the build.
+    let newer = digest_102170(0x5f29f58)
+        .is_some_and(|(len, digest)| pinned(s, at(0x5f29f58), len, digest).is_some());
+    let moved = if newer {
+        moved_102170(s, at, cache).ok_or_else(|| fail("current policy owners moved"))?
+    } else {
+        Vec::new()
+    };
+    let addr = |rva: usize| {
+        moved
+            .iter()
+            .find(|&&(old, _)| old == rva)
+            .map_or_else(|| at(rva), |&(_, current)| current)
+    };
     if reply.snapshot.abi != SnapshotAbi::ViewApp
         || reply.dispatcher != at(0x5f29f58)
         || (
@@ -39,13 +115,14 @@ pub(super) fn prepare(
             reply.facts.channel_id,
         ) != (0x1d0, 0x38, 0x1f0)
         || (cache.channels, cache.channel_id) != (0x3af0, 0x58)
-        || cache.read_wrapper != at(0xc845b20)
-        || cache.channel_lookup != at(0xcc552e0)
+        || cache.read_wrapper != addr(0xc845b20)
+        || cache.channel_lookup != addr(0xcc552e0)
     {
         return Err(fail("current policy sources disagree"));
     }
-    for &(rva, len, sha) in BODIES {
-        if pinned(s, at(rva), len, sha).is_none() {
+    let bodies = if newer { BODIES_102170 } else { BODIES };
+    for &(rva, len, sha) in bodies {
+        if pinned(s, addr(rva), len, sha).is_none() {
             return Err(fail(&format!(
                 "current Message policy source changed at {rva:#x}"
             )));
@@ -71,13 +148,13 @@ pub(super) fn prepare(
     ];
     if edges
         .iter()
-        .any(|&(from, off, to)| call(s, at(from), off) != Some(at(to)))
+        .any(|&(from, off, to)| call(s, addr(from), off) != Some(addr(to)))
     {
         return Err(fail("current Message policy caller changed"));
     }
     let dispatch = body(s, reply.dispatcher, 0x600)?;
-    let flags = body(s, at(0xcc59990), 0x400)?;
-    let q = body(s, at(0xcce9f80), 0x800)?;
+    let flags = body(s, addr(0xcc59990), 0x400)?;
+    let q = body(s, addr(0xcce9f80), 0x800)?;
     // The dispatcher indexes the lock. The independent flags consumer
     // starts from the State, sixteen bytes past the lock.
     if !sequence(&dispatch, &["mov rax,[rbx+1D0h]", "mov r15,[rax+38h]"])
@@ -110,23 +187,23 @@ pub(super) fn prepare(
         || !has(&q, "mov rbx,[r13+20h]")
         || !has(&q, "mov [r13+18h],rax")
         || !has(&q, "lock cmpxchg [rcx+5C50h],dl")
-        || !has(&body(s, at(0xbc8a680), 0x120)?, "lea rax,[rdi-28h]")
+        || !has(&body(s, addr(0xbc8a680), 0x120)?, "lea rax,[rdi-28h]")
         || !sequence(
-            &body(s, at(0xbebce90), 0x100)?,
+            &body(s, addr(0xbebce90), 0x100)?,
             &["shr eax,0Bh", "and eax,1"],
         )
         || !sequence(
-            &short_leaf(s, at(0x12a8bb0), 10)?,
+            &short_leaf(s, addr(0x12a8bb0), 10)?,
             &["mov rax,[rcx]", "cmp rax,[rdx]", "sete al", "ret"],
         )
         || !sequence(
-            &short_leaf(s, at(0xbfcd6b0), 20)?,
+            &short_leaf(s, addr(0xbfcd6b0), 20)?,
             &["mov rax,rcx", "xor rax,[rdx]"],
         )
     {
         return Err(fail("current native cached permission layout changed"));
     }
-    let query = at(0xcce9f80);
+    let query = addr(0xcce9f80);
     let managed =
         manage_messages_mask(s).ok_or_else(|| fail("current named message masks disagree"))?;
     Ok(Metadata {
@@ -135,8 +212,8 @@ pub(super) fn prepare(
         self_user: 0x3898,
         ordinary_dispatcher: reply.dispatcher,
         own_user_witness: reply.dispatcher + 0x49f,
-        flags: at(0xcc59990),
-        flags_auth_witness: at(0xcc59990) + 0x1a7,
+        flags: addr(0xcc59990),
+        flags_auth_witness: addr(0xcc59990) + 0x1a7,
         cached_permissions: Some(CachedPermissions {
             query_witness: query,
             mutex: 0x5c50,
@@ -144,8 +221,8 @@ pub(super) fn prepare(
             version: 0x42b0,
             cache_feature: 0x53c0,
             cache_override: 0x5be8,
-            lookup: at(0xbc8a680),
-            unlock_slow: at(0x140358d2),
+            lookup: addr(0xbc8a680),
+            unlock_slow: addr(0x140358d2),
             value_version: 0x18,
             value_permissions: 0x20,
             send_bit: 11,

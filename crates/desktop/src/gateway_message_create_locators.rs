@@ -29,6 +29,38 @@ pub struct InitializedInput {
     pub event_stack_offset: usize,
 }
 
+/// Current-build bodies, selected by the profile that matched the MESSAGE_CREATE handler.
+/// Phoenix 2.0.102170 keeps lengths and instruction layout; relocated addresses differ.
+struct Profile {
+    builder: &'static str,
+    capture: &'static str,
+    once: &'static str,
+    lookup: &'static str,
+    constructor: &'static str,
+    invoker: &'static str,
+}
+
+const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        builder: "69918cb3e04d2a43317d12bc096bafba153842ed73fe95aeb8a1418642446cd9",
+        capture: "5fbeff72f0cc2c465c39dd8795571b8197d60ec8548e05a64998522526c7315f",
+        once: "d28124c2fbb1275667353e4cb117ec0cf9d785f09d6189f166c68732fdc0ba4c",
+        lookup: "d736a6eaafd72cc871061b7532c1ff38cd20bea8393485952584d4bfcf77d89b",
+        constructor: "8cf877b09311eb941c68540c39a0f5755a129b513c2b7c21ec59100be6673008",
+        invoker: "c0f0a0374c1d26315d2a157895cc48107595b909212ee8b39c48aec65931e376",
+    },
+    // 2.0.102170: the capture-forwarding thunk has no relocated operand and is unchanged.
+    Profile {
+        builder: "2233a2228a1d9d77591c730ef9448814be31df0415ca48c77f6fe712930eb37c",
+        capture: "5fbeff72f0cc2c465c39dd8795571b8197d60ec8548e05a64998522526c7315f",
+        once: "1dd804f37c75ea8aedd5bc555bfe642eaad36afd7b17f78dca6579e6c32f41cb",
+        lookup: "2a9c6aa5f7cd7f53ecee80e05df2ca19131323d7d3df088b34277e7037205db2",
+        constructor: "d4cf1bb93f160ef062e715f494ba3369201361a7a85addb48d40283a7c7657d0",
+        invoker: "8aa326080abe811feaee08f3840558b964f8c6e36b7602113ccc9fbd394bc467",
+    },
+];
+
 fn one(values: impl IntoIterator<Item = usize>, label: &str) -> Result<usize, String> {
     let values = values.into_iter().collect::<BTreeSet<_>>();
     if values.len() == 1 {
@@ -168,11 +200,18 @@ fn locate_dispatch(
         }
     }
     let current = initializers.is_empty();
-    let (registry_initializer, registry_builder, registry_lookup, registry_global) = if current {
-        current_registry(scan, &domains)?
-    } else {
-        legacy_registry(scan, &initializers)?
+    let build = gateway_dispatch_locators::current_build(scan, create.handler);
+    let profile = match (current, build) {
+        (true, Some(build)) => Some(&PROFILES[build]),
+        (true, None) => return Err("current native gateway build profile unavailable".into()),
+        (false, _) => None,
     };
+    let (registry_initializer, registry_builder, registry_lookup, registry_global) =
+        if let Some(profile) = profile {
+            current_registry(scan, &domains, profile)?
+        } else {
+            legacy_registry(scan, &initializers)?
+        };
     let constructor = one(
         refs(scan, registry_lookup).into_iter().filter(|&function| {
             body(scan, function).is_some_and(|lines| {
@@ -194,13 +233,8 @@ fn locate_dispatch(
         }),
         "borrowed event constructor",
     )?;
-    let construction = if current {
-        current_body(
-            scan,
-            constructor,
-            "8cf877b09311eb941c68540c39a0f5755a129b513c2b7c21ec59100be6673008",
-        )
-        .ok_or("current native gateway borrowed event constructor changed")?
+    let construction = if let Some(profile) = profile {
+        current_body(scan, constructor, profile.constructor).ok_or("current native gateway borrowed event constructor changed")?
     } else {
         body(scan, constructor).unwrap()
     };
@@ -223,13 +257,9 @@ fn locate_dispatch(
         "constructor borrowed JSON parameters",
     )?;
     let invoker = direct_calls(&construction)[1];
-    let invoke = if current {
-        current_body(
-            scan,
-            invoker,
-            "c0f0a0374c1d26315d2a157895cc48107595b909212ee8b39c48aec65931e376",
-        )
-        .ok_or("current native gateway invoker changed")?
+    let invoke = if let Some(profile) = profile {
+        current_body(scan, invoker, profile.invoker)
+            .ok_or("current native gateway invoker changed")?
     } else {
         body(scan, invoker).ok_or("native gateway invoker missing")?
     };
@@ -483,6 +513,7 @@ fn current_body(scan: &ReferenceScan<'_, '_>, f: usize, digest: &str) -> Option<
 fn current_registry(
     scan: &ReferenceScan<'_, '_>,
     domains: &BTreeSet<(usize, usize)>,
+    profile: &Profile,
 ) -> Result<(usize, usize, usize, usize), String> {
     let scopes = domains
         .iter()
@@ -492,14 +523,9 @@ fn current_registry(
     // consumes the primary descriptors in 40-byte steps, maps supplemental
     // domains through a second table of the same length, and never replaces an
     // existing name. Each 32-byte entry retains name pointer, length and handler.
-    let mut builders = scopes.into_iter().filter_map(|f| {
-        current_body(
-            scan,
-            f,
-            "69918cb3e04d2a43317d12bc096bafba153842ed73fe95aeb8a1418642446cd9",
-        )
-        .map(|code| (f, code))
-    });
+    let mut builders = scopes
+        .into_iter()
+        .filter_map(|f| current_body(scan, f, profile.builder).map(|code| (f, code)));
     let (builder, code) = builders
         .next()
         .ok_or("current native gateway registry builder changed")?;
@@ -544,31 +570,21 @@ fn current_registry(
                     && scan.read_usize(table + 8) == Some(8)
                     && scan.read_usize(table + 16) == Some(8)
                     && scan.read_usize(table + 24).and_then(|f| current_body(
-                        scan, f, "5fbeff72f0cc2c465c39dd8795571b8197d60ec8548e05a64998522526c7315f",
+                        scan, f, profile.capture,
                     )).is_some_and(|b| direct_calls(&b) == [builder])
                 }),
             "current registry capture table",
         )?;
     let once = one(
-        refs(scan, vtable).into_iter().filter(|&f| {
-            current_body(
-                scan,
-                f,
-                "d28124c2fbb1275667353e4cb117ec0cf9d785f09d6189f166c68732fdc0ba4c",
-            )
-            .is_some()
-        }),
+        refs(scan, vtable)
+            .into_iter()
+            .filter(|&f| current_body(scan, f, profile.once).is_some()),
         "current registry once initializer",
     )?;
     let lookup = one(
-        refs(scan, once).into_iter().filter(|&f| {
-            current_body(
-                scan,
-                f,
-                "d736a6eaafd72cc871061b7532c1ff38cd20bea8393485952584d4bfcf77d89b",
-            )
-            .is_some()
-        }),
+        refs(scan, once)
+            .into_iter()
+            .filter(|&f| current_body(scan, f, profile.lookup).is_some()),
         "current registry lookup",
     )?;
     let code = body(scan, lookup).ok_or("current registry lookup unavailable")?;

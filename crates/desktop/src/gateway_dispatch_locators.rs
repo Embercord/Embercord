@@ -129,8 +129,8 @@ pub fn locate_gateway_create(image: &Image<'_>) -> Result<GatewayCreate, String>
         return Err("gateway MESSAGE_CREATE requires validated Win64 input flow".into());
     }
     let ([handler, _, _, _], table_slots) = gateway_messages(image)?;
-    if let Some(lines) = current_body(image, handler, CURRENT_CREATE) {
-        return locate_current_create(image, handler, table_slots, &lines);
+    if let Some((build, lines)) = current_source(image, handler) {
+        return locate_current_create(image, handler, table_slots, &lines, build);
     }
     let lines = body(image, handler).ok_or("gateway MESSAGE_CREATE body unavailable")?;
     let first_call = lines
@@ -267,7 +267,47 @@ pub fn locate_gateway_create(image: &Image<'_>) -> Result<GatewayCreate, String>
     })
 }
 
-const CURRENT_CREATE: &str = "0e71e9ec42bb956559e4d061cf0a2f3fcf53e8aed2a00b3587e4e4951ad2e727";
+/// Phoenix 2.0.102170 keeps these bodies' lengths and instruction layout;
+/// only embedded relocated addresses differ from 2.0.101989.
+struct CurrentProfile {
+    create: &'static str,
+    probe: &'static str,
+    parser: &'static str,
+    error: &'static str,
+}
+
+const CURRENT: [CurrentProfile; 2] = [
+    // 2.0.101989
+    CurrentProfile {
+        create: "0e71e9ec42bb956559e4d061cf0a2f3fcf53e8aed2a00b3587e4e4951ad2e727",
+        probe: "24ba2f8e6f97e3f8dec9771f775f11294b7da43ba09efabbb1bd3c079ac25b6e",
+        parser: "261e3c2cda652300734676815d8994aec7d34cb034ec55b5eadca9424874fb21",
+        error: "7a49afcf472521f93d15b6a95252581e60fd673e8b8fca86cb2ef624cc7b198f",
+    },
+    // 2.0.102170
+    CurrentProfile {
+        create: "1d9065ecc1ed527b1466a8eecdadc49fa790cfe85f6820f997311c8e1f4f83a2",
+        // The stack probe has no relocated operand and is unchanged.
+        probe: "24ba2f8e6f97e3f8dec9771f775f11294b7da43ba09efabbb1bd3c079ac25b6e",
+        parser: "036e8cb135d94497d1229ace1833cf9c296af82e37b2a5e5402ee177920123ef",
+        error: "a7f3c4805727fa739dfe4f2a5a3a8d2dc183266d27e4cd923d277ad97cc93e31",
+    },
+];
+
+/// Index into `CURRENT` of the build whose MESSAGE_CREATE handler matched.
+/// Later current-build steps must use this same profile.
+pub(crate) fn current_build(image: &Image<'_>, handler: usize) -> Option<usize> {
+    current_source(image, handler).map(|(build, _)| build)
+}
+
+fn current_source(image: &Image<'_>, handler: usize) -> Option<(usize, Vec<Line>)> {
+    CURRENT
+        .iter()
+        .enumerate()
+        .find_map(|(build, profile)| {
+            Some((build, current_body(image, handler, profile.create)?))
+        })
+}
 
 fn current_body(image: &Image<'_>, entry: usize, digest: &str) -> Option<Vec<Line>> {
     let (start, end) = image.function_bounds(entry)?;
@@ -281,7 +321,11 @@ fn current_body(image: &Image<'_>, entry: usize, digest: &str) -> Option<Vec<Lin
     body(image, entry)
 }
 
-fn current_parser(image: &Image<'_>, source: &[Line]) -> Result<(usize, usize), String> {
+fn current_parser(
+    image: &Image<'_>,
+    source: &[Line],
+    profile: &CurrentProfile,
+) -> Result<(usize, usize), String> {
     let parsers = source
         .windows(4)
         .filter_map(|w| {
@@ -296,12 +340,8 @@ fn current_parser(image: &Image<'_>, source: &[Line]) -> Result<(usize, usize), 
     let [parser] = parsers.as_slice() else {
         return Err("current typed MESSAGE_CREATE parser entry changed".into());
     };
-    let code = current_body(
-        image,
-        *parser,
-        "261e3c2cda652300734676815d8994aec7d34cb034ec55b5eadca9424874fb21",
-    )
-    .ok_or("current typed MESSAGE_CREATE parser changed")?;
+    let code = current_body(image, *parser, profile.parser)
+        .ok_or("current typed MESSAGE_CREATE parser changed")?;
     let schemas = code
         .iter()
         .filter(|l| l.text.starts_with("lea r9,["))
@@ -319,7 +359,9 @@ fn locate_current_create(
     handler: usize,
     table_slots: Vec<usize>,
     source: &[Line],
+    build: usize,
 ) -> Result<GatewayCreate, String> {
+    let profile = &CURRENT[build];
     // The pinned handler uses a Win64 stack probe before saving RCX/RDX/R8/R9 as
     // RDI/RBX/R15/R14. Verify that call preserves those incoming arguments.
     let probe = source
@@ -332,14 +374,10 @@ fn locate_current_create(
                 .flatten()
         })
         .ok_or("current gateway MESSAGE_CREATE stack probe missing")?;
-    current_body(
-        image,
-        probe,
-        "24ba2f8e6f97e3f8dec9771f775f11294b7da43ba09efabbb1bd3c079ac25b6e",
-    )
-    .ok_or("current gateway MESSAGE_CREATE stack probe changed")?;
+    current_body(image, probe, profile.probe)
+        .ok_or("current gateway MESSAGE_CREATE stack probe changed")?;
 
-    let (parse_json, parser_fields) = current_parser(image, source)?;
+    let (parse_json, parser_fields) = current_parser(image, source, profile)?;
     // Parse failure still consumes only the initialized borrowed name pair for
     // the error name. Its helper also copies the borrowed JSON length as an
     // opaque diagnostic field and initializes the error niche separately.
@@ -354,12 +392,8 @@ fn locate_current_create(
             .flatten()
         })
         .ok_or("current gateway MESSAGE_CREATE borrowed error input missing")?;
-    current_body(
-        image,
-        error,
-        "7a49afcf472521f93d15b6a95252581e60fd673e8b8fca86cb2ef624cc7b198f",
-    )
-    .ok_or("current gateway MESSAGE_CREATE borrowed error input changed")?;
+    current_body(image, error, profile.error)
+        .ok_or("current gateway MESSAGE_CREATE borrowed error input changed")?;
 
     // Both native success arms reload the same saved sret from +1338 and
     // initialize its first word before returning that original pointer.
@@ -394,8 +428,8 @@ fn locate_current_create(
 /// the borrowed observer's argument and completion checks.
 pub(crate) fn locate_current_membership_source(image: &Image<'_>) -> Result<usize, String> {
     let ([handler, _, _, _], _) = gateway_messages(image)?;
-    let source = current_body(image, handler, CURRENT_CREATE)
-        .ok_or("current typed MESSAGE_CREATE source changed")?;
-    current_parser(image, &source)?;
+    let (build, source) =
+        current_source(image, handler).ok_or("current typed MESSAGE_CREATE source changed")?;
+    current_parser(image, &source, &CURRENT[build])?;
     Ok(handler)
 }

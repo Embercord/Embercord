@@ -806,26 +806,39 @@ pub(crate) fn secondary_button(scan: &ReferenceScan<'_, '_>) -> Option<()> {
     // together, never a mixture of the two layouts.
     const CURRENT: &[u8] =
         b"\x41\x8d\x87\x00\xfe\xff\xff\x3d\xb1\x00\x00\x00\x0f\x87\x77\x0d\x00\x00\x48\x8d\x0d";
-    let (hit, extent, window_hash, mouse_hash) = match (
+    // 2.0.102170 keeps the current layout's sizes, switch and branch offsets.
+    // Only relocated call and data displacements change both bodies. The
+    // WindowProc selects the pair, and the mouse handler must match the same build.
+    const CURRENT_BUILDS: [(&str, &str); 2] = [
+        (
+            "e02431ea3928412f4867cc13c49854710f146f06d5486f63c3641703f4b03626",
+            "fc6da07f9471d419f91e9da34128ef08328bccc638fcb494cd1cb8b975e3be7d",
+        ),
+        (
+            "cf46b2ce24d218133cf1e3cdb2a73747fdf5e8ab39c4f9cdc39e9b338514097c",
+            "b47a5e9101ed8d9b5924921477e364881a0dcddd4d8fa8c7980f68af1577625c",
+        ),
+    ];
+    let (hit, extent, builds): (_, _, &[(&str, &str)]) = match (
         scan.find_bytes(SWITCH).as_slice(),
         scan.find_bytes(CURRENT).as_slice(),
     ) {
         ([hit], []) => (
             *hit,
             13246,
-            "497592300bb07b658755331e863ed1e5c690070ae90827829e750fd25a29ba82",
-            "3c8c65d15c88a1f120a942c0c5e8871f6ed44abbf47210a7e603bf62a304b96b",
+            &[(
+                "497592300bb07b658755331e863ed1e5c690070ae90827829e750fd25a29ba82",
+                "3c8c65d15c88a1f120a942c0c5e8871f6ed44abbf47210a7e603bf62a304b96b",
+            )],
         ),
-        ([], [hit]) => (
-            *hit,
-            0x2aaa,
-            "e02431ea3928412f4867cc13c49854710f146f06d5486f63c3641703f4b03626",
-            "fc6da07f9471d419f91e9da34128ef08328bccc638fcb494cd1cb8b975e3be7d",
-        ),
+        ([], [hit]) => (*hit, 0x2aaa, &CURRENT_BUILDS),
         _ => return None,
     };
     let start = scan.function_containing(hit)?;
-    let window_proc = crate::native_layout_read::checked_body(scan, start, extent, window_hash)?;
+    let (window_proc, mouse_hash) = builds.iter().find_map(|&(window_hash, mouse_hash)| {
+        crate::native_layout_read::checked_body(scan, start, extent, window_hash)
+            .map(|body| (body, mouse_hash))
+    })?;
     let table = window_proc
         .iter()
         .find(|line| line.addr == hit + 0x12)?

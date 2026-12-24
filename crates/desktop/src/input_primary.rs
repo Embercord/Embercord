@@ -13,8 +13,19 @@ const DOWN: [u8; 16] = [
 const UP: [u8; 16] = [
     0xb8, 0x2b, 0xb2, 0x19, 0x57, 0x79, 0x3b, 0xd0, 0x50, 0xb0, 0xac, 0xcf, 0x94, 0x9b, 0x72, 0x87,
 ];
-const INPUT: &str = "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d";
-const MOUSE: &str = "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea";
+/// Exact (input dispatch, mouse dispatcher) bodies per Phoenix build. 2.0.102170
+/// keeps every 101989 size, call offset and table operand. Only relocated
+/// call and data displacements change both digests.
+const BUILDS: [(&str, &str); 2] = [
+    (
+        "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d",
+        "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea",
+    ),
+    (
+        "ba247b8af78fc510838d3aa476b2f8388e36f442f533d877b7c15569fd147a6f",
+        "1a2a43357cfca97f3964d2f260cf53eb62b0daa06d412cd0fa5e0a690a873919",
+    ),
+];
 const ARGS: &[u8] = &[0x48, 0x89, 0xf9, 0x48, 0x89, 0xda, 0x4d, 0x89, 0xf1, 0xe8];
 
 type Ui = *mut c_void;
@@ -59,10 +70,12 @@ fn locate(s: &ReferenceScan<'_, '_>, site: usize) -> Option<Prepared> {
     if site.checked_sub(owner) != Some(0x983) {
         return None;
     }
-    crate::native_layout_read::pinned(s, owner, 0x3fb2, INPUT)?;
+    let (_, mouse) = BUILDS
+        .into_iter()
+        .find(|&(input, _)| crate::native_layout_read::pinned(s, owner, 0x3fb2, input).is_some())?;
     // The physical platform path supplies a borrowed Window, event,
     // Any table and App. Synthetic draw and replay use different calls.
-    let dispatcher = pinned_call(s, owner, 0x98c, 0xc9c, MOUSE)?;
+    let dispatcher = pinned_call(s, owner, 0x98c, 0xc9c, mouse)?;
     let call = site + 9;
     let down = table(s, owner + 0x8f4, &DOWN)?;
     let up = table(s, owner + 0x88d, &UP)?;

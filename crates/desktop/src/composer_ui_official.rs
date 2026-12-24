@@ -2,7 +2,7 @@
 use serde::{Deserialize, Serialize};
 use super::{FRAME, Frame, FrameGuard, INSTALLED, REGISTRY, render_controls};
 use crate::{
-    command_runtime::official_locators::{self, Composer},
+    command_runtime::official_locators::{self, Build, Composer, Digest},
     composer_insertion_locators::{self, Seed},
     gpui::{RawAnyElement, RawDiv},
     native_entities::{RawContext, RawEntity},
@@ -99,6 +99,38 @@ fn legacy_sites(scan: &ReferenceScan<'_, '_>) -> Option<(Call, Call, ControlProd
     Some((render, row, ControlProducer::Append(*first)))
 }
 
+// Compact control assembly bodies, indexed by [`Build`]. 2.0.102170 keeps every
+// length, offset and call join; only relocated addresses change the digests. The
+// render wrapper embeds none and is shared.
+const OWNER: Digest = [
+    "b5f8bbbd9401f021ea0536740bbedb49c111d17abc183ee814b2badb2249c5d8",
+    "6c867af0a60784768107731e1c0037f2da68481793e50937541f747b7c559ca5",
+];
+const INSTALL: Digest = [
+    "66f79844adafe9503f472e16e376575f4ce83645ae809987df3de5a6b567687a",
+    "9ec484454be6ca764152c64d4ec32d601706549751d14aa54e60cc546baa0236",
+];
+const RETAIN: Digest = [
+    "392c18b44cefd19616d540c7570db6fb3736e4b275accc0e293d870f76a5e62b",
+    "7c88f86f38cc4deddb84422feaa20fa9252569170fe309f625d9c013cf671760",
+];
+const RENDER_BODY: Digest = [
+    "f1208d971709c358b953135a1250c2c1bbd1c283bcb39f9ebc87163896d4b224",
+    "21200ed7d470ec1de183dfdf709679e2c4d1d6d70d42470d730f200443b54bcf",
+];
+const ROW: Digest = [
+    "1b2ab64d576de671778c11fd896cb03341e937f7ba736a79c521626af8055d73",
+    "d915c00d66e8dc5b71fb563eee6162f1bc8f395af4285f787ee5693d176d2c5b",
+];
+const GROW: Digest = [
+    "01e4eb0bc8d4b365f0ef6d0f84a4d0ef641ce9a22500c98a4304955728d13844",
+    "4ca65cadc013324a5b8d29a3126c6ecb503357e47a074f25e4744298dbd5a08f",
+];
+const RESERVE: Digest = [
+    "5c4f42276306eac20b8fa19fe0b7a7517745bd3c911f702ae65541db2da8a41d",
+    "6411848923d52f20a9f314fca7c305b4a6461d5d56c5ce6cb98a92ade54009d0",
+];
+
 fn compact_sites(scan: &ReferenceScan<'_, '_>) -> Option<(Call, Call, ControlProducer)> {
     let wrapper = unique(scan.find_bytes(RENDER).into_iter().filter_map(|entry| {
         checked_body(
@@ -108,52 +140,43 @@ fn compact_sites(scan: &ReferenceScan<'_, '_>) -> Option<(Call, Call, ControlPro
         )
     }))?;
     let wrapper_entry = wrapper.first()?.addr;
-    let table =
+    // The table owner selects the signed build; every later body must match it.
+    let (table, build) =
         unique(
             scan.find_bytes(&wrapper_entry.to_le_bytes())
                 .into_iter()
                 .filter_map(|slot| {
                     let table = slot.checked_sub(0x48)?;
-                    let owner = unique(scan.code_refs(table..table + 1).into_iter().filter_map(
-                        |r| {
+                    let (owner, build) =
+                        unique(scan.code_refs(table..table + 1).into_iter().filter_map(|r| {
                             if r.line.addr != r.function.checked_add(0x765)?
                                 || !r.line.text.starts_with("lea rdx,[")
                             {
                                 return None;
                             }
-                            checked_body(
-                                scan,
-                                r.function,
-                                "b5f8bbbd9401f021ea0536740bbedb49c111d17abc183ee814b2badb2249c5d8",
-                            )
-                        },
-                    ))?;
+                            Build::ALL.into_iter().find_map(|build| {
+                                checked_body(scan, r.function, OWNER[build as usize])
+                                    .map(|owner| (owner, build))
+                            })
+                        }))?;
                     let install = owner
                         .iter()
                         .find(|line| line.addr == owner[0].addr + 0x776)?;
                     let install = checked_body(
                         scan,
                         direct_call(install)?.target,
-                        "66f79844adafe9503f472e16e376575f4ce83645ae809987df3de5a6b567687a",
+                        INSTALL[build as usize],
                     )?;
                     let retain = install
                         .iter()
                         .find(|line| line.addr == install[0].addr + 0x3c)?;
-                    checked_body(
-                        scan,
-                        direct_call(retain)?.target,
-                        "392c18b44cefd19616d540c7570db6fb3736e4b275accc0e293d870f76a5e62b",
-                    )?;
-                    Some(table)
+                    checked_body(scan, direct_call(retain)?.target, RETAIN[build as usize])?;
+                    Some((table, build))
                 }),
         )?;
     scan.read(table, 0x68)?;
     let render = unique(wrapper.iter().filter_map(direct_call))?;
-    let body = checked_body(
-        scan,
-        render.target,
-        "f1208d971709c358b953135a1250c2c1bbd1c283bcb39f9ebc87163896d4b224",
-    )?;
+    let body = checked_body(scan, render.target, RENDER_BODY[build as usize])?;
     let instruction = |offset| body.iter().find(|line| line.addr == render.target + offset);
     let row = direct_call(instruction(0x7df5)?)?;
     // Both branches append 0x20-byte initialized elements to this Vec and transfer its
@@ -174,24 +197,16 @@ fn compact_sites(scan: &ReferenceScan<'_, '_>) -> Option<(Call, Call, ControlPro
             return None;
         }
     }
-    checked_body(
-        scan,
-        row.target,
-        "1b2ab64d576de671778c11fd896cb03341e937f7ba736a79c521626af8055d73",
-    )?;
+    checked_body(scan, row.target, ROW[build as usize])?;
     let grow = direct_call(instruction(0x55b5)?)?.target;
     if direct_call(instruction(0x561d)?)?.target != grow {
         return None;
     }
-    let reserve = checked_body(
-        scan,
-        grow,
-        "01e4eb0bc8d4b365f0ef6d0f84a4d0ef641ce9a22500c98a4304955728d13844",
-    )?;
+    let reserve = checked_body(scan, grow, GROW[build as usize])?;
     checked_body(
         scan,
         direct_call(reserve.iter().find(|line| line.addr == grow + 0x1c)?)?.target,
-        "5c4f42276306eac20b8fa19fe0b7a7517745bd3c911f702ae65541db2da8a41d",
+        RESERVE[build as usize],
     )?;
     Some((render, row, ControlProducer::Grow(grow)))
 }

@@ -30,18 +30,55 @@ fn keybind_source(scan: &ReferenceScan<'_, '_>, start: usize, offset: usize) -> 
     (scan.read(path, KEYBINDS_PATH.len())? == KEYBINDS_PATH).then_some(())
 }
 
+/// Exact bodies per Phoenix build, in the keyboard locator's `BUILDS` order.
+/// 2.0.102170 keeps every 101989 size, call offset and direction immediate.
+struct Profile {
+    owner: &'static str,
+    schedule: &'static str,
+    previous: &'static str,
+    next: &'static str,
+    select: &'static str,
+    search: &'static str,
+    candidates: &'static str,
+    ids: &'static str,
+    consume: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        owner: "caedef7eba9d4b7154bab189db8976a31ee9f1f8f07b04632316c957e23c10ca",
+        schedule: "94742c22e4f2fbd3c3ccf988beadb561af524e1851f2e26cbe5661326388c794",
+        previous: "8ef60e8172aad56d65ba4e1614330752b6dc389f93bb4e5a272d81ff577b3c4b",
+        next: "f4f5ed7f09e600422f1dcb0faa89118075fa59c2298116da989fdf865241738f",
+        select: "1e672eb2c98599a4f15bdc27a2f98ea3ad3790baa6ff1a4b0b4ed772b189ab0b",
+        search: "0d495f12ea98f5b02193d5fb44311ea3f8f97dba530cc5e1e20129ce6511a195",
+        candidates: "073882c52ab11be58cca2d25c76537889a0e12c985b15eec9ef5cc2409bc84c9",
+        ids: "9b8016a282f23fbd6e4ff0fb677bb16ccb10bfd30de92b6a9ec3acebfe981e99",
+        consume: "00155dc91f739dd31a7ff69ec988d4b83aa2462d86a95d571384b7c91e1f2b19",
+    },
+    // 2.0.102170
+    Profile {
+        owner: "739be427addd5871cf23665bbc69e7cb5984f3122b5815c19d83a20adbdd0fd5",
+        schedule: "5528d3896285bcb97e8fc6849d26d66bccbed8ea9b1b1f77fd53be9e09a68589",
+        previous: "b2f70c6a242291078fce26802ae1ec38c5fe0aecc04f11908a003d776352d1e4",
+        next: "56b13ce087ebcff1219cc183fc49f15bf0d63011bed49bd2b9e768adb2275718",
+        select: "9406dc179a753859c4d9bd9d8a450233019d21a67d8dd387de841f4837114387",
+        search: "b403ada8a84d845fef47a21240af4b2cb09a75c5c20dbeb3f7b87bfbeb2dbccd",
+        candidates: "a92ec5aaf1eb8a2893e9de7fed07c4e69b1656d28873f80d37464bc6a672e565",
+        ids: "2bd464bae9cab30a1dac707eba10b4b0aa614424fefe7ac213dc42bb1a69f12a",
+        consume: "3e55955aa29a6c5d76e3cb7b581cc25668ed3523f21d31323dbdcbe43cf06ee9",
+    },
+];
+
 impl Unread {
-    pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Self> {
+    /// `build` is the profile index the keyboard locator already selected.
+    pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, build: usize) -> Option<Self> {
+        let profile = BUILDS.get(build)?;
         let owners = scan
             .find_bytes_iter(PROLOGUE)
             .filter(|&start| {
-                native::pinned(
-                    scan,
-                    start,
-                    751,
-                    "caedef7eba9d4b7154bab189db8976a31ee9f1f8f07b04632316c957e23c10ca",
-                )
-                .is_some()
+                native::pinned(scan, start, 751, profile.owner).is_some()
                     && keybind_source(scan, start, 0x1bf).is_some()
             })
             .collect::<BTreeSet<_>>();
@@ -55,15 +92,7 @@ impl Unread {
             .code_refs(owner..owner + 1)
             .into_iter()
             .map(|r| r.function)
-            .find(|&start| {
-                native::pinned(
-                    scan,
-                    start,
-                    722,
-                    "94742c22e4f2fbd3c3ccf988beadb561af524e1851f2e26cbe5661326388c794",
-                )
-                .is_some()
-            })?;
+            .find(|&start| native::pinned(scan, start, 722, profile.schedule).is_some())?;
         let directions = scan
             .code_refs(schedule..schedule + 1)
             .into_iter()
@@ -76,12 +105,8 @@ impl Unread {
                     start,
                     195,
                     match code {
-                        [0x31, 0xd2, 0x41, 0xb8, 0xff, 0xff, 0xff, 0xff] => {
-                            "8ef60e8172aad56d65ba4e1614330752b6dc389f93bb4e5a272d81ff577b3c4b"
-                        }
-                        [0x31, 0xd2, 0x41, 0xb8, 1, 0, 0, 0] => {
-                            "f4f5ed7f09e600422f1dcb0faa89118075fa59c2298116da989fdf865241738f"
-                        }
+                        [0x31, 0xd2, 0x41, 0xb8, 0xff, 0xff, 0xff, 0xff] => profile.previous,
+                        [0x31, 0xd2, 0x41, 0xb8, 1, 0, 0, 0] => profile.next,
                         _ => return None,
                     },
                 )?;
@@ -91,43 +116,13 @@ impl Unread {
         if directions != BTreeSet::from([1, 255]) {
             return None;
         }
-        let select = native::pinned_call(
-            scan,
-            owner,
-            UNREAD,
-            222,
-            "1e672eb2c98599a4f15bdc27a2f98ea3ad3790baa6ff1a4b0b4ed772b189ab0b",
-        )?;
-        let search = native::pinned_call(
-            scan,
-            select,
-            0xb8,
-            1271,
-            "0d495f12ea98f5b02193d5fb44311ea3f8f97dba530cc5e1e20129ce6511a195",
-        )?;
-        let candidates = native::pinned_call(
-            scan,
-            search,
-            0xf7,
-            386,
-            "073882c52ab11be58cca2d25c76537889a0e12c985b15eec9ef5cc2409bc84c9",
-        )?;
+        let select = native::pinned_call(scan, owner, UNREAD, 222, profile.select)?;
+        let search = native::pinned_call(scan, select, 0xb8, 1271, profile.search)?;
+        let candidates = native::pinned_call(scan, search, 0xf7, 386, profile.candidates)?;
         // This call is only in the native DM route arm. The producer owns its plain IDs and
         // the next call consumes them into a candidate vector before the unread search.
-        let ids = native::pinned_call(
-            scan,
-            candidates,
-            PRIVATE_IDS,
-            257,
-            "9b8016a282f23fbd6e4ff0fb677bb16ccb10bfd30de92b6a9ec3acebfe981e99",
-        )?;
-        native::pinned_call(
-            scan,
-            candidates,
-            0x7a,
-            379,
-            "00155dc91f739dd31a7ff69ec988d4b83aa2462d86a95d571384b7c91e1f2b19",
-        )?;
+        let ids = native::pinned_call(scan, candidates, PRIVATE_IDS, 257, profile.ids)?;
+        native::pinned_call(scan, candidates, 0x7a, 379, profile.consume)?;
         Some(Self {
             select: (owner + UNREAD, select),
             ids: (candidates + PRIVATE_IDS, ids),

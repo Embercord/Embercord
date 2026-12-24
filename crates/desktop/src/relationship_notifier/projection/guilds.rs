@@ -28,20 +28,47 @@ pub(super) struct Reader {
     guild_lookup: usize,
 }
 
+/// Exact bodies per Phoenix build. 2.0.102170 keeps every 101989 size and
+/// call offset. Only relocated displacements change these digests. The
+/// Store-proven guild getter selects the build.
+struct Profile {
+    guild_lookup: &'static str,
+    member_lookup: &'static str,
+    delete: &'static str,
+    create: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        guild_lookup: "a0000091c750139e818a05041ce03d6cb95264ef7b31af0df8e2658c46267ce2",
+        member_lookup: "9bb5ae7cad133e22ee9ceeb43ed18f1731b85a02721bc784a8bf199baac7e7b1",
+        delete: "c8bc7d2a8c91b7d1beab53a587a04cbbfa12d9141b9bf7cde653e8a3bb9de0ce",
+        create: "b01251b7be6906aff22a5e2f359abd7f6c5b313d6dbdd4f223feaa67f3fdfb88",
+    },
+    // 2.0.102170
+    Profile {
+        guild_lookup: "f0282d79c8ae2ee85a3c40465d71f3fa9348ee20015a6d03649a08078c7d4675",
+        member_lookup: "c28391953c53109a92cd1adbc2862f6d9eb4e1a8b60533456d8318cd013e98f0",
+        delete: "68978ed970c7cd8b8febcc7db9396c160fb76e6dfda3e294c95589ca8587f731",
+        create: "fbe758916a12e90e1930bfe719296e6278b5be7f14cdc4e9c778483c9f648ec7",
+    },
+];
+
 impl Reader {
     pub(super) fn locate(scan: &ReferenceScan<'_, '_>, store: &Store) -> Result<Self, String> {
         let m = store.metadata();
         let changed = "RelationshipNotifier guild membership or outage layout changed";
-        if (m.guilds, m.members) != (MAP, MEMBERS) || availability(scan, m.guild_lookup).is_none() {
+        let profile = BUILDS
+            .iter()
+            .find(|profile| pinned(scan, m.guild_lookup, 0x127, profile.guild_lookup).is_some())
+            .ok_or(changed)?;
+        if (m.guilds, m.members) != (MAP, MEMBERS)
+            || availability(scan, m.guild_lookup, profile).is_none()
+        {
             return Err(changed.into());
         }
-        pinned(
-            scan,
-            m.member_lookup,
-            0x49,
-            "9bb5ae7cad133e22ee9ceeb43ed18f1731b85a02721bc784a8bf199baac7e7b1",
-        )
-        .ok_or(changed)?;
+        pinned(scan, m.member_lookup, 0x49, profile.member_lookup).ok_or(changed)?;
         // SAFETY: the Server Info profile proves the immutable Guild/Member getters
         // and the User and Member fields are already verified by People::locate.
         Ok(Self {
@@ -139,24 +166,19 @@ impl Reader {
     }
 }
 
-fn availability(scan: &ReferenceScan<'_, '_>, lookup: usize) -> Option<()> {
-    pinned(
-        scan,
-        lookup,
-        0x127,
-        "a0000091c750139e818a05041ce03d6cb95264ef7b31af0df8e2658c46267ce2",
-    )?;
+fn availability(scan: &ReferenceScan<'_, '_>, lookup: usize, profile: &Profile) -> Option<()> {
+    pinned(scan, lookup, 0x127, profile.guild_lookup)?;
     let delete = gateway_handler(
         scan,
         b"GUILD_DELETE",
         0xb69,
-        "c8bc7d2a8c91b7d1beab53a587a04cbbfa12d9141b9bf7cde653e8a3bb9de0ce",
+        profile.delete,
     )?;
     let create = gateway_handler(
         scan,
         b"GUILD_CREATE",
         0xb11,
-        "b01251b7be6906aff22a5e2f359abd7f6c5b313d6dbdd4f223feaa67f3fdfb88",
+        profile.create,
     )?;
     // Both reducers match the same guild key and 0x3c8 bucket as the
     // canonical getter. On outage Delete sets bucket end -8; Create reads it.

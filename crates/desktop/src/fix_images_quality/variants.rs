@@ -48,7 +48,7 @@ struct Profile {
     single_call: Option<usize>,
 }
 
-const PROFILES: [Profile; 2] = [
+const PROFILES: [Profile; 3] = [
     // Official Phoenix 2.0.101652.
     Profile {
         preparation: (
@@ -124,6 +124,46 @@ const PROFILES: [Profile; 2] = [
             0xa69,
             0x4f8f,
             "9f769ad83f109f927ebe60d3426f535128dcf8d83dbd41bb9fd4b757712123a6",
+        ),
+        single_call: Some(0x210c),
+    },
+    // Official Phoenix 2.0.102170. Same offsets and lengths as 2.0.101989;
+    // bodies holding relocated references are re-pinned.
+    Profile {
+        preparation: (
+            0x299d,
+            "b5951fd2898be25333075d35f1d29846a21cd2fa33ba188ad51253143397a6fa",
+        ),
+        format_still: (
+            0xfff,
+            0x99e,
+            "cdb7417b6bd37f51c98650d464157ebe1749154d937b5f21cdd4883c3257417c",
+        ),
+        format_motion: 0x1255,
+        format_single: 0x142d,
+        build_pair: (
+            0x1275,
+            0x9c,
+            "05c7867de90727cb9f39a9b329f1c6f8cfb75d060ba340ab03fbe70159135144",
+        ),
+        derive_pair: (
+            0x1291,
+            0xf0,
+            "3dc471f4a2a8ca2c37a5a94e9d102703441f86700459f5068ebfae7ff5aecdc7",
+        ),
+        derive_single: (
+            0x1443,
+            0xdc,
+            "ad6b66de91c8451d7062df2ec5110982520b86e658d1eab356769fd8a4530fb8",
+        ),
+        selector: (
+            0x115,
+            "a118e7b2067ace23581b325c33223991682e3fd7260ebb038f96403bfa5a8f6a",
+        ),
+        select_in_tile: (
+            0xa69,
+            0x4f8f,
+            "9da37e8696e21d481bdeaf02600f5cef56ef8c5a90debf5f475dacb62f7300f7",
         ),
         single_call: Some(0x210c),
     },

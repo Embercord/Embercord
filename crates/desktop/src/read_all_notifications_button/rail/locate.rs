@@ -1,4 +1,4 @@
-//! Phoenix 2.0.101989 native rail ownership and Above placement.
+//! Phoenix 2.0.101989 and 2.0.102170 native rail ownership and Above placement.
 use super::Prepared;
 use crate::{
     native_layout_read::{call, pinned},
@@ -11,23 +11,55 @@ const BUILD_LIST: usize = 0x1b68;
 const BUILD_ROWS: usize = 0x2d8;
 const SELECTED_ROW_DRAW: usize = 0x1a9;
 
+/// Exact bodies per Phoenix build. 2.0.102170 keeps every 101989 size, call,
+/// rip operand and jump table offset, and the same rail.rs Locations.
+/// Only relocated call and data displacements change these digests.
+struct Profile {
+    outer: &'static str,
+    rows: &'static str,
+    list: &'static str,
+    render_item: &'static str,
+    update: &'static str,
+    draw: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        outer: "49dc6ee802faedb3fa2ad640e3363266bdd1992a99bb4bcb11d0a165da812ca0",
+        rows: "934864951f64a73cf01e54037689c56512e7b71b415f627753a80b39006864c6",
+        list: "44ea60b4e1dbc8c25ffe1679446cd14c5ab50083a628d8483d6e2e2b5932003b",
+        render_item: "0eb270367a8104f9301235b275aa473577b4b66b8a861863ba9a8d60ca665c36",
+        update: "cf14e89c8f146078cbd88cda3b5a8664d36af3677f526f13dcc29ad2baee3d1b",
+        draw: "43ab3a6fa2453ef1c46abe0ee4d61376b9e41d230ddb955c03034478879f826a",
+    },
+    // 2.0.102170
+    Profile {
+        outer: "d6cdfc259ab2b26a9c42376d43887934960989371119c46c98d939049f32efd5",
+        rows: "9b2247eb3fcdbb6d9b153f083cd46b800f514ce8252a486e7ab04fabe79e3882",
+        list: "ccf01f073491102d4602807586133b025742783d1b093af4d8a3af120a8b223b",
+        render_item: "1f9f401054fe07f8621e4bdbaad269e0a6738f99ab9c37107d950eecca055571",
+        update: "91d04b265ed6d1836d06e08c89b2cd37a6e7a5e5749a8404993bdd1c54f3ba04",
+        draw: "26c50099ab553c9c3ff0314978c54cd03930b4d423aece1b017512c8d65d92f4",
+    },
+];
+
 pub(super) fn find(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let mut prepared = None;
     for label in scan.find_bytes_iter(SOURCE_BYTES) {
         for reference in scan.code_refs(label..label.checked_add(1)?) {
             let outer = reference.function;
-            if reference.line.addr.checked_sub(outer) != Some(0x1b4d)
-                || pinned(
-                    scan,
-                    outer,
-                    0x419d,
-                    "49dc6ee802faedb3fa2ad640e3363266bdd1992a99bb4bcb11d0a165da812ca0",
-                )
-                .is_none()
-            {
+            if reference.line.addr.checked_sub(outer) != Some(0x1b4d) {
                 continue;
             }
-            if prepared.replace(verify(scan, outer, label)?).is_some() {
+            // The outer RailView body selects the build for every later body.
+            let Some(profile) = BUILDS
+                .iter()
+                .find(|profile| pinned(scan, outer, 0x419d, profile.outer).is_some())
+            else {
+                continue;
+            };
+            if prepared.replace(verify(scan, outer, label, profile)?).is_some() {
                 return None;
             }
         }
@@ -35,7 +67,12 @@ pub(super) fn find(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     prepared
 }
 
-fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Prepared> {
+fn verify(
+    scan: &ReferenceScan<'_, '_>,
+    outer: usize,
+    label: usize,
+    profile: &Profile,
+) -> Option<Prepared> {
     if rip(scan, outer + 0x1b4d, b"\x48\x8d\x15")? != label
         || !source(scan, outer + 0x1f61, 1506, 21)?
     {
@@ -48,7 +85,7 @@ fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Pr
         scan,
         rows,
         0x6a13,
-        "934864951f64a73cf01e54037689c56512e7b71b415f627753a80b39006864c6",
+        profile.rows,
     )?;
     let home = rip(scan, rows + 0x377c, b"\x48\x8d\x35")?;
     let separator = rip(scan, rows + 0x4de8, b"\x48\x8d\x0d")?;
@@ -64,7 +101,7 @@ fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Pr
         scan,
         list,
         0x1c9,
-        "44ea60b4e1dbc8c25ffe1679446cd14c5ab50083a628d8483d6e2e2b5932003b",
+        profile.list,
     )?;
     let rows_vtable = rip(scan, list + 0xc2, b"\x48\x8d\x3d")?;
     let render_item = scan.read_usize(rows_vtable + 0x20)?;
@@ -72,7 +109,7 @@ fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Pr
         scan,
         render_item,
         0xdc,
-        "0eb270367a8104f9301235b275aa473577b4b66b8a861863ba9a8d60ca665c36",
+        profile.render_item,
     )?;
 
     // This callback passes the item index, native Window and App during the rail
@@ -84,7 +121,7 @@ fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Pr
         scan,
         update,
         0x1706,
-        "cf14e89c8f146078cbd88cda3b5a8664d36af3677f526f13dcc29ad2baee3d1b",
+        profile.update,
     )?;
     let dispatch = rip(scan, update + 0xf4, b"\x48\x8d\x0d")?;
     if table_target(scan, dispatch, super::SEPARATOR)? != update + 0x176
@@ -98,7 +135,7 @@ fn verify(scan: &ReferenceScan<'_, '_>, outer: usize, label: usize) -> Option<Pr
         scan,
         draw,
         0x54cc,
-        "43ab3a6fa2453ef1c46abe0ee4d61376b9e41d230ddb955c03034478879f826a",
+        profile.draw,
     )?;
     let dispatch = rip(scan, draw + 0x180, b"\x48\x8d\x0d")?;
     if table_target(scan, dispatch, super::SEPARATOR)? != draw + 0x8d4

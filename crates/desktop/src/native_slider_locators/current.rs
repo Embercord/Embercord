@@ -4,7 +4,150 @@
 use super::*;
 use embercord_core::install::sha256;
 
+const CONVERSION: &str = "6d21bbfe381ee0060a0e651591993b262e02c1483dbcc3cfaa8759e80f8a00a7";
 const STATE: &[u8] = b"leyline::slider::value::SliderState";
+
+/// 2.0.102170 bodies of the same functions, keyed by the 2.0.101989 digest
+/// they replace. Every size, offset and data check below is unchanged.
+const PHOENIX_102170: &[(&str, &str)] = &[
+    (
+        "6d21bbfe381ee0060a0e651591993b262e02c1483dbcc3cfaa8759e80f8a00a7",
+        "55b794e9f0d72a2ae32e9fb8fc50d1e59c95f6ca688bd0ec28c624a49da96d76",
+    ), // conversion
+    (
+        "984803ef651bf29d628213a0f85d11d93680608aaf701ac02c1ef6a9274c91bf",
+        "f3795fdc7472de9e1ec124bd9392f460471e003478e25f899f84b98f7a5d9edc",
+    ), // story host
+    (
+        "71dc686d0808d4013acc057289c3f8541612eeeb4d7daeee747e69a938c8d8ee",
+        "56a0b1f578beddd29d94f54a057f0e5aec6bb6661b5f4e7b99e8e1e5ce9f42f1",
+    ), // renderer
+    (
+        "33ff4c80578a4b3f0625566bbbe6b064f6d8bfa75f22286d636717f77893a47e",
+        "0eb49643dd670801dd3ad1a61d132a82a847a17966229bd7c68f8c3cd5c0944c",
+    ), // constructor
+    (
+        "fa3d5ceb038e5155d81181ed01ee7a20e427a96d6888bb62cb00b90911281531",
+        "ad2f2000f38e39d5cfea6515877be04ec2d51e8352c22a245ac625e26bcdec94",
+    ), // conversion wrapper
+    (
+        "52e9979865f6832ca1a9d3b657325eaf5933e93a08100373bdee3a6a88672229",
+        "d6e2d31e3b25434bfefa02d9b896c7a301f64df72233b25e0e45ff7b685e646d",
+    ), // widget drop
+    (
+        "4d112b9b639552676df8cbb61a065976c1496883fe1cd05fffd45ce8748b0be5",
+        "faf894f4f977cc5a65cc8ba25ba9e269974aa4650d6edc70399a8b82f3e657bb",
+    ), // props drop
+    (
+        "66045217a6966e1a9cfb55e526828970c052b07eee7242dcf053cafd21cde3ef",
+        "9a0389fb0224f3dcafc4cc7b8a56e55490c9a5b9608241a71a8a4434896473fd",
+    ), // formatter release
+    (
+        "c40e4d2da8f67ccb9fb4683b138c3b50e9299fc46ca304c2c57a2d3b5291c878",
+        "2546bd0080b3e6750ca49d61819c45a8577c5b80707a2171e7dd7c83e0bdb883",
+    ), // interaction
+    (
+        "424b6df3aac4a1135e09fddbd16e76c319e1a929dbb54c0233f31f7437ff6a45",
+        "5906d2e2adcb10a3e61004f88154245c2b1c47b8b2aab5c97f35c81748817f26",
+    ), // alternate interaction
+    (
+        "3f353f4bdf608665629fd8aa3541f4f08ca1fdcb88919f159864b4b60d7cde96",
+        "2ecb8c3e29917aa0e5f75661b16ecdabe8cf076b2a81a65b66b168b02ade1444",
+    ), // first typed host
+    (
+        "28ab47da7cb881af093466cd8fbbc543c4752b00f9af755a8b36c32a55021943",
+        "21ee44c8cbc89f55ba703bf682c30c22a13de64a75f458141d2c4ea489d365c6",
+    ), // second typed host
+    (
+        "0bfebb524eba8b6e1a72637aa4c18fa8c60cc0f3add28e58edb8db306353a3e8",
+        "e5cc52f0c13276939d8a0d29d77e54911d48ebdd36c79cd42bec5e4e4ab3fb61",
+    ), // closure drop
+    (
+        "0c4d2959f3f3ee3ad6dc091fad2848e13bcfa0f57d4410c1c5052da1fc19e58f",
+        "5c2077beea1fc240fd32082e96c8ce67dca746a061b99a725eb176d9897edd33",
+    ), // entity value constructor
+    (
+        "1451747a126280f1c5324be4454c4cb6e9a2455bd42959749bf6a30ad63bca6b",
+        "5e2a469cfd9a46f7802d56c1203165545b94a9b4741f63e372d4b288ed421e35",
+    ), // state constructor
+    (
+        "1c83e190c56f8558b8bdc7c532f570b8ac77656082ba4bddd8a59b8cf4f3a5a2",
+        "244d82975f377f3f4b879b3296f729b094de9a70448fec64d255b05e0bd3920a",
+    ), // keyboard router
+    (
+        "3f1a0b62dc356705819e2231bcc1b5b2100bdf16cc766ab56bd162cee0d92273",
+        "15ea7ae11cfd24524973ed4b3ebf4e7fe9967a41a2b6edc5efd089c152d81df8",
+    ), // keyboard reducer
+    (
+        "4445d1fce4409f7ecaf20f17cea27a41c92c11803010b6002d3b7b8631425cdd",
+        "0e5bfe83da9b3cc3e04fdc911a5d976be55b1033f1e707486745b3f4771ecfa6",
+    ), // scoped callback
+    (
+        "5b475bafff79296b7e4b31398a64e1251cf6b4f00b226c5424419ccfce7e7fdd",
+        "9ff66196f62af4d149e2b83c2f722d1e14361128fb5aa65aebf34562bfb2d9bb",
+    ), // key message
+    (
+        "610c3976e5b2166466bc832d54adbc4d4afccf0f68ba4cd3f5041e98b20edea0",
+        "bc5e5911df51aa060eee2b4b50fee4107238afa33aca0bc1f9e4a77fd6bc7387",
+    ), // keyboard view
+    (
+        "620bb6c8f541832442eb3cdc954c26efb43b20a0354aec38797d3a1fbd2d1f7e",
+        "9b4adef2de7e725984b23f42a8801c9f5222c7d7ede26b7a97d9816cca77aab8",
+    ), // widget free
+    (
+        "6b3b55221e9ca61c0c98b1018183c2cb6456d803bfe7285d13820c4da3e6c1b6",
+        "57e90f0a88f8446efa470b372fc8f63c2aa6e28135f5b33a007645b14ec6d1b8",
+    ), // properties
+    (
+        "7f60e0b8e178d49f6dd46897a0531eeb5da0a3d85265bd2c1fa91ffd2428f819",
+        "2280251ca81ea959fdb6a92405a5a83079bc7f1f75eb30c4fac7f4a885bb1346",
+    ), // state insert
+    (
+        "819803403edfce0c72e215805dfb049febc84183432d4be235b34baae8ff57a2",
+        "3fa141e0e9b6c65fe05af4dcbdd52d629b8e1d74c32e575fa4c8026e2c4e177f",
+    ), // interaction bridge
+    (
+        "869313ae4868fea3e34399d011560acf1c7ddc37c027af46e24c391235fbcd8f",
+        "74d8e583e0dbd99bb029af3656ed2f1e4b924f41dbd00af5f3d7941e9d314dff",
+    ), // normalize
+    (
+        "92ce2c70386f84f5ce6991caff937ab08df228c399416d329ad71274836008bb",
+        "b765ad7acbfb3c723f77bcb19204dda6b34eb4d47c7d5808b04900dadb19cec3",
+    ), // formatter capture
+    (
+        "9521241cb38da746bdd63f0d103fc751b568ddf589e2aac0738dae24b642eaab",
+        "a079d6ee5638773001362fa82a0179e400485c0741be1630bd952e1d06357575",
+    ), // direct callback
+    (
+        "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
+        "608b20c3bd1625cc867c2a6aa2784b4ccc4ccc2d4ca877b2c0bf5305ed7fd1fd",
+    ), // formatter Rc
+    (
+        "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
+        "6b4d5b6960c490ebc73c53d9a5b9314d3779215aae573e433c81edbf6220f96f",
+    ), // entity clone
+    (
+        "9fa6e1192653f349e4b9d39444d100669bae7b7e782f0466141784b0372c0136",
+        "3206bdabee94991d616135606224e5ae778823751df561553dd4c2149bed74bb",
+    ), // update mut
+    (
+        "b94db2ba7cb6a3507e33f5567f63e91337fd55e9a8e1c29254b8e02e07289ba4",
+        "2e9ce3099ed159526807128b199d1b03f5e2358df4d4fc5af1bb0d987b24c976",
+    ), // state lease
+];
+
+thread_local! {
+    static PROFILE: std::cell::Cell<&'static [(&'static str, &'static str)]> =
+        const { std::cell::Cell::new(&[]) };
+}
+
+fn pick(digest: &'static str) -> &'static str {
+    PROFILE
+        .get()
+        .iter()
+        .find_map(|&(old, new)| (old == digest).then_some(new))
+        .unwrap_or(digest)
+}
 
 fn pinned(s: &ReferenceScan<'_, '_>, f: usize, len: usize, digest: &str) -> bool {
     s.is_code(f)
@@ -59,13 +202,18 @@ pub(super) fn locate(
     into_any: usize,
     size: usize,
 ) -> Result<Official, String> {
+    // The conversion extent names the build. Every digest below follows it.
+    PROFILE.set(PHOENIX_102170);
+    if s.pointer_width != 8 || !pinned(s, into_any, 0x8e, pick(CONVERSION)) {
+        PROFILE.set(&[]);
+    }
     if s.pointer_width != 8
         || size != 0x398
         || !pinned(
             s,
             into_any,
             0x8e,
-            "6d21bbfe381ee0060a0e651591993b262e02c1483dbcc3cfaa8759e80f8a00a7",
+            pick(CONVERSION),
         )
     {
         return Err("official Slider current conversion extent changed".into());
@@ -82,14 +230,14 @@ pub(super) fn locate(
         &hosts,
         s,
         0xd84,
-        "984803ef651bf29d628213a0f85d11d93680608aaf701ac02c1ef6a9274c91bf",
+        pick("984803ef651bf29d628213a0f85d11d93680608aaf701ac02c1ef6a9274c91bf"),
     )
     .ok_or("official Slider story changed")?;
     let render = unique(
         &hosted,
         s,
         0x189e,
-        "71dc686d0808d4013acc057289c3f8541612eeeb4d7daeee747e69a938c8d8ee",
+        pick("71dc686d0808d4013acc057289c3f8541612eeeb4d7daeee747e69a938c8d8ee"),
     )
     .ok_or("official Slider renderer changed")?;
     // RCX is the result. RDX/R8 become the static ID at +308, R9 is cloned
@@ -99,7 +247,7 @@ pub(super) fn locate(
         host,
         0xa37,
         0x110,
-        "33ff4c80578a4b3f0625566bbbe6b064f6d8bfa75f22286d636717f77893a47e",
+        pick("33ff4c80578a4b3f0625566bbbe6b064f6d8bfa75f22286d636717f77893a47e"),
     )
     .ok_or("official Slider constructor changed")?;
     let (widget_drop, props_drop) = ownership(s, into_any, render)
@@ -113,14 +261,14 @@ pub(super) fn locate(
         &typed,
         s,
         0x633,
-        "c40e4d2da8f67ccb9fb4683b138c3b50e9299fc46ca304c2c57a2d3b5291c878",
+        pick("c40e4d2da8f67ccb9fb4683b138c3b50e9299fc46ca304c2c57a2d3b5291c878"),
     )
     .ok_or("official Slider interaction changed")?;
     let other = unique(
         &typed,
         s,
         0xa4b,
-        "424b6df3aac4a1135e09fddbd16e76c319e1a929dbb54c0233f31f7437ff6a45",
+        pick("424b6df3aac4a1135e09fddbd16e76c319e1a929dbb54c0233f31f7437ff6a45"),
     )
     .ok_or("official Slider alternate interaction changed")?;
     let entity_map_get = call(s, render, 0x1d6).ok_or("official Slider EntityMap getter")?;
@@ -135,7 +283,7 @@ pub(super) fn locate(
         s,
         update_mut,
         0x126,
-        "9fa6e1192653f349e4b9d39444d100669bae7b7e782f0466141784b0372c0136",
+        pick("9fa6e1192653f349e4b9d39444d100669bae7b7e782f0466141784b0372c0136"),
     ) || operand(s, core, 0x448, 7, "lea rax,") != Some(update_vtable)
         || operand(s, other, 0x807, 7, "lea rax,") != Some(update_vtable)
         || call(s, other, 0x82f) != Some(update_entity_dyn)
@@ -194,7 +342,7 @@ fn menu_ownership(
         render,
         0x138e,
         0x523,
-        "92ce2c70386f84f5ce6991caff937ab08df228c399416d329ad71274836008bb",
+        pick("92ce2c70386f84f5ce6991caff937ab08df228c399416d329ad71274836008bb"),
     )?;
     let table = operand(s, render, 0x136e, 7, "lea rax,")?;
     let drop = s.read_usize(table)?;
@@ -205,14 +353,14 @@ fn menu_ownership(
         widget_drop,
         0x182,
         0x34,
-        "620bb6c8f541832442eb3cdc954c26efb43b20a0354aec38797d3a1fbd2d1f7e",
+        pick("620bb6c8f541832442eb3cdc954c26efb43b20a0354aec38797d3a1fbd2d1f7e"),
     )?;
     callee(
         s,
         render,
         0x1309,
         0x5d,
-        "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
+        pick("96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2"),
     )?;
     if s.read_usize(table + 8)? != 0x188
         || s.read_usize(table + 0x10)? != 8
@@ -221,7 +369,7 @@ fn menu_ownership(
             s,
             drop,
             0x10c,
-            "0bfebb524eba8b6e1a72637aa4c18fa8c60cc0f3add28e58edb8db306353a3e8",
+            pick("0bfebb524eba8b6e1a72637aa4c18fa8c60cc0f3add28e58edb8db306353a3e8"),
         )
         || !pinned(
             s,
@@ -257,7 +405,7 @@ fn ownership(s: &ReferenceScan<'_, '_>, into_any: usize, render: usize) -> Optio
         into_any,
         0x7d,
         0x1d2,
-        "fa3d5ceb038e5155d81181ed01ee7a20e427a96d6888bb62cb00b90911281531",
+        pick("fa3d5ceb038e5155d81181ed01ee7a20e427a96d6888bb62cb00b90911281531"),
     )?;
     let frame = callee(
         s,
@@ -285,14 +433,14 @@ fn ownership(s: &ReferenceScan<'_, '_>, into_any: usize, render: usize) -> Optio
         frame,
         0x24,
         0x1e5,
-        "52e9979865f6832ca1a9d3b657325eaf5933e93a08100373bdee3a6a88672229",
+        pick("52e9979865f6832ca1a9d3b657325eaf5933e93a08100373bdee3a6a88672229"),
     )?;
     let props = callee(
         s,
         widget,
         0x4d,
         0x1c8,
-        "4d112b9b639552676df8cbb61a065976c1496883fe1cd05fffd45ce8748b0be5",
+        pick("4d112b9b639552676df8cbb61a065976c1496883fe1cd05fffd45ce8748b0be5"),
     )?;
     // Renderer invokes the formatter with XMM2 = marker+18 and a 24-byte
     // output, taking the Box out of the widget. Both release paths test the
@@ -302,7 +450,7 @@ fn ownership(s: &ReferenceScan<'_, '_>, into_any: usize, render: usize) -> Optio
         props,
         0x1a4,
         0x25,
-        "66045217a6966e1a9cfb55e526828970c052b07eee7242dcf053cafd21cde3ef",
+        pick("66045217a6966e1a9cfb55e526828970c052b07eee7242dcf053cafd21cde3ef"),
     )?;
     if call(s, render, 0x3d8)? != release
         || call(s, render, 0x422)? != call(s, widget, 0x136)?
@@ -328,27 +476,27 @@ fn state_owner(
         typed,
         s,
         0x1a9,
-        "3f353f4bdf608665629fd8aa3541f4f08ca1fdcb88919f159864b4b60d7cde96",
+        pick("3f353f4bdf608665629fd8aa3541f4f08ca1fdcb88919f159864b4b60d7cde96"),
     )?;
     let second = unique(
         typed,
         s,
         0x1a9,
-        "28ab47da7cb881af093466cd8fbbc543c4752b00f9af755a8b36c32a55021943",
+        pick("28ab47da7cb881af093466cd8fbbc543c4752b00f9af755a8b36c32a55021943"),
     )?;
     let entity = callee(
         s,
         first,
         0xf6,
         0x1f0,
-        "0c4d2959f3f3ee3ad6dc091fad2848e13bcfa0f57d4410c1c5052da1fc19e58f",
+        pick("0c4d2959f3f3ee3ad6dc091fad2848e13bcfa0f57d4410c1c5052da1fc19e58f"),
     )?;
     let clone = callee(
         s,
         new,
         0x2d,
         0x21f,
-        "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
+        pick("9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879"),
     )?;
     if call(s, entity, 0x51)? != clone
         || [first, second].into_iter().any(|f| {
@@ -366,21 +514,21 @@ fn state_owner(
         entity,
         0x87,
         0x7e,
-        "b94db2ba7cb6a3507e33f5567f63e91337fd55e9a8e1c29254b8e02e07289ba4",
+        pick("b94db2ba7cb6a3507e33f5567f63e91337fd55e9a8e1c29254b8e02e07289ba4"),
     )?;
     let state_new = callee(
         s,
         entity,
         0xd3,
         0xb0,
-        "1451747a126280f1c5324be4454c4cb6e9a2455bd42959749bf6a30ad63bca6b",
+        pick("1451747a126280f1c5324be4454c4cb6e9a2455bd42959749bf6a30ad63bca6b"),
     )?;
     let insert = callee(
         s,
         entity,
         0x1a2,
         0x107,
-        "7f60e0b8e178d49f6dd46897a0531eeb5da0a3d85265bd2c1fa91ffd2428f819",
+        pick("7f60e0b8e178d49f6dd46897a0531eeb5da0a3d85265bd2c1fa91ffd2428f819"),
     )?;
     let max = operand(s, entity, 0xc8, 8, "movss xmm2,")?;
     let name = operand(s, lease, 0x27, 7, "lea rdx,")?;
@@ -417,7 +565,7 @@ fn keyboard(
         render,
         0xe01,
         0x253b,
-        "610c3976e5b2166466bc832d54adbc4d4afccf0f68ba4cd3f5041e98b20edea0",
+        pick("610c3976e5b2166466bc832d54adbc4d4afccf0f68ba4cd3f5041e98b20edea0"),
     )?;
     let alternate = operand(s, view, 0x166, 7, "lea rax,")?;
     let full = operand(s, view, 0x16d, 7, "lea r15,")?;
@@ -429,7 +577,7 @@ fn keyboard(
         view,
         0x19a6,
         0xf2,
-        "5b475bafff79296b7e4b31398a64e1251cf6b4f00b226c5424419ccfce7e7fdd",
+        pick("5b475bafff79296b7e4b31398a64e1251cf6b4f00b226c5424419ccfce7e7fdd"),
     )?;
     // The interaction's direct and scoped paths both hand off the same
     // phase/value pair and use one typed update after filtering phase 2.
@@ -438,7 +586,7 @@ fn keyboard(
         s,
         bridge,
         0xf6,
-        "819803403edfce0c72e215805dfb049febc84183432d4be235b34baae8ff57a2",
+        pick("819803403edfce0c72e215805dfb049febc84183432d4be235b34baae8ff57a2"),
     ) || call(s, bridge, 0xbe)? != other
         || s.read(operand(s, other, 0xaa, 8, "pcmpeqb xmm0,")?, 16)? != s.read(ty, 16)?
         || call(s, core, 0x332)? != update
@@ -461,19 +609,19 @@ fn keyboard(
     let direct = callback(
         core,
         0x30a,
-        "9521241cb38da746bdd63f0d103fc751b568ddf589e2aac0738dae24b642eaab",
+        pick("9521241cb38da746bdd63f0d103fc751b568ddf589e2aac0738dae24b642eaab"),
     )?;
     let scoped = callback(
         other,
         0x6b0,
-        "4445d1fce4409f7ecaf20f17cea27a41c92c11803010b6002d3b7b8631425cdd",
+        pick("4445d1fce4409f7ecaf20f17cea27a41c92c11803010b6002d3b7b8631425cdd"),
     )?;
     let router = callee(
         s,
         direct,
         0x111,
         0x33b,
-        "1c83e190c56f8558b8bdc7c532f570b8ac77656082ba4bddd8a59b8cf4f3a5a2",
+        pick("1c83e190c56f8558b8bdc7c532f570b8ac77656082ba4bddd8a59b8cf4f3a5a2"),
     )?;
     // Nonzero tags take the extra forwarding call. The disabled gate and
     // keyboard dispatch remain inside the reducer reached from that call.
@@ -482,21 +630,21 @@ fn keyboard(
         router,
         0x11b,
         0x4f1,
-        "3f1a0b62dc356705819e2231bcc1b5b2100bdf16cc766ab56bd162cee0d92273",
+        pick("3f1a0b62dc356705819e2231bcc1b5b2100bdf16cc766ab56bd162cee0d92273"),
     )?;
     let normalize = callee(
         s,
         core,
         0x29e,
         0x380,
-        "869313ae4868fea3e34399d011560acf1c7ddc37c027af46e24c391235fbcd8f",
+        pick("869313ae4868fea3e34399d011560acf1c7ddc37c027af46e24c391235fbcd8f"),
     )?;
     let properties = callee(
         s,
         router,
         0x16d,
         0x413,
-        "6b3b55221e9ca61c0c98b1018183c2cb6456d803bfe7285d13820c4da3e6c1b6",
+        pick("6b3b55221e9ca61c0c98b1018183c2cb6456d803bfe7285d13820c4da3e6c1b6"),
     )?;
     if properties != official_properties(s).ok()?
         || call(s, scoped, 0x111)? != router

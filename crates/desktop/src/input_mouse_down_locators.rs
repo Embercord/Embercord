@@ -200,12 +200,14 @@ fn shim(image: &Image<'_>, lines: &[Line], expected: &[&str]) -> bool {
 fn raw_allocation(image: &Image<'_>, wrapper: usize) -> Option<usize> {
     // Current Phoenix has the align-first wrapper independently located by
     // both Switch and Button. It omits the former zero-length fast path.
-    if let Some(lines) = crate::native_layout_read::checked_body(
-        image,
-        wrapper,
-        0x35,
+    // Official 2.0.101989 and 2.0.102170: the same body with relocated calls.
+    const BUILDS: [&str; 2] = [
         "f4f7f9b4e19e5c95ceb604aa86e98b1c077e724d170cbcf29630b19fd6b5531f",
-    ) {
+        "0fe95cda26274028f78854c885410f6d5b5cac577bc4273b0838f3627f86d855",
+    ];
+    if let Some(lines) = BUILDS.iter().find_map(|digest| {
+        crate::native_layout_read::checked_body(image, wrapper, 0x35, digest)
+    }) {
         let edges = direct_calls(&lines, 3)?;
         let [shim, raw, _oom] = edges.as_slice() else {
             return None;
@@ -250,18 +252,23 @@ fn allocator_identity(image: &Image<'_>, alloc: usize, free: usize) -> Option<(u
     // The current allocation counter is checked inline. Require the exact
     // size/align forwarding, the common allocator and both counter views
     // shared by the independent Div and Box deallocation paths.
-    if let Some(a) = crate::native_layout_read::checked_body(
-        image,
-        alloc,
-        0x5d,
-        "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
-    ) {
-        let d = crate::native_layout_read::checked_body(
-            image,
-            free,
-            0x34,
+    // Official 2.0.101989 and 2.0.102170 allocator and deallocator bodies, the
+    // same pair the native ready-image profiles pin. One build's pair is used.
+    const BUILDS: [(&str, &str); 2] = [
+        (
+            "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
             "620bb6c8f541832442eb3cdc954c26efb43b20a0354aec38797d3a1fbd2d1f7e",
-        )?;
+        ),
+        (
+            "608b20c3bd1625cc867c2a6aa2784b4ccc4ccc2d4ca877b2c0bf5305ed7fd1fd",
+            "9b4adef2de7e725984b23f42a8801c9f5222c7d7ede26b7a97d9816cca77aab8",
+        ),
+    ];
+    if let Some((a, free_digest)) = BUILDS.iter().find_map(|&(alloc_digest, free_digest)| {
+        crate::native_layout_read::checked_body(image, alloc, 0x5d, alloc_digest)
+            .map(|a| (a, free_digest))
+    }) {
+        let d = crate::native_layout_read::checked_body(image, free, 0x34, free_digest)?;
         let global = a[13].target?;
         let counter = a[5].target?;
         return (a[8].target == Some(counter)

@@ -52,7 +52,52 @@ fn direct(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
     (bytes[0] == 0xe8 && len == 5 && scan.is_code(target)).then_some(target)
 }
 
+/// Body digests of the current viewer route. 2.0.102170 moved this code
+/// without changing any length or call offset; only bodies holding relocated
+/// references differ. One build's set is used for the whole route.
+struct Digests {
+    root: &'static str,
+    adapter: &'static str,
+    layout: &'static str,
+    direct_adapter: &'static str,
+    capability: &'static str,
+    lookup: &'static str,
+    lookup_body: &'static str,
+    selected: &'static str,
+}
+
+const CURRENT: [Digests; 2] = [
+    // Official Phoenix 2.0.101989.
+    Digests {
+        root: "eaabe238a3042e0eb5f59ead5ecfa980dd0dfcbf59494abcb07b6e8029696bf0",
+        adapter: "2bfa09ec74aea61572e2898fd5462299aedbe50ff016dee07494b6cc3ee02301",
+        layout: "194865f24472f4e6d0618cc550184ac22b33b1b989369e73a18a446ade4d6ba9",
+        direct_adapter: "024c98f0f2096e846e85184fc9a8ba37024e93d4d4da76cd310f48623d85a98f",
+        capability: "55570b5131eb36682c5cc59074f59b4d2f676b3b9038884bee814eb99b10ddc2",
+        lookup: "664a5bd66fad9fd019d1c9d3e97a0f19b32754b62ddb7b716f8bb52fd8926657",
+        lookup_body: "43c5ace82ccddc7daa488007ee6b4622b66d5afc98fed05f26b071b9ebef2d46",
+        selected: "75d65d42f05578d79df4bc2f9dc23a41cc4769a7b6628b71a154e272cbb1e4ec",
+    },
+    // Official Phoenix 2.0.102170.
+    Digests {
+        root: "3c8b915bfe21f686904bbf15724f7e2be54adda3c38136e697ecf3fab01ca423",
+        adapter: "dc6eb5c95098c97dde4a7fd77b589d606d5715e1ebd9eff656e918d80de97986",
+        layout: "c94106eaa52e2d2933e05eb373904acfad5791481660e1eac953929ecf1df93d",
+        direct_adapter: "f20e51305952cdf40c2c9f50c17bda276db7f93f5222040af74cc02cca08d27c",
+        capability: "2d05c600fb9d1348da1a89fef7d244200d011cd5d6e1e90e2d85371e44bf1c09",
+        lookup: "664a5bd66fad9fd019d1c9d3e97a0f19b32754b62ddb7b716f8bb52fd8926657",
+        lookup_body: "7294fa2958e01fb5f524ba41e4abdcffca6ce943272ef120fa5ed79ffe90bb88",
+        selected: "f7518c0306e3f472c7e8cf29e2df9f971eb812ce5ccf420e84c1c9d9d6b8224d",
+    },
+];
+
 fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
+    let mut found = CURRENT.iter().filter_map(|d| locate_current_build(scan, d));
+    let prepared = found.next()?;
+    found.next().is_none().then_some(prepared)
+}
+
+fn locate_current_build(scan: &ReferenceScan<'_, '_>, d: &Digests) -> Option<Prepared> {
     use crate::native_layout_read::pinned_call;
     let roots = scan.source_code_refs(VIEW, 1203, 9);
     let [anchor] = roots.as_slice() else {
@@ -62,7 +107,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         scan,
         anchor.function,
         0x202b,
-        "eaabe238a3042e0eb5f59ead5ecfa980dd0dfcbf59494abcb07b6e8029696bf0",
+        d.root,
     )?;
     let callers = scan.code_refs(root..root + 1);
     let [typed] = callers.as_slice() else {
@@ -72,7 +117,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         scan,
         typed.function,
         0x104,
-        "2bfa09ec74aea61572e2898fd5462299aedbe50ff016dee07494b6cc3ee02301",
+        d.adapter,
     )?;
     if anchor.line.addr != root + 0x13b5
         || typed.line.addr != adapter + 0x90
@@ -85,7 +130,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         root,
         0x8f5,
         0x929,
-        "194865f24472f4e6d0618cc550184ac22b33b1b989369e73a18a446ade4d6ba9",
+        d.layout,
     )?;
     // GPUI can redraw the media subtree without rebuilding the viewer root.
     // The second typed adapter owns its own context and has a shorter stack.
@@ -104,7 +149,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         scan,
         other.function,
         0x104,
-        "024c98f0f2096e846e85184fc9a8ba37024e93d4d4da76cd310f48623d85a98f",
+        d.direct_adapter,
     )?;
     let viewer_type = |at: usize| {
         let cmp = scan.read(at, 8)?.strip_prefix(b"\x66\x0f\x74\x05")?;
@@ -122,7 +167,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         layout,
         0x5f2,
         0xd9,
-        "55570b5131eb36682c5cc59074f59b4d2f676b3b9038884bee814eb99b10ddc2",
+        d.capability,
     )?;
     if direct(scan, layout + 0x70e)? != capability {
         return None;
@@ -132,14 +177,14 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         capability,
         0x3f,
         0x30,
-        "664a5bd66fad9fd019d1c9d3e97a0f19b32754b62ddb7b716f8bb52fd8926657",
+        d.lookup,
     )?;
     pinned_call(
         scan,
         lookup,
         0x1b,
         0x79,
-        "43c5ace82ccddc7daa488007ee6b4622b66d5afc98fed05f26b071b9ebef2d46",
+        d.lookup_body,
     )?;
     let source = crate::selected_image_viewer::locate(scan)?;
     if source.selection_offset != 0x4f8 || !source.omitted_motion {
@@ -154,7 +199,7 @@ fn locate_current(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         media,
         0x279,
         0x45,
-        "75d65d42f05578d79df4bc2f9dc23a41cc4769a7b6628b71a154e272cbb1e4ec",
+        d.selected,
     )?;
     (source.site == media + 0x2cd
         && direct(scan, media + 0x105)? == target

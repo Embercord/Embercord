@@ -107,7 +107,10 @@ pub(super) fn prepare(
     media: usize,
 ) -> Option<Prepared> {
     if scan.function_bounds(draw) == Some((draw, draw.checked_add(0x515d)?)) {
-        prepare_101989(scan, draw, render_adapter, media)
+        let mut found = PRESS101989_BUILDS
+            .iter()
+            .filter_map(|d| prepare_101989(scan, draw, render_adapter, media, d));
+        found.next().filter(|_| found.next().is_none())
     } else {
         prepare_legacy(scan, draw, render_adapter, media)
     }
@@ -234,17 +237,75 @@ fn div_painter(scan: &ReferenceScan<'_, '_>, len: usize, digest: &str) -> Option
     painters.next().is_none().then_some(painter)
 }
 
+/// Bodies of the current primary press route.
+/// 2.0.102170 keeps every length and offset; only bodies holding relocated
+/// references differ. One build's set is used for the whole route.
+struct Press101989 {
+    draw: &'static str,
+    constructor: &'static str,
+    listener: &'static str,
+    handler: &'static str,
+    update: &'static str,
+    lease: &'static str,
+    painter: &'static str,
+    register: &'static str,
+    builder: &'static str,
+    plain_wrapper: &'static str,
+    tagged_wrapper: &'static str,
+    dispatch: &'static str,
+    hit_test: &'static str,
+    listener_lease: &'static str,
+}
+
+const PRESS101989_BUILDS: [Press101989; 2] = [
+    // Official Phoenix 2.0.101989.
+    Press101989 {
+        draw: "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+        constructor: "75640104806f14d2a435649c89c30de8f4138591e1ff1121ef6e20032c3778cb",
+        listener: "5c17547f65e3d7454a69371f4b87d473d598c56bb739b082f7a8c176c2163a14",
+        handler: "ff3c3833e1ef5d1e4ae403779322cdd65c3475b43bbe1cb15780d30e29885160",
+        update: "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+        lease: "1f7c3c628f6e15e089c3162cc751dec246191949d3d05eabc8988b6b5ab998dd",
+        painter: "70ef3145b06ba3ba429308ac373a948fc6b5786dd19672e8ceffbecf2bda013d",
+        register: "4476d7a1abc02bdcabe63aa0806556bc48de45d93377868ffbe8a30473c8031e",
+        builder: "0ba95fe8cb7d2b11fb1a3c877c8aa326d1c763095711a67871fcb6a071849af4",
+        plain_wrapper: "f23dc539441c56528b016d0fa223b255599a58e4c276958cd5caf836506a6355",
+        tagged_wrapper: "7aba163bdf393a66e41f9944d10c8516031792446fb268cbbc0eaa1d83ce1804",
+        dispatch: "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea",
+        hit_test: "d95c9d065f6678834bf12a343d357d9e7195cecb4ce7af097fde4f9d20a7df90",
+        listener_lease: "6651b46ff4f773788787b810be861e2a96c541db41561c81a9fd1b3c151e82b0",
+    },
+    // Official Phoenix 2.0.102170.
+    Press101989 {
+        draw: "78634f72d85fde07769fa15132bfbfc6a56c6efdfe214e0cb4b39df45eb3ad58",
+        constructor: "4efa09df109a30e0f41d2dd0e91be301c848b23a33c24d6492b816850fc066a4",
+        listener: "f3b726d7e724fc4d0428ef87ce282937ae3d5d1acbd31fb6fcef817371f87a4c",
+        handler: "c0b58afa2aaf530d1fee7c7a78c1b2007cbcdc60722827b59cbec9f34dfb7bd0",
+        update: "733a50704e7bcd24918ea37d78e742281eca4afc93a70643e8293e76174f4c13",
+        lease: "2fb9b917eccee552c28f604b73e0740dcaa7f34d5fd99d18931490fd16724d6f",
+        painter: "e6344bdf1edfcddce1dd341dba4e53539f588a77b1915ca2e4cd780760fe4348",
+        register: "60aebbdeddc1ee8f8dcc14c2ccc92affa65d6d7b8b20f1c08597e7e60afb3c75",
+        builder: "5d2cb7462fa25cb04375d5d544e09f7773ac4295e923706a5941f40efedd3abc",
+        plain_wrapper: "8c2714d7c90b6f0c9d7084a7c48f936a293e801750565b2e807f1ca913f4f911",
+        tagged_wrapper: "bff49bd7fc41539eb65c3d3928a9ae11673f3033c74fdaaccbacfdb3fb38696f",
+        dispatch: "1a2a43357cfca97f3964d2f260cf53eb62b0daa06d412cd0fa5e0a690a873919",
+        hit_test: "295add2fcee326fe65a794fecf102a460d18335fc62c17d0fcd9d10335e7af11",
+        listener_lease: "6651b46ff4f773788787b810be861e2a96c541db41561c81a9fd1b3c151e82b0",
+    },
+];
+
 fn prepare_101989(
     scan: &ReferenceScan<'_, '_>,
     draw: usize,
     render_adapter: usize,
     media: usize,
+    d: &Press101989,
 ) -> Option<Prepared> {
     pinned(
         scan,
         draw,
         0x515d,
-        "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+        d.draw,
     )?;
     // The verified selected-media render appends this boxed
     // primary listener directly to the media Div's interactivity.
@@ -252,14 +313,14 @@ fn prepare_101989(
         scan,
         direct(scan, media + 0x1380)?,
         0xcb,
-        "75640104806f14d2a435649c89c30de8f4138591e1ff1121ef6e20032c3778cb",
+        d.constructor,
     )?;
     let inner_table = table(scan, constructor + 0x65, b"\x4c\x8d\x35", 0x28)?;
     let listener = pinned(
         scan,
         scan.read_usize(inner_table + 0x20)?,
         0x19f,
-        "5c17547f65e3d7454a69371f4b87d473d598c56bb739b082f7a8c176c2163a14",
+        d.listener,
     )?;
     if scan.read_usize(inner_table + 0x28)? != listener {
         return None;
@@ -269,19 +330,19 @@ fn prepare_101989(
         scan,
         scan.read_usize(update_table + 0x20)?,
         0x10c,
-        "ff3c3833e1ef5d1e4ae403779322cdd65c3475b43bbe1cb15780d30e29885160",
+        d.handler,
     )?;
     let update = pinned(
         scan,
         direct(scan, listener + 0x139)?,
         0x1f3,
-        "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+        d.update,
     )?;
     let lease = pinned(
         scan,
         direct(scan, update + 0x7e)?,
         0xdd,
-        "1f7c3c628f6e15e089c3162cc751dec246191949d3d05eabc8988b6b5ab998dd",
+        d.lease,
     )?;
     let site = handler + 0x70;
     let target = stock_target(scan, site, render_adapter + 0x79)?;
@@ -289,19 +350,19 @@ fn prepare_101989(
     let painter = div_painter(
         scan,
         0x2037,
-        "70ef3145b06ba3ba429308ac373a948fc6b5786dd19672e8ceffbecf2bda013d",
+        d.painter,
     )?;
     let register = pinned(
         scan,
         direct(scan, painter + 0x219)?,
         0xf4,
-        "4476d7a1abc02bdcabe63aa0806556bc48de45d93377868ffbe8a30473c8031e",
+        d.register,
     )?;
     let builder = pinned(
         scan,
         direct(scan, register + 0x96)?,
         0x1ec,
-        "0ba95fe8cb7d2b11fb1a3c877c8aa326d1c763095711a67871fcb6a071849af4",
+        d.builder,
     )?;
     let plain = table(scan, builder + 0x61, b"\x48\x8d\x15", 0x40)?;
     let tagged = table(scan, builder + 0x19c, b"\x48\x8d\x15", 0x48)?;
@@ -309,13 +370,13 @@ fn prepare_101989(
         scan,
         scan.read_usize(plain + 0x20)?,
         0x1bf,
-        "f23dc539441c56528b016d0fa223b255599a58e4c276958cd5caf836506a6355",
+        d.plain_wrapper,
     )?;
     let tagged_wrapper = pinned(
         scan,
         scan.read_usize(tagged + 0x20)?,
         0x33a,
-        "7aba163bdf393a66e41f9944d10c8516031792446fb268cbbc0eaa1d83ce1804",
+        d.tagged_wrapper,
     )?;
 
     // This dispatcher is also validated by the physical primary binding.
@@ -324,7 +385,7 @@ fn prepare_101989(
         scan,
         direct(scan, draw + 0x4a1c)?,
         0xc9c,
-        "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea",
+        d.dispatch,
     )?;
     // The dispatcher borrows Window+0x40 for hit testing. The 0x30-byte
     // hitbox vector data and length sit at +0xb18/+0xb20 in that frame.
@@ -332,13 +393,13 @@ fn prepare_101989(
         scan,
         direct(scan, dispatch + 0x78)?,
         0x107d,
-        "d95c9d065f6678834bf12a343d357d9e7195cecb4ce7af097fde4f9d20a7df90",
+        d.hit_test,
     )?;
     pinned(
         scan,
         direct(scan, listener + 0x79)?,
         0xa4,
-        "6651b46ff4f773788787b810be861e2a96c541db41561c81a9fd1b3c151e82b0",
+        d.listener_lease,
     )?;
 
     Some(Prepared {

@@ -65,12 +65,13 @@ impl Prepared {
         let metadata = store.metadata();
         // This getter uses the RawTable mask, item count and 0x3c8 bucket stride
         // below and returns the borrowed Guild immediately after its u64 key.
-        pinned(
-            scan,
-            metadata.guild_lookup,
-            0x127,
+        // 2.0.102170 relocates the same body; both are complete pins.
+        [
             "a0000091c750139e818a05041ce03d6cb95264ef7b31af0df8e2658c46267ce2",
-        )
+            "f0282d79c8ae2ee85a3c40465d71f3fa9348ee20015a6d03649a08078c7d4675",
+        ]
+        .into_iter()
+        .find_map(|digest| pinned(scan, metadata.guild_lookup, 0x127, digest))
         .ok_or("Read All guild map layout changed")?;
         Ok(Self {
             lookup: metadata.channel_lookup,

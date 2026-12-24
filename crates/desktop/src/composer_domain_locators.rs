@@ -278,13 +278,17 @@ fn current_field_state(
     let error = || String::from("current hosted TextInput/FieldState ownership changed");
     // The current Friends search initializes a complete FieldState and moves
     // its owned RichText and subscription into the same State constructor.
-    let friends = current::friends_render(scan)?;
+    let (build, friends) = current::friends_render(scan)?;
     let factory = call(scan, friends, 0x1cde).ok_or_else(error)?;
     exact(
         scan,
+        build,
         factory,
         0x27f,
-        "d579ae55b73dbb065f50deb5f40cf04467a2c6aeab5429d9c09aa48a320a12f3",
+        [
+            "d579ae55b73dbb065f50deb5f40cf04467a2c6aeab5429d9c09aa48a320a12f3",
+            "3ebf2ee012564d171ad0d169262cd25f0ad45f262289f7ab0b3e7f50d63539ba",
+        ],
     )?;
     let type_ptr = target(scan, factory, 0x1a4).ok_or_else(error)?;
     if scan.read(type_ptr + 16, 34) != Some(b"mana_gpui::field_state::FieldState") {
@@ -297,23 +301,35 @@ fn current_field_state(
     let thunk = call(scan, factory, 0xfc).ok_or_else(error)?;
     exact(
         scan,
+        build,
         thunk,
         0x1e,
-        "39ba4166cb414eb1cee388e2cbadada7d39572190ceea296c77f363b27884b09",
+        [
+            "39ba4166cb414eb1cee388e2cbadada7d39572190ceea296c77f363b27884b09",
+            "39ba4166cb414eb1cee388e2cbadada7d39572190ceea296c77f363b27884b09",
+        ],
     )?;
     let constructor = call(scan, thunk, 0x10).ok_or_else(error)?;
     exact(
         scan,
+        build,
         constructor,
         0x509,
-        "fad85081adea324d73d20e185bc3e6a1c1f4ac9bd8d1eb183711ccf1d1d8154f",
+        [
+            "fad85081adea324d73d20e185bc3e6a1c1f4ac9bd8d1eb183711ccf1d1d8154f",
+            "876cf7eaa591487127a203c5a13eda45141b0170a9b94d53cb1a9d32678a9629",
+        ],
     )?;
     let binding = call(scan, constructor, 0x42b).ok_or_else(error)?;
     exact(
         scan,
+        build,
         binding,
         0xde,
-        "b65cbb6c270af6c62c6439db88a3f7d063a941d28c7a3e8f7094ab269dd4a5fc",
+        [
+            "b65cbb6c270af6c62c6439db88a3f7d063a941d28c7a3e8f7094ab269dd4a5fc",
+            "9ad5aa8f4445a529e85b95a46bdfc957e9c0a32bb922a4730b4ccd7eb38b93fe",
+        ],
     )?;
     let table = target(scan, binding, 0x9f).ok_or_else(error)?;
     let callback = life
@@ -334,24 +350,36 @@ fn current_field_state(
     let invoke = callback.words[4];
     exact(
         scan,
+        build,
         invoke,
         0xc1,
-        "0a5c33f48c09b9390518e3e0d7f39de62890870fe541703cf33f7d13028a0877",
+        [
+            "0a5c33f48c09b9390518e3e0d7f39de62890870fe541703cf33f7d13028a0877",
+            "0c9c6d7a6862d6f05561075599dee8f9bceb17a054766bba17b439178903d780",
+        ],
     )?;
     let helper = call(scan, invoke, 0x93).ok_or_else(error)?;
     exact(
         scan,
+        build,
         helper,
         0x160,
-        "ff037471cb0b97bbc15bb09c98e7aa39f2621e2a070b71744f601f3709f61dd9",
+        [
+            "ff037471cb0b97bbc15bb09c98e7aa39f2621e2a070b71744f601f3709f61dd9",
+            "eb27cce75fd91b07c776d93b734765d6ae3117c256ddd79dc2cae762954fb2a4",
+        ],
     )?;
     let dispatch =
         closure(scan, target(scan, helper, 0xa1).ok_or_else(error)?, 24).ok_or_else(error)?;
     exact(
         scan,
+        build,
         dispatch,
         0x124,
-        "08cc9e993f9ee5ee3c8400ba12396650f364bb5f9ac1856351c5358683dd6638",
+        [
+            "08cc9e993f9ee5ee3c8400ba12396650f364bb5f9ac1856351c5358683dd6638",
+            "04146a0de0eaa3c4277f8c449c060591988c0e195d7297b2c94082372ea74bdf",
+        ],
     )?;
     if call(scan, invoke, 0x43) != Some(life.upgrade)
         || call(scan, helper, 0x35) != Some(life.upgrade)
@@ -365,9 +393,13 @@ fn current_field_state(
     // erased renderer that reads a full FieldState key and verifies its type.
     let hosted = current::named_entry(
         scan,
+        build,
         b"leyline::hosted::text_input::TextInput",
         0x1a6,
-        "57438177166078d26cb1b6312dabaa19e07a289e617fbcaa00c23f1a927fe666",
+        [
+            "57438177166078d26cb1b6312dabaa19e07a289e617fbcaa00c23f1a927fe666",
+            "bd7ad70f52bd00c83d47b50f605e9a3d6ebd93e3cb4b21b90c790cbbe607c59c",
+        ],
     )?;
     let render_table = target(scan, hosted, 0xed).ok_or_else(error)?;
     let once = closure(scan, render_table, 8).ok_or_else(error)?;
@@ -376,16 +408,24 @@ fn current_field_state(
     }
     exact(
         scan,
+        build,
         once,
         0x82,
-        "9e9761b070e15544ddcef5bb5b0ecd153030dff4b0f877ea17fd6d96304c32e7",
+        [
+            "9e9761b070e15544ddcef5bb5b0ecd153030dff4b0f877ea17fd6d96304c32e7",
+            "b0bbc79d4cbaeeaabc31c1f8e65681f090f5312143dd69977804973c097eb7d2",
+        ],
     )?;
     let render = call(scan, once, 0x54).ok_or_else(error)?;
     exact(
         scan,
+        build,
         render,
         0x2e8c,
-        "278b450e5b7ee0be49886dd793cd5aea17379c8204d0ee343d4d6950cbf35020",
+        [
+            "278b450e5b7ee0be49886dd793cd5aea17379c8204d0ee343d4d6950cbf35020",
+            "adb8a5d94f280efb657f717bacddbd4ecaf59de210f52a8a44b8b3ccd693fe22",
+        ],
     )?;
     if !type_matches(scan, target(scan, render, 0x1a1), ty) {
         return Err(error());

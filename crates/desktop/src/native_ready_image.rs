@@ -1,5 +1,6 @@
 //! Verified native ready image construction for bounded in-memory UI artwork.
 mod phoenix_101989;
+mod phoenix_102170;
 
 use serde::{Deserialize, Serialize};
 use crate::{gpui, reference_scan::ReferenceScan};
@@ -456,6 +457,7 @@ pub(super) fn prepare(s: &ReferenceScan<'_, '_>) -> Result<Prepared, String> {
         return Err("native still images require Win64".into());
     }
     phoenix_101989::locate(s)
+        .or_else(|| phoenix_102170::locate(s))
         .or_else(|| legacy(s))
         .ok_or_else(|| "native still image ownership or arena profile changed".into())
 }
@@ -857,7 +859,7 @@ fn server_info_requires_exact_bounded_bgra_rows() {
 
 #[cfg(test)]
 #[test]
-#[ignore = "requires the signed Phoenix 2.0.101989 application file"]
+#[ignore = "requires the signed Phoenix 2.0.101989 or 2.0.102170 application file"]
 fn signed_server_info_image_ownership() {
     let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
     let bytes = std::fs::read(&path).unwrap();

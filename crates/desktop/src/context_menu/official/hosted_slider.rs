@@ -308,6 +308,55 @@ pub(super) struct Prepared {
     separator: [u8; ROW_BYTES],
 }
 
+/// 2.0.102170 bodies of the same functions, keyed by the 2.0.101989 digest
+/// they replace. Every size, offset and data check is unchanged.
+const PHOENIX_102170: &[(&str, &str)] = &[
+    (
+        "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032",
+        "c5c3da9b2f0d43f451b1668f16cde0435c3e99e1e9ba1339115ade183ff6757e",
+    ), // project
+    (
+        "fe3b251da31b3da2e79c5c782bf88bac07f004bfbe62b55df8967b75303907a9",
+        "3a4eb23d7f8b31e8f76b446ab54934c9b0ce5e4dfeda4cd0c8689b4a3b62dd6c",
+    ), // stock slider
+    (
+        "bca948c740f6fdf65bfdc603a303c65b7493dee5910ede9df7c5de2c33082c0d",
+        "de1ac62a85cd6950d990120715a8deca3211f7997fef4a73b257f2894c103f63",
+    ), // builder
+    (
+        "6111555e29524d0c2887686ea47d65704ea50f23ed01c0d19fd51df9022a730a",
+        "7bc89b7960a3a15aba1c7ff2140f6c2b67c709ab6078ef257eaea846b83c8f4e",
+    ), // factory Rc
+    (
+        "445098d270249cdcc312bf55edf5855fc8a4ad22c6140c2920b38ce3487dfa7a",
+        "c8a34232f567ed41ddf5b6d1f75a175f073b63e862da9a5d118b849e17b60b1b",
+    ), // make row
+    (
+        "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
+        "608b20c3bd1625cc867c2a6aa2784b4ccc4ccc2d4ca877b2c0bf5305ed7fd1fd",
+    ), // widget Rc
+    (
+        "acc86c1a9927381b10b672530839b4ca76fc85955c0729df7e31c8da36c8d29c",
+        "ccfa190ed64f302162b016a41b95ab0c21d3e6e7050a92c2b537f8abe97b4a80",
+    ), // row Vec
+    (
+        "a2a487bec780e94ec8c39d4ef5917582530e51cd6e3647abb5f6a98e7b0f3daa",
+        "2ca21a7eebae077afa63fd97873f407cb7eff830252dc87ba0f0cc6a36b403c4",
+    ), // item drop
+    (
+        "df0ace3214b0733c9c6a2ad47c30ae9a6eb0a5d396e11c9c7d0ec4fb18b70d04",
+        "af237dd34a564dce2b3dd2feb57d6fa5de17c45290227cd256650f016e420cc7",
+    ), // Rc last owner
+];
+const PROJECT: &str = "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032";
+
+fn pick(profile: &[(&str, &'static str)], digest: &'static str) -> &'static str {
+    profile
+        .iter()
+        .find_map(|&(old, new)| (old == digest).then_some(new))
+        .unwrap_or(digest)
+}
+
 pub(super) fn prepare(
     scan: &ReferenceScan<'_, '_>,
     site: usize,
@@ -316,12 +365,21 @@ pub(super) fn prepare(
 ) -> Option<Prepared> {
     let owner = site.checked_sub(0x5d7)?;
     let popup = call(scan, owner, 0x60f)?;
+    // The popup projection names the build.
+    let p: &[(&str, &str)] = match call(scan, popup, 0x115) {
+        Some(project)
+            if pinned(scan, project, 0x28c1, pick(PHOENIX_102170, PROJECT)).is_some() =>
+        {
+            PHOENIX_102170
+        },
+        _ => &[],
+    };
     let project = pinned_call(
         scan,
         popup,
         0x115,
         0x28c1,
-        "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032",
+        pick(p, PROJECT),
     )?;
     let variants = lea(scan, project + 0x4a)?;
     if branch(scan, variants, HOSTED_ITEM as usize - 2)? != project + 0xf3
@@ -345,7 +403,7 @@ pub(super) fn prepare(
     }) {
         return None;
     }
-    let stock = locate_stock_slider(scan)?;
+    let stock = locate_stock_slider(scan, p)?;
     let renderer = unique_ref(
         scan,
         stock,
@@ -362,7 +420,7 @@ pub(super) fn prepare(
         table,
         0xb91,
         0x1293,
-        "bca948c740f6fdf65bfdc603a303c65b7493dee5910ede9df7c5de2c33082c0d",
+        pick(p, "bca948c740f6fdf65bfdc603a303c65b7493dee5910ede9df7c5de2c33082c0d"),
     )?;
     if scan.read(builder + 0xb9f, 11)? != b"\x48\xc7\x85\xd0\x01\x00\x00\x06\x00\x00\x00"
         || !matches!(shared.insertion, Insertion::Grow(grow) if call(scan, builder, 0xbc1) == Some(grow))
@@ -376,15 +434,15 @@ pub(super) fn prepare(
         builder,
         0xb84,
         0x53,
-        "6111555e29524d0c2887686ea47d65704ea50f23ed01c0d19fd51df9022a730a",
+        pick(p, "6111555e29524d0c2887686ea47d65704ea50f23ed01c0d19fd51df9022a730a"),
     )?;
-    verify_drop(scan, contribution.action.item_drop)?;
+    verify_drop(scan, p, contribution.action.item_drop)?;
     let make_row = pinned_call(
         scan,
         stock,
         0x3e5,
         0x236,
-        "445098d270249cdcc312bf55edf5855fc8a4ad22c6140c2920b38ce3487dfa7a",
+        pick(p, "445098d270249cdcc312bf55edf5855fc8a4ad22c6140c2920b38ce3487dfa7a"),
     )?;
     // The row consumes a 0x398-byte widget before the popup moves its
     // projected 0xe8-byte rows into a separate owned Vec.
@@ -393,14 +451,14 @@ pub(super) fn prepare(
         make_row,
         0x9c,
         0x5d,
-        "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2",
+        pick(p, "96dcfd2f9a7206b705eecc507e169138cfdb1451911bed497a27e775ab352fe2"),
     )?;
     pinned_call(
         scan,
         popup,
         0x288,
         0x154,
-        "acc86c1a9927381b10b672530839b4ca76fc85955c0729df7e31c8da36c8d29c",
+        pick(p, "acc86c1a9927381b10b672530839b4ca76fc85955c0729df7e31c8da36c8d29c"),
     )?;
     Some(Prepared {
         make_row,
@@ -408,14 +466,17 @@ pub(super) fn prepare(
     })
 }
 
-fn locate_stock_slider(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
+fn locate_stock_slider(
+    scan: &ReferenceScan<'_, '_>,
+    p: &[(&str, &'static str)],
+) -> Option<usize> {
     let mut candidates = scan.find_bytes_iter(STOCK_SLIDER).filter_map(|literal| {
         unique_ref(
             scan,
             literal,
             0x26d,
             0x437,
-            "fe3b251da31b3da2e79c5c782bf88bac07f004bfbe62b55df8967b75303907a9",
+            pick(p, "fe3b251da31b3da2e79c5c782bf88bac07f004bfbe62b55df8967b75303907a9"),
         )
     });
     let stock = candidates.next()?;
@@ -455,12 +516,16 @@ fn renderer_table(scan: &ReferenceScan<'_, '_>, renderer: usize) -> Option<usize
     tables.next().is_none().then_some(table)
 }
 
-fn verify_drop(scan: &ReferenceScan<'_, '_>, item: usize) -> Option<()> {
+fn verify_drop(
+    scan: &ReferenceScan<'_, '_>,
+    p: &[(&str, &'static str)],
+    item: usize,
+) -> Option<()> {
     pinned(
         scan,
         item,
         0xc4,
-        "a2a487bec780e94ec8c39d4ef5917582530e51cd6e3647abb5f6a98e7b0f3daa",
+        pick(p, "a2a487bec780e94ec8c39d4ef5917582530e51cd6e3647abb5f6a98e7b0f3daa"),
     )?;
     let jump = item + 0xbf;
     let bytes = scan.read(jump, 5)?.strip_prefix(b"\xe9")?;
@@ -469,7 +534,7 @@ fn verify_drop(scan: &ReferenceScan<'_, '_>, item: usize) -> Option<()> {
         scan,
         last,
         0x5a,
-        "df0ace3214b0733c9c6a2ad47c30ae9a6eb0a5d396e11c9c7d0ec4fb18b70d04",
+        pick(p, "df0ace3214b0733c9c6a2ad47c30ae9a6eb0a5d396e11c9c7d0ec4fb18b70d04"),
     )
 }
 

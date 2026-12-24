@@ -287,6 +287,16 @@ mod tests {
     use super::*;
 
     #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_current_primary_navigation_reader() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        assert!(discover_registered(file.image()).is_none());
+        current::discover(file.image()).expect("current primary navigation reader changed");
+    }
+
+    #[test]
     fn primary_navigation_projects_only_initialized_channel_and_place_fields() {
         let mut value = Navigation([MaybeUninit::uninit(); 0x118]);
         let raw = value.0.as_mut_ptr().cast::<u8>();

@@ -323,3 +323,45 @@ mod tests {
     }
 }
 
+
+#[cfg(test)]
+mod signed {
+    use super::*;
+
+    /// File-only: every Read All startup piece except the live Workspace.
+    /// No native call, hook, Store lease or account data.
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed official file"]
+    fn signed_read_all_pieces() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let builders = phoenix_sigs::desktop::gpui(file.image()).unwrap();
+        let menu = crate::context_menu_official_locators::locate_scanned(&scan).unwrap();
+        let seed =
+            crate::context_menu_official_locators::locate_contribution_scanned(&scan, &menu)
+                .unwrap();
+        let reply =
+            crate::message_actions::official_locators::locate_scanned(&scan, &menu, &seed)
+                .unwrap();
+        let store = official_store::prepare_scanned(&scan, &reply).unwrap();
+        let mut errors = Vec::new();
+        if let Err(error) = rail::prepare(&scan, &builders) {
+            errors.push(format!("rail: {error}"));
+        }
+        if let Err(error) = guilds::Prepared::locate(&scan, &store) {
+            errors.push(format!("guilds: {error}"));
+        }
+        if let Err(error) = threads::locate(&scan, store.metadata()) {
+            errors.push(format!("threads: {error}"));
+        }
+        if let Err(error) = unread::Prepared::locate(&scan, store.metadata()) {
+            errors.push(format!("unread: {error}"));
+        }
+        if bulk::StockReadAction::locate(&scan).is_none() {
+            errors.push("bulk: unavailable".into());
+        }
+        assert!(errors.is_empty(), "{errors:#?}");
+    }
+}

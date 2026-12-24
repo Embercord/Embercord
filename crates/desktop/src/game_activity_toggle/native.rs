@@ -557,3 +557,59 @@ unsafe fn set_spotify(
     }
 }
 
+
+#[cfg(test)]
+mod offline_tests {
+    use crate::{message_actions::official_store, reference_scan::ReferenceScan};
+
+    /// Every GameActivityToggle startup piece against one immutable signed file.
+    /// No native calls or hooks. All failures are reported together.
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed official file"]
+    fn signed_activity_toggle_pieces_prepare_without_running_phoenix() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let image = file.image();
+        let builders = phoenix_sigs::desktop::gpui(image).unwrap();
+        let scan = ReferenceScan::new(image);
+        let menu = crate::context_menu_official_locators::locate_scanned(&scan).unwrap();
+        let seed =
+            crate::context_menu_official_locators::locate_contribution_scanned(&scan, &menu)
+                .unwrap();
+        let reply =
+            crate::message_actions::official_locators::locate_scanned(&scan, &menu, &seed)
+                .unwrap();
+        let store = official_store::prepare_scanned(&scan, &reply).unwrap();
+        let mut errors = Vec::new();
+        let mut check = |label: &str, ok: bool| {
+            if !ok {
+                errors.push(label.to_owned());
+            }
+        };
+        check("menu input", crate::input::secondary_button(&scan).is_some());
+        check("refresh", crate::app_refresh::Refresh::prepare(&scan).is_some());
+        check("workspace popup", crate::context_menu::popup::prepare(&scan).is_some());
+        check("checkbox", crate::context_menu::checkmark::prepare(&scan).is_some());
+        if let Err(error) = super::panel::prepare(&scan, &builders) {
+            errors.push(error);
+        }
+        if let Err(error) = super::title_bar::prepare(&scan, &builders) {
+            errors.push(error);
+        }
+        if let Err(error) = super::visibility::prepare(&scan, store.metadata()) {
+            errors.push(error);
+        }
+        let connections = super::connections::prepare(&scan, store.metadata());
+        if connections.is_none() {
+            errors.push("connections provider".into());
+        }
+        #[cfg(not(feature = "native-development-hooks"))]
+        if let Some(reader) = &connections
+            && super::connections::PreparedAction::prepare(&scan, reader).is_none()
+        {
+            errors.push("connections activity action".into());
+        }
+        assert!(errors.is_empty(), "{}", errors.join(". "));
+    }
+}

@@ -416,3 +416,55 @@ fn readonly_current_receiver_declines_even_an_admitted_insert() {
     assert_eq!(composer.draft, ORIGINAL);
     assert_eq!(composer.writes, 0);
 }
+
+/// Every native piece the timestamp picker needs prepares on the signed file:
+/// chat bar row, tooltip and document button, the owned-label Select, the
+/// autosizing field, the modal and the main composer receiver.
+#[cfg(target_arch = "x86_64")]
+#[test]
+#[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+fn signed_picker_prerequisites_prepare() {
+    use crate::{config::StartupChecks, reference_scan::ReferenceScan};
+    let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+    let bytes = std::fs::read(&path).unwrap();
+    let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+    let image = file.image();
+    let base = phoenix_sigs::desktop::gpui(image).unwrap();
+    let layout = phoenix_sigs::desktop::gpui_layouts(image, &base).unwrap();
+    assert!(base.div_push_any.is_some(), "AnyElement child push");
+    let button = crate::button_locators::compact(image, &base, &layout.button).expect("Button");
+    let glyphs = crate::button_locators::glyphs(image, &base, &layout.button, &button);
+    assert!(glyphs.expect("Button glyphs").document.is_some(), "document glyph");
+    let section = phoenix_sigs::desktop::settings_section(image).unwrap();
+    let scan = &ReferenceScan::new(image);
+    let sidebar =
+        crate::sidebar_official_locators::locate_scanned(scan, section.page_offset).unwrap();
+    let entity =
+        crate::settings_entity_locators::locate_scanned(scan, sidebar.callback_vtable).unwrap();
+    crate::fields::prepare(scan).expect("autosizing field");
+    let mut controls = crate::native_controls::prepare(scan);
+    let input = crate::input::prepare_scanned(scan).unwrap();
+    let modal =
+        crate::modal::prepare_for(scan, input.mouse(), base.div_into_any, layout.div, StartupChecks::All)
+            .expect("modal");
+    let menu = crate::context_menu::official::prepare_for(scan, StartupChecks::All).unwrap();
+    assert!(controls.verify_label_copy(menu.label_metadata().from_utf8));
+    controls.require_owned_select().expect("owned-label Select");
+    let commands = crate::command_runtime::prepare_official(scan).expect("commands");
+    crate::composer_ui::official::prepare(scan, commands.composer()).expect("chat bar row");
+    crate::composer_ui::prepare_official_tooltip_scanned(scan, &base, &layout).expect("tooltip");
+    let owner = crate::workspace_route::prepare_owner_scanned(scan).unwrap();
+    crate::workspace_route::prepare_official_primary(scan, &owner, &entity)
+        .expect("workspace selection");
+    let click = crate::message_click_runtime::prepare_official_scanned(
+        scan,
+        &base,
+        &layout.div,
+        menu.metadata().0,
+        menu.metadata().1,
+    )
+    .expect("message click owner");
+    click
+        .prepare_composer_receiver(scan, commands.composer(), modal.focus_metadata().2)
+        .expect("composer receiver");
+}

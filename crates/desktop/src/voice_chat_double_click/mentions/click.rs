@@ -12,22 +12,42 @@ use phoenix_hook::image::Image;
 use std::{ffi::c_void, sync::OnceLock};
 
 pub(super) const BACKEND_FILE: &[u8] = br"external/+desktop_crates+ld_desktop_src/misc/incubator/libdiscord/desktop/leyline/src\gpui_backend.rs";
-const BACKEND: (usize, &str) = (
-    0x117f9,
-    "7d581d943d597da3b386ec258d920c1382014ddf0c86653322d02c15a53f4e6c",
-);
-const BORROWED: (usize, &str) = (
-    0x76,
-    "0fb4bb7e7492209449e2ddd64a8e41f1d17f5b9088ccd08da88645e9bfd230b1",
-);
-const OWNED: (usize, &str) = (
-    0xa4,
-    "f05702c295d9f5d66c3de1a297eea92b5aa65b8aca2f4c30dcafab3244245f0a",
-);
-const PRIMARY_DISPATCH: (usize, &str) = (
-    0x26d,
-    "70cd09244d00f73786ae8657de9141dd833808323e32e4e0db167b737c29fb6d",
-);
+const BACKEND: usize = 0x117f9;
+const BORROWED: usize = 0x76;
+const OWNED: usize = 0xa4;
+const PRIMARY_DISPATCH: usize = 0x26d;
+
+/// Phoenix 2.0.102170 keeps these lengths and offsets; only relocated data
+/// operands differ. The backend selects the profile for the whole dispatch.
+struct Profile {
+    backend: &'static str,
+    borrowed: &'static str,
+    owned: &'static str,
+    primary_dispatch: &'static str,
+}
+
+const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        backend: "7d581d943d597da3b386ec258d920c1382014ddf0c86653322d02c15a53f4e6c",
+        borrowed: "0fb4bb7e7492209449e2ddd64a8e41f1d17f5b9088ccd08da88645e9bfd230b1",
+        owned: "f05702c295d9f5d66c3de1a297eea92b5aa65b8aca2f4c30dcafab3244245f0a",
+        primary_dispatch: "70cd09244d00f73786ae8657de9141dd833808323e32e4e0db167b737c29fb6d",
+    },
+    // 2.0.102170
+    Profile {
+        backend: "95179385fac306046184232bd1f911e7e3dbd3d5bcaf2e690ea1f042a221f6ff",
+        borrowed: "bfc66245d81f6c30ba145813e97436b060455db2f3ef16c99c191be09e5d314f",
+        owned: "32b7a8dc0561fc0e2336f3864c48842ad57fefa94646accccd7423ef648642ff",
+        primary_dispatch: "7b4da6b43bc4a59ce54daf8f013f026ae30a0ee6b30ef9fed4babacdc4d6e714",
+    },
+];
+
+fn profile(scan: &ReferenceScan<'_, '_>, backend: usize) -> Option<&'static Profile> {
+    PROFILES
+        .iter()
+        .find(|p| pinned(scan, backend, BACKEND, p.backend).is_some())
+}
 const PRIMARY_ANCHOR: &[u8] = &[
     0x88, 0x45, 0xf8, 0x44, 0x88, 0x45, 0xfe, 0x44, 0x88, 0x4d, 0xff, 0x3c, 0x02,
 ];
@@ -53,7 +73,7 @@ pub(in crate::voice_chat_double_click) fn prepare(
             (reference.line.addr.checked_sub(reference.function) == Some(0x115aa))
                 .then_some(reference.function)
         })
-        .filter(|&entry| pinned(scan, entry, BACKEND.0, BACKEND.1).is_some());
+        .filter(|&entry| profile(scan, entry).is_some());
     let backend = backends
         .next()
         .ok_or("Leyline markup click backend did not validate")?;
@@ -147,8 +167,8 @@ fn validate_dispatch(
     backend: usize,
     dispatch: usize,
 ) -> Option<Prepared> {
-    pinned(scan, backend, BACKEND.0, BACKEND.1)?;
-    pinned(scan, dispatch, PRIMARY_DISPATCH.0, PRIMARY_DISPATCH.1)?;
+    let p = profile(scan, backend)?;
+    pinned(scan, dispatch, PRIMARY_DISPATCH, p.primary_dispatch)?;
     // This backend branch moves the +0x138/+0x140 direct action from the same
     // render element into a GPUI listener. The +0x28 receiver is the borrowed Fn.
     let table = data_address(scan, backend.checked_add(0xfef8)?)?;
@@ -163,8 +183,8 @@ fn validate_dispatch(
     {
         return None;
     }
-    pinned(scan, owned, OWNED.0, OWNED.1)?;
-    pinned(scan, continuation, BORROWED.0, BORROWED.1)?;
+    pinned(scan, owned, OWNED, p.owned)?;
+    pinned(scan, continuation, BORROWED, p.borrowed)?;
     let slot = rip_slot(scan, dispatch.checked_add(0x146)?, &[0xff, 0x15])?;
     // The pinned receiver's typed continuation tail uses the same opaque CFG
     // slot as the completed primary click and its sibling auxiliary click.

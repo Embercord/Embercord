@@ -179,6 +179,46 @@ fn locate(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepared
     })
 }
 
+/// Exact bodies per Phoenix build for the nested logout layout. 2.0.102170
+/// keeps both UI owners at their 2.0.101989 RVAs and every size, call and
+/// operand offset. Only relocated displacements change these digests and
+/// the poll's indirect-dispatch displacement.
+struct Current {
+    wrapper: &'static str,
+    outer: &'static str,
+    manage: &'static str,
+    start: &'static str,
+    finish: &'static str,
+    replace: &'static str,
+    swap: &'static str,
+    poll_slot: &'static [u8; 4],
+}
+
+const CURRENT: [Current; 2] = [
+    // 2.0.101989
+    Current {
+        wrapper: "31948b47aa4246f170f486790e79b89fd114eb38518318675a0b7f69566fca86",
+        outer: "62eb2ea99ce3ffd9e423908f430f36dbbf0609a2faddb8aca91671ab32f9097c",
+        manage: "7b7b419639274f40cb8204f7bd17639c51a3bf1c7da551b407e63cde0ad35f30",
+        start: "db1ba762f33321ec9a908aaebbbd563852c4f75db1db3507de9bbcff81fc352a",
+        finish: "2e715ebfc1b0d03dea8798aee388bb8d73ec3ddd57ee7cf4e7eb78d641c2690c",
+        replace: "41ed3284a2f960721c44fcea8424882d50270fdfe59b3a6d69b0c9e4adb1d2f5",
+        swap: "0a9f4b2639b67d6a703255a10f60b96700ec941c9654ca5a6e1e770d0caaea41",
+        poll_slot: b"\x7b\x2f\x3b\x14",
+    },
+    // 2.0.102170
+    Current {
+        wrapper: "9b644e7eb524626c46431297c6aaa645201e7febd110afc631b9af676bb4d5e5",
+        outer: "14d7140ae81d9d34d6345c1b0987712c86bdd3c1fbf66e4293dd6865542894d7",
+        manage: "ec1bb619efdec4a4e6ae6bbfe4e738a5ec7e9f89b8ca4b1ff16cff8704b3d9c1",
+        start: "de90cdf8cb8802cf6362d6a0d28b1151025f931edfbbd82d8303b04d0f1bb750",
+        finish: "7e0dd8f2687b728c1b0855079fced00c2d367687c8733a40d2ded652e51326ab",
+        replace: "5da6921a2fbb396747b8d248b8697e5b5f20533c261be5adeeba7bc895661214",
+        swap: "5e4ccda301d13a6dd06cc944ed2ce2cba278173b5ecd5d373fad08cc2954906b",
+        poll_slot: b"\xbb\x80\x3b\x14",
+    },
+];
+
 // Manage Accounts now inlines the outer future. Match both UI callers
 // at their common inner poll instead. This scopes local history cleanup
 // to the same owner across the native call. No connection event qualifies.
@@ -193,25 +233,23 @@ fn current(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepare
     if wrapper != second.function || wrapper != base + 0x43a61a0 {
         return None;
     }
-    pinned(
-        s,
-        wrapper,
-        0xba,
-        "31948b47aa4246f170f486790e79b89fd114eb38518318675a0b7f69566fca86",
-    )?;
+    // The Settings wrapper body selects the build for every later check.
+    let profile = CURRENT
+        .iter()
+        .find(|profile| pinned(s, wrapper, 0xba, profile.wrapper).is_some())?;
     let outer = call(s, wrapper, 0x4c)?;
     pinned(
         s,
         outer,
         0x219,
-        "62eb2ea99ce3ffd9e423908f430f36dbbf0609a2faddb8aca91671ab32f9097c",
+        profile.outer,
     )?;
     let manage = base + 0x4335130;
     pinned(
         s,
         manage,
         0xa99,
-        "7b7b419639274f40cb8204f7bd17639c51a3bf1c7da551b407e63cde0ad35f30",
+        profile.manage,
     )?;
     let start = call(s, outer, 0xd7)?;
     let finish = call(s, outer, 0x191)?;
@@ -219,13 +257,13 @@ fn current(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepare
         s,
         start,
         0x9b,
-        "db1ba762f33321ec9a908aaebbbd563852c4f75db1db3507de9bbcff81fc352a",
+        profile.start,
     )?;
     pinned(
         s,
         finish,
         0x203,
-        "2e715ebfc1b0d03dea8798aee388bb8d73ec3ddd57ee7cf4e7eb78d641c2690c",
+        profile.finish,
     )?;
     let poll = call(s, outer, 0x10d)?;
     // The Settings frame stores its owner at +60h and lends +78h.
@@ -236,7 +274,8 @@ fn current(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepare
         || s.read(outer+0xfe,4)?!=b"\x49\x8d\x50\x78"
         || s.read(manage+0x2bd,7)?!=b"\x49\x89\x8e\x18\x1a\x00\x00"
         || s.read(manage+0x355,7)?!=b"\x49\x8d\x96\x30\x1a\x00\x00"
-        || s.read(poll,21)?!=b"\x4c\x8b\x0a\x48\x8b\x42\x08\x48\x8b\x40\x18\x4c\x89\xca\x48\xff\x25\x7b\x2f\x3b\x14"
+        || s.read(poll,17)?!=b"\x4c\x8b\x0a\x48\x8b\x42\x08\x48\x8b\x40\x18\x4c\x89\xca\x48\xff\x25"
+        || s.read(poll+17,4)?!=profile.poll_slot
     {return None}
     let end = s.source_code_refs(END_PATH, 1178, 35);
     let [edge] = end.as_slice() else { return None };
@@ -245,7 +284,7 @@ fn current(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepare
         s,
         replace,
         0x773,
-        "41ed3284a2f960721c44fcea8424882d50270fdfe59b3a6d69b0c9e4adb1d2f5",
+        profile.replace,
     )?;
     let swap_site = replace + 0xed;
     let swap = call(s, replace, 0xed)?;
@@ -253,7 +292,7 @@ fn current(s: &ReferenceScan<'_, '_>, accounts: AccountReader) -> Option<Prepare
         s,
         swap,
         0x4ca,
-        "0a9f4b2639b67d6a703255a10f60b96700ec941c9654ca5a6e1e770d0caaea41",
+        profile.swap,
     )?;
     let sites = callers(s, swap);
     let [only] = sites.as_slice() else {

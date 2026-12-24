@@ -26,18 +26,31 @@ const CHAT_MSG_TYPE: [u8; 16] = [
 ];
 const INLINE_ACTION: u64 = 0x8000_0000_0000_0010;
 const INLINE_CHANNEL: u64 = 8;
-const RENDER: (usize, &str) = (
-    0x8d85,
-    "768d98612bf0faebbeb57a3dc296ba71695d398b57ed037df6446be1025c6de6",
-);
-const WRAP_ACTION: (usize, &str) = (
-    0x326,
-    "b8db75b39180d251e70ac1254b783b71a7e96c25c288dc5a278f1f6dc31a8725",
-);
-const INSTALL_ACTION: (usize, &str) = (
-    0x24c,
-    "fe59cbb291033f81736244560dae9c6f8c28e11f82af5b30b2cb6464386bcdf8",
-);
+/// Phoenix 2.0.102170 keeps every length and offset checked here; only bodies
+/// with relocated data operands differ. One profile covers the whole chain.
+struct Profile {
+    render: &'static str,
+    wrap_action: &'static str,
+    install_action: &'static str,
+}
+
+const RENDER: usize = 0x8d85;
+const WRAP_ACTION: usize = 0x326;
+const INSTALL_ACTION: usize = 0x24c;
+const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        render: "768d98612bf0faebbeb57a3dc296ba71695d398b57ed037df6446be1025c6de6",
+        wrap_action: "b8db75b39180d251e70ac1254b783b71a7e96c25c288dc5a278f1f6dc31a8725",
+        install_action: "fe59cbb291033f81736244560dae9c6f8c28e11f82af5b30b2cb6464386bcdf8",
+    },
+    // 2.0.102170
+    Profile {
+        render: "a8bdd0e1cdb4da234a593e536d187ac6439e27bfb2e039b5597c2be4d867c549",
+        wrap_action: "9c59daa2a50503c63e8c5473daed2b389767a2870e5566b55673c38abcc99999",
+        install_action: "e7ab34a4b40f34731f0e47d6320b75cbc5eb96c9d8a9f733c437fc389ac23aba",
+    },
+];
 
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -92,7 +105,9 @@ pub(super) fn locate(scan: &ReferenceScan<'_, '_>) -> Result<MarkupAction, Strin
 }
 
 fn validate(scan: &ReferenceScan<'_, '_>, renderer: usize) -> Option<MarkupAction> {
-    pinned(scan, renderer, RENDER.0, RENDER.1)?;
+    let p = PROFILES
+        .iter()
+        .find(|p| pinned(scan, renderer, RENDER, p.render).is_some())?;
     // The pinned renderer normalizes the inline action discriminant by subtracting
     // two. The channel branch is tag 8. Its payload is loaded from the node's +0x18.
     let switch = data_address(scan, renderer.checked_add(0x4de9)?)?;
@@ -102,8 +117,9 @@ fn validate(scan: &ReferenceScan<'_, '_>, renderer: usize) -> Option<MarkupActio
         return None;
     }
     // The channel branch takes the stock interactive path through the action wrapper.
-    let wrap_action = pinned_call(scan, renderer, 0x5666, WRAP_ACTION.0, WRAP_ACTION.1)?;
-    let install_action = pinned_call(scan, wrap_action, 0x1b8, INSTALL_ACTION.0, INSTALL_ACTION.1)?;
+    let wrap_action = pinned_call(scan, renderer, 0x5666, WRAP_ACTION, p.wrap_action)?;
+    let install_action =
+        pinned_call(scan, wrap_action, 0x1b8, INSTALL_ACTION, p.install_action)?;
     // This is the single native Rc action in the markup element's interaction payload.
     // It is distinct from the separate context-menu and hover callbacks.
     let action_vtable = data_address(scan, install_action.checked_add(0x83)?)?;

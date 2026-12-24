@@ -1,9 +1,22 @@
 //! Strict current RichText selection replacement. Separate from legacy Draft/Store bindings.
 //! Preparation invokes no native function. The scoped facade requires a live caller-owned UI lease.
 use serde::{Deserialize, Serialize};
-use crate::reference_scan::ReferenceScan;
+use crate::{
+    command_runtime::official_locators::{Build, Digest},
+    reference_scan::ReferenceScan,
+};
 use phoenix_hook::x86::{self, Line};
 use std::collections::BTreeSet;
+
+/// Exact compact typed clear and its shared once/mut callback, indexed by [`Build`].
+const COMPACT_CLEAR: Digest = [
+    "e131d025cee9d0a7e6c75d264af943d46224de5310fb26d061780dbe90a6d00a",
+    "1389aec65a47115c9308dfc1765b749fae4486b8e5e0c5701fbc831c6106d5b2",
+];
+const COMPACT_CALLBACK: Digest = [
+    "d876021381211204e9707655a66607834d8a0a4964967285cc9191b1a1d8c1d1",
+    "3d398cd17fbd51fff0c39023d8b97412cc7d05b1940b0e029c57c4c788f58e91",
+];
 
 /// Copy from the independently proved current command clear/read metadata.
 #[derive(Clone, Copy, Debug, Eq, PartialEq, Serialize, Deserialize)]
@@ -164,16 +177,14 @@ fn base(s: &ReferenceScan<'_, '_>, seed: Seed) -> Result<Base, String> {
     // The compact editor uses a direct shared once/mut callback and passes
     // both literals in registers. Accept this complete family together.
     let compact = has(&clear, "lea rdx,[rdi+1AA8h]");
+    // The compact clear body selects the signed build. Its callback must match that build.
+    let build = Build::ALL.into_iter().find(|&build| {
+        crate::native_layout_read::pinned(s, seed.clear, 0x1d1, COMPACT_CLEAR[build as usize])
+            .is_some()
+    });
     if !has(&clear, "mov rbx,[rsi]")
         || (compact == has(&clear, "lea rdx,[rdi+1830h]"))
-        || (compact
-            && crate::native_layout_read::pinned(
-                s,
-                seed.clear,
-                0x1d1,
-                "e131d025cee9d0a7e6c75d264af943d46224de5310fb26d061780dbe90a6d00a",
-            )
-            .is_none())
+        || (compact && build.is_none())
     {
         return Err(fail("clear owner/Context"));
     }
@@ -214,13 +225,15 @@ fn base(s: &ReferenceScan<'_, '_>, seed: Seed) -> Result<Base, String> {
     let once = s.read_usize(table + 24).ok_or_else(|| fail("clear once"))?;
     let same_callback = if compact {
         once == callback
-            && crate::native_layout_read::pinned(
-                s,
-                callback,
-                0xb1,
-                "d876021381211204e9707655a66607834d8a0a4964967285cc9191b1a1d8c1d1",
-            )
-            .is_some()
+            && build.is_some_and(|build| {
+                crate::native_layout_read::pinned(
+                    s,
+                    callback,
+                    0xb1,
+                    COMPACT_CALLBACK[build as usize],
+                )
+                .is_some()
+            })
     } else {
         leaf(s, once, 16).is_some_and(|code| code.len() == 1 && code[0].target == Some(callback))
     };

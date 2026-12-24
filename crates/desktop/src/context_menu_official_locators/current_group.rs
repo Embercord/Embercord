@@ -5,14 +5,38 @@ use iced_x86::{Decoder, DecoderOptions, InstructionInfoFactory, OpAccess, Regist
 
 const GROUP: &[u8] = b"Leave GroupLEAVE_GROUP_DMCopy Channel IDCOPY_ID_CHANNEL";
 const GROUP_LEN: usize = 0xe5e;
-const GROUP_DIGEST: &str = "d521dd6e1a9177e6d525bd2c47e5644f70f50dc833838a476b907aa8c77b462a";
 const CONVERTER_LEN: usize = 0x2b6;
-const CONVERTER_DIGEST: &str = "b128778ab988e8f53fb309ab81a57f9f6759e563b910531f5a16cfde600b35f9";
+
+/// Exact body digests per signed build. 2.0.102170 keeps every size, offset
+/// and operand checked below; only relocated bodies differ.
+struct Profile {
+    group: &'static str,
+    converter: &'static str,
+    copy_item: &'static str,
+    leave: &'static str,
+    style: &'static str,
+}
+
+const PHOENIX_101989: Profile = Profile {
+    group: "d521dd6e1a9177e6d525bd2c47e5644f70f50dc833838a476b907aa8c77b462a",
+    converter: "b128778ab988e8f53fb309ab81a57f9f6759e563b910531f5a16cfde600b35f9",
+    copy_item: "2f1c94b2f969a51fc881d4084fc2393a1cac24a735f688893d2ab8460a2cc402",
+    leave: "9a16115f911673cf0d048c3d2a52030ca39cdf2ae3dd8b8fb57c347ce29bc3cc",
+    style: "6cb60ac207658396960f7dfcc1e09f00352c03f940e8e01e27b140c28263eb9e",
+};
+
+const PHOENIX_102170: Profile = Profile {
+    group: "8cd7e0db81e6c0d300b26be5f876105df75703a2a78945ab09ae264c8f08640e",
+    converter: "ad8b546c143f5e66485ef43630ed03fa5fd9106b561f75b6641e0b065a70e4f2",
+    copy_item: "02066029f8b318df28366b32bf9ebceddc6cdf25536a0b89647604cddb4a699f",
+    leave: "9d5144ed6eb7b5b13ba3c59c73f434315b3ecfce39868e70bcb8ab189813055f",
+    style: "da6d5eef970aa1f174149f14313681b3ff21701514d7b34133d64561748665f0",
+};
 
 fn builder(
     s: &ReferenceScan<'_, '_>,
     menu: &Metadata,
-) -> Result<(usize, usize, Vec<Line>), String> {
+) -> Result<(&'static Profile, usize, usize, Vec<Line>), String> {
     if Abi::of(s) != Abi::Win64
         || menu.item_bytes != 0x220
         || !matches!(menu.insertion, Insertion::Grow(_))
@@ -25,16 +49,24 @@ fn builder(
             if reference.line.addr == reference.function + 0xad1
                 && reference.line.text.starts_with("lea rax,")
                 && reference.line.target == Some(anchor)
-                && pinned(s, reference.function, GROUP_LEN, GROUP_DIGEST).is_some()
             {
-                groups.push((reference.function, anchor));
+                for profile in [&PHOENIX_101989, &PHOENIX_102170] {
+                    if pinned(s, reference.function, GROUP_LEN, profile.group).is_some() {
+                        groups.push((reference.function, anchor, profile));
+                    }
+                }
             }
         }
     }
-    groups.sort_unstable();
-    groups.dedup();
-    let (entry, anchor) = one(&groups, "current Group DM builder and labels")?;
-    Ok((entry, anchor, body(s, entry, GROUP_LEN)?))
+    groups.sort_unstable_by_key(|&(entry, anchor, _)| (entry, anchor));
+    groups.dedup_by_key(|&mut (entry, anchor, _)| (entry, anchor));
+    let [(entry, anchor, profile)] = groups[..] else {
+        return Err(fail(&format!(
+            "current Group DM builder and labels: {} candidates",
+            groups.len()
+        )));
+    };
+    Ok((profile, entry, anchor, body(s, entry, GROUP_LEN)?))
 }
 
 fn at(lines: &[Line], entry: usize, offset: usize) -> Result<&Line, String> {
@@ -83,7 +115,7 @@ pub(super) fn verify_group_dm_menu(
     s: &ReferenceScan<'_, '_>,
     menu: &Metadata,
 ) -> Result<(usize, usize), String> {
-    let (entry, anchor, lines) = builder(s, menu)?;
+    let (p, entry, anchor, lines) = builder(s, menu)?;
     let site = entry + 0xdda;
     let Insertion::Grow(grow) = menu.insertion else {
         return Err(fail("current Group DM grow routine"));
@@ -101,7 +133,7 @@ pub(super) fn verify_group_dm_menu(
             s,
             copy_item,
             0x7c,
-            "2f1c94b2f969a51fc881d4084fc2393a1cac24a735f688893d2ab8460a2cc402",
+            p.copy_item,
         )
         .is_none()
     {
@@ -159,7 +191,7 @@ pub(super) fn verify_group_dm_menu(
             .collect::<Vec<_>>(),
         "current Group DM conversion jump",
     )?;
-    pinned(s, conversion, CONVERTER_LEN, CONVERTER_DIGEST)
+    pinned(s, conversion, CONVERTER_LEN, p.converter)
         .ok_or_else(|| fail("current Group DM conversion ownership"))?;
 
     let converted = body(s, conversion, CONVERTER_LEN)?;
@@ -195,7 +227,7 @@ pub(super) fn verify_style(
     menu: &Metadata,
     contribution: &ContributionMetadata,
 ) -> Result<(), String> {
-    let (entry, anchor, lines) = builder(s, menu)?;
+    let (p, entry, anchor, lines) = builder(s, menu)?;
     let action = &contribution.action;
     if action.props_offset != 0x20
         || action.props_bytes != 0x1f0
@@ -213,14 +245,14 @@ pub(super) fn verify_style(
         s,
         leave,
         0x7c,
-        "9a16115f911673cf0d048c3d2a52030ca39cdf2ae3dd8b8fb57c347ce29bc3cc",
+        p.leave,
     )
     .ok_or_else(|| fail("current Leave Group Action2 constructor"))?;
     pinned(
         s,
         style,
         0x4e,
-        "6cb60ac207658396960f7dfcc1e09f00352c03f940e8e01e27b140c28263eb9e",
+        p.style,
     )
     .ok_or_else(|| fail("current Leave Group style setter"))?;
     let constructor = body(s, leave, 0x7c)?;

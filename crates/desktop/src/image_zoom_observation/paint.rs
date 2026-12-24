@@ -49,6 +49,7 @@ fn div_name(
     setter: usize,
     text: &[u8],
     layout: Layout,
+    current: &str,
 ) -> Option<(usize, usize)> {
     let pointer = literal(scan, lea, b"\x4c\x8d\x05", text)?;
     let len = u8::try_from(text.len()).ok()?;
@@ -63,28 +64,74 @@ fn div_name(
             if scan.read(setter - 6, 6)? != [0x41, 0xb9, len, 0, 0, 0] {
                 return None;
             }
-            "91b9c0004eca2d4af8fbb252e3e2ef2a2b9fc9240da478f815daf38823bca553"
+            current
         }
     };
     let target = pinned(scan, direct(scan, setter)?, 0x8e, digest)?;
     Some((pointer, target))
 }
 
+/// Body digests of the current viewer paint route. 2.0.102170 moved this
+/// code without changing any length or call offset; only bodies holding
+/// relocated references differ. One build's set is used for the whole route.
+struct Digests {
+    setter: &'static str,
+    overlay: &'static str,
+    into_any: &'static str,
+    constructor: &'static str,
+    img_new: &'static str,
+    img_source: &'static str,
+    live: &'static str,
+    entry: &'static str,
+    paint: &'static str,
+    push_id: &'static str,
+    paint_image: &'static str,
+}
+
+const CURRENT: [Digests; 2] = [
+    // Official Phoenix 2.0.101989.
+    Digests {
+        setter: "91b9c0004eca2d4af8fbb252e3e2ef2a2b9fc9240da478f815daf38823bca553",
+        overlay: "10215912e5fa433848f4ee2a2563accf10584b6305fcdee2177d1248fc7acb13",
+        into_any: "1e774b9dd5311b6fed22aa8c6dd951661c71813f179556d9637369a6a9af5732",
+        constructor: "152e92f5741f97ef2ce077b9bc1a9922729f8feca64af9e2b1ced9a7382d8113",
+        img_new: "4afb009748f0181b65c27f4070d2d32943c121977a0a80b355a1c94d25f8e8f5",
+        img_source: "11b5dc75e168ba6cbbe70ff000b30151ec56975df59cd46439bb9bacfa6fc5f2",
+        live: "f85ed8fbed278899c51e6418080022bd5aa263c85a0b3c4c7c33b859b5269079",
+        entry: "52d73f98f0ff0e19f7fc0b28ec6d46af3985e00e1e7178b4367fab59904950d4",
+        paint: "44f83d4b92dae0b52be6554c9bfc726c1dcf049f4a326d7964c00f0ae9052c77",
+        push_id: "0577f1bd82829e5ae206cdddb8ef5c393283f26f6c8378195feb0c6422691b2c",
+        paint_image: "40ac885dfc0cb0821f31353af7dc5b7a62c23186a8444e3267bb95989a1bef31",
+    },
+    // Official Phoenix 2.0.102170.
+    Digests {
+        setter: "235add5719f382a4010e0cccdf0aeef24ae782703b76529e5f1ac27f3f28e91d",
+        overlay: "6aabbc1be51894e1c052809662378b88f02caba5762156a48840b65446e7463b",
+        into_any: "956260aeeb1a6be71d666007e382dd556a9714e64d922167209f324807e83864",
+        constructor: "b3718ce147943d04f4e3e71fb33a5c5059011513ab6b5ada2c784fd79dbcec7f",
+        img_new: "8a2b8e859713fceea641921a56222eb0f17253a73617a7819d8e8bb294d88928",
+        img_source: "fe29a8b82bf357114bb57efd5ba0a29a0a0bf7baed12391b39f3239673bb85e5",
+        live: "3cd523fbd73b78ce08613e7951760701b428cb3158d2a07d82e92659f773fcbf",
+        entry: "52d73f98f0ff0e19f7fc0b28ec6d46af3985e00e1e7178b4367fab59904950d4",
+        paint: "dced0c4d01911fd6b0f6f4b7783c1e58b67930a76afd701fc6351086aed65728",
+        push_id: "0577f1bd82829e5ae206cdddb8ef5c393283f26f6c8378195feb0c6422691b2c",
+        paint_image: "5aa7561257bf0178571138ea45581acc1b58b783f078c9f0c02dd15a68e906b8",
+    },
+];
+
 pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> Option<Prepared> {
-    match (
-        prepare_legacy(scan, root, media),
-        prepare_current(scan, root, media),
-    ) {
-        (Some(prepared), None) | (None, Some(prepared)) => Some(prepared),
-        _ => None,
-    }
+    let mut found = std::iter::once(prepare_legacy(scan, root, media))
+        .chain(CURRENT.iter().map(|d| prepare_current(scan, root, media, d)))
+        .flatten();
+    let prepared = found.next()?;
+    found.next().is_none().then_some(prepared)
 }
 
 fn prepare_legacy(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> Option<Prepared> {
     let (viewer, viewer_setter) =
-        div_name(scan, root + 0x1367, root + 0x1380, VIEWER, Layout::Legacy)?;
+        div_name(scan, root + 0x1367, root + 0x1380, VIEWER, Layout::Legacy, "")?;
     let (child, media_setter) =
-        div_name(scan, media + 0x6bb, media + 0x6d4, MEDIA, Layout::Legacy)?;
+        div_name(scan, media + 0x6bb, media + 0x6d4, MEDIA, Layout::Legacy, "")?;
     if viewer_setter != media_setter {
         return None;
     }
@@ -120,11 +167,16 @@ fn prepare_legacy(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> Op
     })
 }
 
-fn prepare_current(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> Option<Prepared> {
+fn prepare_current(
+    scan: &ReferenceScan<'_, '_>,
+    root: usize,
+    media: usize,
+    d: &Digests,
+) -> Option<Prepared> {
     let (viewer, viewer_setter) =
-        div_name(scan, root + 0x1417, root + 0x1432, VIEWER, Layout::Current)?;
+        div_name(scan, root + 0x1417, root + 0x1432, VIEWER, Layout::Current, d.setter)?;
     let (child, media_setter) =
-        div_name(scan, media + 0x9d5, media + 0x9f0, MEDIA, Layout::Current)?;
+        div_name(scan, media + 0x9d5, media + 0x9f0, MEDIA, Layout::Current, d.setter)?;
     if viewer_setter != media_setter {
         return None;
     }
@@ -136,7 +188,7 @@ fn prepare_current(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> O
         scan,
         reference.function,
         0x3687,
-        "10215912e5fa433848f4ee2a2563accf10584b6305fcdee2177d1248fc7acb13",
+        d.overlay,
     )?;
     if reference.line.addr != overlay + 0x2fbc {
         return None;
@@ -148,9 +200,9 @@ fn prepare_current(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> O
         overlay,
         0x1509,
         0x1d2,
-        "1e774b9dd5311b6fed22aa8c6dd951661c71813f179556d9637369a6a9af5732",
+        d.into_any,
     )?;
-    verify_named_img(scan, overlay_target)?;
+    verify_named_img(scan, overlay_target, d)?;
     // The pinned current Img paint and this constructor share the same
     // inline ImgSource. Both source variants must preserve its identity.
     let constructor = pinned_call(
@@ -158,26 +210,26 @@ fn prepare_current(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> O
         overlay,
         0x131f,
         0xbc,
-        "152e92f5741f97ef2ce077b9bc1a9922729f8feca64af9e2b1ced9a7382d8113",
+        d.constructor,
     )?;
     pinned_call(
         scan,
         constructor,
         0x6b,
         0x94,
-        "4afb009748f0181b65c27f4070d2d32943c121977a0a80b355a1c94d25f8e8f5",
+        d.img_new,
     )?;
     pinned_call(
         scan,
         constructor,
         0x7f,
         0xe6,
-        "11b5dc75e168ba6cbbe70ff000b30151ec56975df59cd46439bb9bacfa6fc5f2",
+        d.img_source,
     )?;
     let live_return = live_return(
         scan,
         overlay,
-        "f85ed8fbed278899c51e6418080022bd5aa263c85a0b3c4c7c33b859b5269079",
+        d.live,
     )?;
     Some(Prepared {
         overlay_site,
@@ -188,7 +240,7 @@ fn prepare_current(scan: &ReferenceScan<'_, '_>, root: usize, media: usize) -> O
     })
 }
 
-fn verify_named_img(scan: &ReferenceScan<'_, '_>, into_any: usize) -> Option<()> {
+fn verify_named_img(scan: &ReferenceScan<'_, '_>, into_any: usize, d: &Digests) -> Option<()> {
     // The named Img conversion publishes the typed paint entry in its vtable.
     // That entry pushes the Img ID into the Window's two inline stacks.
     let lea = into_any + 0x112;
@@ -201,28 +253,28 @@ fn verify_named_img(scan: &ReferenceScan<'_, '_>, into_any: usize) -> Option<()>
         scan,
         scan.read_usize(table + 0x30)?,
         0x5a,
-        "52d73f98f0ff0e19f7fc0b28ec6d46af3985e00e1e7178b4367fab59904950d4",
+        d.entry,
     )?;
     let paint = pinned_call(
         scan,
         entry,
         0x25,
         0x2c2,
-        "44f83d4b92dae0b52be6554c9bfc726c1dcf049f4a326d7964c00f0ae9052c77",
+        d.paint,
     )?;
     pinned_call(
         scan,
         paint,
         0xf0,
         0x32,
-        "0577f1bd82829e5ae206cdddb8ef5c393283f26f6c8378195feb0c6422691b2c",
+        d.push_id,
     )?;
     pinned_call(
         scan,
         paint,
         0x12b,
         0x1ae,
-        "40ac885dfc0cb0821f31353af7dc5b7a62c23186a8444e3267bb95989a1bef31",
+        d.paint_image,
     )
     .map(drop)
 }

@@ -21,30 +21,64 @@ use std::{
     },
 };
 
-const RENDERERS: [Renderer; 2] = [
-    Renderer {
-        anchor: 0x18884,
-        body: (
-            0x19f04,
-            "396e0259050b27fafdd983cd0fb2d358ff2aa17185ab3c45bc37a425157f6c22",
-        ),
-        constructor_call: 0x5acd,
-        constructor: "ef26337f8c82fc910f5e5e35118dede95aa7bcdf29851ba3d99b521e63b17c2d",
+/// Phoenix 2.0.102170 keeps every length and offset; only relocated data
+/// operands differ. Both renderers and the callback must match one profile.
+struct Profile {
+    renderers: [Renderer; 2],
+    borrowed: &'static str,
+}
+
+const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        renderers: [
+            Renderer {
+                anchor: 0x18884,
+                body: (
+                    0x19f04,
+                    "396e0259050b27fafdd983cd0fb2d358ff2aa17185ab3c45bc37a425157f6c22",
+                ),
+                constructor_call: 0x5acd,
+                constructor: "ef26337f8c82fc910f5e5e35118dede95aa7bcdf29851ba3d99b521e63b17c2d",
+            },
+            Renderer {
+                anchor: 0x422f,
+                body: (
+                    0x46c3,
+                    "9115a70bb24bbcbe8c9d6bf9665c7415ad6f18521f089dc00de654db8bdba85f",
+                ),
+                constructor_call: 0x3436,
+                constructor: "0daa134c61fd821020f649bd280b2980e0de57bfb59f7bdd078824d97d861547",
+            },
+        ],
+        borrowed: "b8b5229877392758df377bdbd71a780756776956b0261f89788c6b15baf21232",
     },
-    Renderer {
-        anchor: 0x422f,
-        body: (
-            0x46c3,
-            "9115a70bb24bbcbe8c9d6bf9665c7415ad6f18521f089dc00de654db8bdba85f",
-        ),
-        constructor_call: 0x3436,
-        constructor: "0daa134c61fd821020f649bd280b2980e0de57bfb59f7bdd078824d97d861547",
+    // 2.0.102170
+    Profile {
+        renderers: [
+            Renderer {
+                anchor: 0x18884,
+                body: (
+                    0x19f04,
+                    "e7e4a7a19567f531dc7b8acb5c6e9ff24bb06aa48b3a20a5ff6e7484d569b3b9",
+                ),
+                constructor_call: 0x5acd,
+                constructor: "680da7a5b80180c53f2ba5f125c65112e7e086275520f7aa1d28b5606bb76fe6",
+            },
+            Renderer {
+                anchor: 0x422f,
+                body: (
+                    0x46c3,
+                    "95bb74a08a3c793f9af24398c0ed0245f4db42ef9b3d6a657e0a073d90b5edab",
+                ),
+                constructor_call: 0x3436,
+                constructor: "27d7f2b06f312fe0854002a4a899bb35d9ffedf543b170bf811856ea51e067c8",
+            },
+        ],
+        borrowed: "83862ad9febcee43fa68d9c4214b11cf9665322bd83e0ad45365b538fed9fd10",
     },
 ];
-const BORROWED: (usize, &str) = (
-    0x111,
-    "b8b5229877392758df377bdbd71a780756776956b0261f89788c6b15baf21232",
-);
+const BORROWED: usize = 0x111;
 const ACTION_CALL: usize = 0xe4;
 
 struct Renderer {
@@ -68,8 +102,24 @@ pub(in crate::voice_chat_double_click) fn prepare_span(
 ) -> Result<SpanPrepared, String> {
     let markup = locate(scan)?;
     let source = scan.source_code_refs(BACKEND_FILE, 0x4873, 0xb);
+    let mut last = Err("Leyline text range action did not validate".into());
+    for p in &PROFILES {
+        last = prepare_profile(scan, p, &source, markup.action_vtable);
+        if last.is_ok() {
+            break;
+        }
+    }
+    last
+}
+
+fn prepare_profile(
+    scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
+    source: &[phoenix_hook::x86::CodeRef],
+    stock_action: usize,
+) -> Result<SpanPrepared, String> {
     let mut renderers = [0; 2];
-    for (entry, renderer) in renderers.iter_mut().zip(&RENDERERS) {
+    for (entry, renderer) in renderers.iter_mut().zip(&p.renderers) {
         let mut candidates = source.iter().filter(|reference| {
             reference.line.addr.checked_sub(reference.function) == Some(renderer.anchor)
                 && span_callback(scan, reference.function, renderer).is_some()
@@ -82,7 +132,7 @@ pub(in crate::voice_chat_double_click) fn prepare_span(
             return Err("multiple validated Leyline text range actions".into());
         }
     }
-    validate(scan, renderers, markup.action_vtable)
+    validate_profile(scan, p, renderers, stock_action)
         .ok_or_else(|| "Leyline text renderers do not share their action continuation".into())
 }
 
@@ -106,11 +156,22 @@ fn validate(
     renderers: [usize; 2],
     stock_action: usize,
 ) -> Option<SpanPrepared> {
-    let callback = span_callback(scan, renderers[0], &RENDERERS[0])?;
-    if span_callback(scan, renderers[1], &RENDERERS[1])? != callback {
+    PROFILES
+        .iter()
+        .find_map(|p| validate_profile(scan, p, renderers, stock_action))
+}
+
+fn validate_profile(
+    scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
+    renderers: [usize; 2],
+    stock_action: usize,
+) -> Option<SpanPrepared> {
+    let callback = span_callback(scan, renderers[0], &p.renderers[0])?;
+    if span_callback(scan, renderers[1], &p.renderers[1])? != callback {
         return None;
     }
-    pinned(scan, callback, BORROWED.0, BORROWED.1)?;
+    pinned(scan, callback, BORROWED, p.borrowed)?;
     // The pinned call supplies the range action's erased Rc pair to RDX only
     // after both native text indices matched this span and its tag was 0xff.
     let cfg_slot = rip_slot(scan, callback.checked_add(ACTION_CALL)?, &[0xff, 0x15])?;

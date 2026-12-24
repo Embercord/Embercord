@@ -1,6 +1,7 @@
-//! Stock Phoenix 2.0.101989 Win64 Activity Privacy switch witnesses.
+//! Stock Phoenix 2.0.101989 and 2.0.102170 Win64 Activity Privacy switch witnesses.
 
 use crate::{
+    command_runtime::official_locators::{Build, Digest},
     message_actions::official_store::Metadata,
     native_layout_read::{call, pinned},
     reference_scan::ReferenceScan,
@@ -17,6 +18,22 @@ const GUARD_SETTINGS: usize = 0x6808;
 const GUARD_STATE: usize = 0x10;
 pub(super) const STATE_SETTINGS: usize = GUARD_SETTINGS - GUARD_STATE;
 pub(super) const ACTIVITY_PRIVACY: u8 = 0x16;
+
+/// Exact bodies indexed by [`Build`]. Every size, call offset and data check
+/// is shared; 2.0.102170 only relocated the embedded addresses.
+const PAGE: Digest = [
+    "0a46f373a8cb0b636bbcbbccd1acbc55c69f17142d2c3e88d49f6bf6749e159a",
+    "ae9b9a00c6bd3fe1001ccb12467d5dd1ed4517d16a0608e74c1276c09f8a42c5",
+];
+const BUILDER: Digest = [
+    "e1a89261608754fff87b27bd4c75de163e076d01dcd11d8b718b548290d0a1d9",
+    "a822993e8f4a04fe340a2bdcad696407e191f8296bca32b85c9fd0383b0b4284",
+];
+/// Exact setting predicate prefix. Only its jump-table displacement moved.
+const VALUE: [&[u8]; 2] = [
+    b"\x44\x8a\x81\x0a\x06\x00\x00\x48\x8b\x81\x38\x03\x00\x00\x0f\xb6\xd2\x4c\x8d\x0d\x15\xae\x84\x09\x49\x63\x14\x91\x4c\x01\xca\xff\xe2",
+    b"\x44\x8a\x81\x0a\x06\x00\x00\x48\x8b\x81\x38\x03\x00\x00\x0f\xb6\xd2\x4c\x8d\x0d\xb5\xaf\x84\x09\x49\x63\x14\x91\x4c\x01\xca\xff\xe2",
+];
 
 pub(super) fn lea(scan: &ReferenceScan<'_, '_>, base: usize, offset: usize) -> Option<usize> {
     let at = base.checked_add(offset)?;
@@ -60,12 +77,10 @@ pub(super) fn setting_value(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> O
     if pages.next().is_some() {
         return None;
     }
-    pinned(
-        scan,
-        page,
-        0x16f8,
-        "0a46f373a8cb0b636bbcbbccd1acbc55c69f17142d2c3e88d49f6bf6749e159a",
-    )?;
+    // The page body names the signed build for every later check.
+    let build = Build::ALL
+        .into_iter()
+        .find(|&build| pinned(scan, page, 0x16f8, PAGE[build as usize]).is_some())?;
     if scan.read(lea(scan, page, 0x416)?, SETTING_LABEL.len())? != SETTING_LABEL
         || scan.read(lea(scan, page, 0x506)?, WIDGET_ID.len())? != WIDGET_ID
         || scan.read(page.checked_add(0x4f1)?, 5)? != [0xc6, 0x44, 0x24, 0x38, ACTIVITY_PRIVACY]
@@ -77,7 +92,7 @@ pub(super) fn setting_value(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> O
         scan,
         builder,
         0x12c,
-        "e1a89261608754fff87b27bd4c75de163e076d01dcd11d8b718b548290d0a1d9",
+        BUILDER[build as usize],
     )?;
     let sites = scan.source_code_refs(ACTIVITY_PRIVACY_PAGE, 290, 39);
     if !sites.iter().any(|reference| {
@@ -99,9 +114,7 @@ pub(super) fn setting_value(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> O
         return None;
     }
     let value = call(scan, builder, 0x65)?;
-    if scan.read(value, 0x21)?
-        != b"\x44\x8a\x81\x0a\x06\x00\x00\x48\x8b\x81\x38\x03\x00\x00\x0f\xb6\xd2\x4c\x8d\x0d\x15\xae\x84\x09\x49\x63\x14\x91\x4c\x01\xca\xff\xe2"
-    {
+    if scan.read(value, 0x21)? != VALUE[build as usize] {
         return None;
     }
     let table = lea(scan, value, 0x11)?;

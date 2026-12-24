@@ -2,11 +2,11 @@
 use serde::{Deserialize, Serialize};
 use super::{Call, RawMenuVec, SYMBOLS, enabled, placement, valid_storage};
 use crate::{
-    native_layout_read::{call, pinned, word},
+    native_layout_read::{call, pinned, pinned_call, word},
     reference_scan::ReferenceScan,
 };
 use embercord_features::server_info::{MenuSurface, menu_item};
-use phoenix_hook::image::Image;
+use phoenix_hook::{image::Image, x86};
 use std::{
     cell::RefCell,
     collections::BTreeMap,
@@ -65,8 +65,51 @@ pub(super) struct Prepared {
     icon: u16,
 }
 
-pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, base: usize, icon: u16) -> Option<Prepared> {
-    let at = |rva| base + rva;
+// Phoenix 2.0.102170 keeps the popover owner, popup, handler and Vec growth
+// at the same RVAs and sizes with relocated fingerprints. The item builders
+// and the model moved; they are reached through calls and table loads inside
+// the pinned bodies, never through new constants.
+#[rustfmt::skip]
+const WITNESSES_102170: &[(usize, usize, &str)] = &[
+    (0x3c55760, 0x83, "4d705a1e04fa197743234eb0d2ada0f60163fb0cb5d1ec0254b1e211e6969b27"),
+    (POPUP_OWNER, 0x31f, "ab4b1c44f49442560d43f6a49ea75c7717bc9620ee5389e631bd8e1da0c1e69a"),
+    (0xb73e760, 0x39, "4a1ef0362be857ce7cf87942ba5c1c389ca89e4156706afda82b1675b83de7e7"),
+    (POPUP, 0x44e, "4e412bf893b3e0feba89b98bbf4b2488d28b7404766f171a5b8fdf9d886a7532"),
+    (0x15323a, 0x53, "7bc89b7960a3a15aba1c7ff2140f6c2b67c709ab6078ef257eaea846b83c8f4e"),
+    (GROW, 0x36, "9fbc73715b8d7657085c5e77a70edcf0d606100cc8334da67cfa270faa3ab72c"),
+    (HANDLER, 0x243, "05c879f0403ad63a297bf1855d9f0c90c11ab353e97e04b822cdfc074d9bef13"),
+];
+const ITEMS_102170: &str = "62582f697e0826a30a7922bf501e4dbaad98da5fc8b930d66fc3a9d6e9b12fc7";
+const MODEL_102170: &str = "8edcbdb513967a45b6a4e7aa1478d845921960ce708356da0cad251a05ad4417";
+const CONVERT_102170: &str = "17169762d8dda827adbc594d5401c2419c8c4b73b35c899b0def235b4ace9762";
+const CONVERT_INNER_102170: &str = "7c7eea6a27ec5a7ebc9a91fa671b66b2089057f217be1d5029609bf72f8740fc";
+const LIST_102170: &str = "261143297037eeccf8be370b66a69ebb9d946dd0a0f05a40cc5fe7d82b0c14a5";
+const NEW_ITEM_102170: &str = "0047df819652c915181a1c0cc5e5cafa6c2625ea542a8e5bb7d27a39e37e1dc3";
+const LABEL_102170: &str = "12a4c8034e67c267e5e0974dfa075a92da2ecec736ed8d5cdf0e39d6f792dcec";
+const LABEL_INNER_102170: &str = "c4fa3149f008f52f259211370cfe747876b3679da3d398af6f23b51a7be666a8";
+const SELECT_102170: &str = "d8c239879853c00c53381a4e2c122ff05f5ba4fff2f7795b065417ad8974fb4f";
+
+/// Owners already proven by the server menu locator for 2.0.102170: the
+/// pinned header item builder, its privacy item and the privacy ID string.
+pub(super) struct Owners102170 {
+    pub(super) builder: usize,
+    pub(super) privacy_item: usize,
+    pub(super) privacy_id: usize,
+}
+
+/// The popover functions every build resolves before hooking.
+struct Sites {
+    popup_owner: usize,
+    popup: usize,
+    model: usize,
+    convert: usize,
+    handler: usize,
+    select: usize,
+    new_item: usize,
+    grow: usize,
+}
+
+fn sites_101989(scan: &ReferenceScan<'_, '_>, at: impl Fn(usize) -> usize) -> Option<Sites> {
     for &(rva, bytes, digest) in WITNESSES {
         pinned(scan, at(rva), bytes, digest)?;
     }
@@ -94,34 +137,118 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, base: usize, icon: u16) -> O
     {
         return None;
     }
+    Some(Sites {
+        popup_owner: at(POPUP_OWNER),
+        popup: at(POPUP),
+        model: at(MODEL),
+        convert: at(CONVERT),
+        handler: at(HANDLER),
+        select: at(SELECT),
+        new_item: at(NEW_ITEM),
+        grow: at(GROW),
+    })
+}
+
+fn lea(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
+    let line = x86::disasm(scan.read(site, 7)?, site, 1).pop()?;
+    line.target
+        .filter(|_| line.len == 7 && line.text.starts_with("lea "))
+}
+
+fn sites_102170(
+    scan: &ReferenceScan<'_, '_>,
+    at: impl Fn(usize) -> usize,
+    owners: &Owners102170,
+) -> Option<Sites> {
+    for &(rva, bytes, digest) in WITNESSES_102170 {
+        pinned(scan, at(rva), bytes, digest)?;
+    }
+    for (owner, offset, target) in [
+        (0x3c55760, 0x6a, POPUP_OWNER),
+        (POPUP_OWNER, 0x151, 0xb73e760),
+        (POPUP, 0x187, 0x15323a),
+    ] {
+        if call(scan, at(owner), offset)? != at(target) {
+            return None;
+        }
+    }
+    // Same call joins as 2.0.101989, followed from the pinned popup.
+    let items = pinned_call(scan, at(POPUP), 0x211, 0x63c, ITEMS_102170)?;
+    let model_table = lea(scan, items + 0x2db)?;
+    let model = scan.read_usize(model_table + 40)?;
+    pinned(scan, model, 0x281, MODEL_102170)?;
+    let convert = pinned_call(scan, model, 0x209, 0xa4, CONVERT_102170)?;
+    let inner = pinned_call(scan, convert, 0x78, 0x107, CONVERT_INNER_102170)?;
+    let list = pinned_call(scan, inner, 0xa4, 0x4cf, LIST_102170)?;
+    let new_item = pinned_call(scan, list, 0x278, 0x17d, NEW_ITEM_102170)?;
+    let label = pinned_call(scan, new_item, 0x1e, 0x71, LABEL_102170)?;
+    pinned_call(scan, label, 0x1c, 0x113, LABEL_INNER_102170)?;
+    let select = pinned_call(scan, at(HANDLER), 0x5c, 0x18d, SELECT_102170)?;
+    let handler_table = lea(scan, at(POPUP) + 0x19b)?;
+    let header = lea(scan, at(POPUP_OWNER) + 0x65)?;
+    // The popover rows use the header menu's own item constructor and the
+    // same Vec growth as the pinned header builder.
+    if new_item != owners.privacy_item
+        || call(scan, owners.builder, 0x12c)? != at(GROW)
+        || scan.read(header, 12)? != b"guild-header"
+        || scan.read(owners.privacy_id, 7)? != b"privacy"
+        || scan.read_usize(handler_table + 40)? != at(HANDLER)
+    {
+        return None;
+    }
+    Some(Sites {
+        popup_owner: at(POPUP_OWNER),
+        popup: at(POPUP),
+        model,
+        convert,
+        handler: at(HANDLER),
+        select,
+        new_item,
+        grow: at(GROW),
+    })
+}
+
+/// `newer` carries the 2.0.102170 owners when the server locator picked that
+/// build from its anchor; otherwise only the 2.0.101989 set is tried.
+pub(super) fn prepare(
+    scan: &ReferenceScan<'_, '_>,
+    base: usize,
+    icon: u16,
+    newer: Option<&Owners102170>,
+) -> Option<Prepared> {
+    let at = |rva| base + rva;
+    let sites = match newer {
+        Some(owners) => sites_102170(scan, at, owners)?,
+        None => sites_101989(scan, at)?,
+    };
     let mut calls = [Call {
         address: 0,
         bytes: [0; 5],
     }; 3];
     let mut original = [0; 3];
     for (index, (owner, offset, target)) in [
-        (POPUP_OWNER, 0x1cf, POPUP),
-        (MODEL, 0x209, CONVERT),
-        (HANDLER, 0x5c, SELECT),
+        (sites.popup_owner, 0x1cf, sites.popup),
+        (sites.model, 0x209, sites.convert),
+        (sites.handler, 0x5c, sites.select),
     ]
     .into_iter()
     .enumerate()
     {
-        let address = at(owner) + offset;
-        if call(scan, at(owner), offset)? != at(target) {
+        let address = owner + offset;
+        if call(scan, owner, offset)? != target {
             return None;
         }
         calls[index] = Call {
             address,
             bytes: scan.read(address, 5)?.try_into().ok()?,
         };
-        original[index] = at(target);
+        original[index] = target;
     }
     Some(Prepared {
         calls,
         original,
-        new_item: at(NEW_ITEM),
-        grow: at(GROW),
+        new_item: sites.new_item,
+        grow: sites.grow,
         icon,
     })
 }

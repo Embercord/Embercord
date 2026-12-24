@@ -1,11 +1,17 @@
 //! Registered edit entry and read-only Editing projection for the compact Win64 pane.
 use serde::{Deserialize, Serialize};
 use super::{EditorSubscriptionFacts, sub_body, sub_id};
-use crate::{native_layout_read::pinned, reference_scan::ReferenceScan};
+use crate::{
+    command_runtime::official_locators::{Build, Digest},
+    reference_scan::ReferenceScan,
+};
 use phoenix_hook::{pattern::Pattern, x86};
 
 const MODEL: &[u8] = b"mana_gpui::components::rich_text::state::RichTextState";
-const EDIT: &str = "2b295271e6afe5b015919094be5218629336724451fef67d186d70c99a692abf";
+const EDIT: Digest = [
+    "2b295271e6afe5b015919094be5218629336724451fef67d186d70c99a692abf",
+    "645ff4a858662e635f8d189d109b004b24e7e460691015bb34e037f6f6c05499",
+];
 
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
@@ -40,13 +46,24 @@ fn call(code: &[x86::Line], offset: usize) -> Option<usize> {
         .filter(|_| line.len == 5 && line.text.starts_with("call "))
 }
 
-fn checked(
+fn pinned(
     scan: &ReferenceScan<'_, '_>,
+    build: Build,
     entry: usize,
     size: usize,
-    hash: &str,
+    hash: Digest,
+) -> Option<()> {
+    crate::native_layout_read::pinned(scan, entry, size, hash[build as usize])
+}
+
+fn checked(
+    scan: &ReferenceScan<'_, '_>,
+    build: Build,
+    entry: usize,
+    size: usize,
+    hash: Digest,
 ) -> Option<Vec<x86::Line>> {
-    pinned(scan, entry, size, hash)?;
+    pinned(scan, build, entry, size, hash)?;
     sub_body(scan, entry, size)
 }
 
@@ -59,13 +76,17 @@ fn source(scan: &ReferenceScan<'_, '_>, location: usize, suffix: &[u8], line: u3
     .then_some(())
 }
 
-fn registered(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
+fn registered(scan: &ReferenceScan<'_, '_>, build: Build, site: usize) -> Option<usize> {
     let (owner, _) = scan.function_bounds(site)?;
     let registration = checked(
         scan,
+        build,
         owner,
         0x164e,
-        "b5f8bbbd9401f021ea0536740bbedb49c111d17abc183ee814b2badb2249c5d8",
+        [
+            "b5f8bbbd9401f021ea0536740bbedb49c111d17abc183ee814b2badb2249c5d8",
+            "6c867af0a60784768107731e1c0037f2da68481793e50937541f747b7c559ca5",
+        ],
     )?;
     let table = line(&registration, 0x806)?;
     if site != table.addr || !table.text.starts_with("lea rdx,[") {
@@ -79,15 +100,23 @@ fn registered(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
     )?;
     let install = checked(
         scan,
+        build,
         call(&registration, 0x817)?,
         0x6a,
-        "6b609396554623c63178acce1613beb8356590c8c64918eefcbcee3a18eda089",
+        [
+            "6b609396554623c63178acce1613beb8356590c8c64918eefcbcee3a18eda089",
+            "9722e0ba878b133a8b7af014f8e0f0d609c38b9f6ad9d5944e5896087d3bf5fd",
+        ],
     )?;
     let retain = checked(
         scan,
+        build,
         call(&install, 0x3c)?,
         0x61,
-        "0b81c419c9b14eed3a42a168738f4debfaa89861759baa4247749433f127f143",
+        [
+            "0b81c419c9b14eed3a42a168738f4debfaa89861759baa4247749433f127f143",
+            "d9c47fb56371d4edacccdda8a18b7ec984e86fe26e4ed09c0357fb8674e386dd",
+        ],
     )?;
     at(&retain, 0x38, "mov r8d,0B0h")?;
     let open = scan.read_usize(table.target? + 0x10)?;
@@ -96,11 +125,11 @@ fn registered(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
     if jump.len != 5 || !jump.text.starts_with("jmp ") {
         return None;
     }
-    pinned(scan, jump.target?, 0xad4, EDIT)?;
+    pinned(scan, build, jump.target?, 0xad4, EDIT)?;
     Some(open)
 }
 
-fn prove(scan: &ReferenceScan<'_, '_>, open: usize) -> Option<CompactEditor> {
+fn prove(scan: &ReferenceScan<'_, '_>, build: Build, open: usize) -> Option<CompactEditor> {
     let entry = x86::disasm(scan.read(open, 5)?, open, 1).first()?.target?;
     let edit = sub_body(scan, entry, 0xad4)?;
     // The registered pane, ID, Window and Context owner re-reads this exact message from
@@ -113,16 +142,24 @@ fn prove(scan: &ReferenceScan<'_, '_>, open: usize) -> Option<CompactEditor> {
     let snapshot = call(&edit, 0xa3)?;
     pinned(
         scan,
+        build,
         snapshot,
         0xe6,
-        "c6737c8282ff084a32f0aafc276565b05cba3941470a6f831a77b3cd4471ecbd",
+        [
+            "c6737c8282ff084a32f0aafc276565b05cba3941470a6f831a77b3cd4471ecbd",
+            "b34126b94b4845caa66f93fe85f8194c7dec9e054ef3b32d09a8194340aea428",
+        ],
     )?;
     source(scan, line(&edit, 0xda)?.target?, b"chat\\pane_edit.rs", 149)?;
     pinned(
         scan,
+        build,
         call(&edit, 0x100)?,
         0x25,
-        "0ef669892861ce3c7736deacbc529bb79682482fb55e0846ec0c5d5df0e34d48",
+        [
+            "0ef669892861ce3c7736deacbc529bb79682482fb55e0846ec0c5d5df0e34d48",
+            "52e8f297a24e898fedadfb933ab93a3bed450f788994800176b953ef309b2852",
+        ],
     )?;
     if line(&edit, 0x108)?.target? <= line(&edit, 0x124)?.addr {
         return None;
@@ -130,16 +167,24 @@ fn prove(scan: &ReferenceScan<'_, '_>, open: usize) -> Option<CompactEditor> {
     let factory = call(&edit, 0x124)?;
     pinned(
         scan,
+        build,
         factory,
         0x23f,
-        "2461283ed9646d361cba27b199fc779c3ea94012794707bc3a91d06359f8c79b",
+        [
+            "2461283ed9646d361cba27b199fc779c3ea94012794707bc3a91d06359f8c79b",
+            "90797dba502de375ea51b83045acb43c7ec85234711fc5fd0a2773405179ffda",
+        ],
     )?;
     let update = call(&edit, 0x322)?;
     pinned(
         scan,
+        build,
         update,
         0x1f3,
-        "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+        [
+            "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+            "733a50704e7bcd24918ea37d78e742281eca4afc93a70643e8293e76174f4c13",
+        ],
     )?;
     let table = line(&edit, 0x2fe)?.target?;
     if scan.read(line(&edit, 0x30f)?.target?, MODEL.len())? != MODEL
@@ -151,9 +196,13 @@ fn prove(scan: &ReferenceScan<'_, '_>, open: usize) -> Option<CompactEditor> {
     }
     let initialize = checked(
         scan,
+        build,
         scan.read_usize(table + 32)?,
         0xe1,
-        "3e9b116350ae45f65cafba68fa214a99f94a9e107c1b34578701ab16e5ed2fe2",
+        [
+            "3e9b116350ae45f65cafba68fa214a99f94a9e107c1b34578701ab16e5ed2fe2",
+            "4fe8f9039d852eefed0ec2b9b7c6e8d2b3908eb2a5a721e88e749823e029fa20",
+        ],
     )?;
     let editor_type = sub_id(scan, line(&initialize, 0x55)?.target?)?;
     let weak_clone = call(&initialize, 0x73)?;
@@ -169,37 +218,57 @@ fn prove(scan: &ReferenceScan<'_, '_>, open: usize) -> Option<CompactEditor> {
     }
     pinned(
         scan,
+        build,
         jump.target?,
         0x1d5,
-        "d18e3a6a1b2cc3ffdfc6e898f04cb151475fbf8ada16bf434f6517416c7b98e8",
+        [
+            "d18e3a6a1b2cc3ffdfc6e898f04cb151475fbf8ada16bf434f6517416c7b98e8",
+            "21e5b01afe9b67d168f2c696b763f3ac994f6ab2c8c737ca30712824eaffde8e",
+        ],
     )?;
 
     let subscribe = call(&edit, 0x355)?;
     let subscription = checked(
         scan,
+        build,
         subscribe,
         0x13b,
-        "2266dd64491573fe40f4ff52fad3c3fc139644ea00ff8cf9a952ec005a5fcf28",
+        [
+            "2266dd64491573fe40f4ff52fad3c3fc139644ea00ff8cf9a952ec005a5fcf28",
+            "22060df81cf28dff11eb03f0fde8209b55201bf7647350f70b2ced5d306bf8f2",
+        ],
     )?;
     let editor_drop = call(&edit, 0x6e7)?;
     let drop = checked(
         scan,
+        build,
         editor_drop,
         0x2e,
-        "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
+        [
+            "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
+            "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
+        ],
     )?;
     let retained = call(&edit, 0x7ff)?;
     pinned(
         scan,
+        build,
         retained,
         0x21f,
-        "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
+        [
+            "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
+            "6b4d5b6960c490ebc73c53d9a5b9314d3779215aae573e433c81edbf6220f96f",
+        ],
     )?;
     let follow = checked(
         scan,
+        build,
         call(&edit, 0x845)?,
         0x24e,
-        "0555f78e3d7285ce1609a731855f28360ddb5e9fd602365cd6e165ec4f1232d3",
+        [
+            "0555f78e3d7285ce1609a731855f28360ddb5e9fd602365cd6e165ec4f1232d3",
+            "3c4c3596d8ce69ac2705613540f24e890c85c2bfdbbc88005b1b6bfa2ed92b39",
+        ],
     )?;
     if call(&subscription, 0x2c)? != weak_clone
         || line(&drop, 0x29)?.target? != weak_drop
@@ -243,13 +312,20 @@ pub(in super::super) fn locate(scan: &ReferenceScan<'_, '_>) -> Option<CompactEd
     if scan.pointer_width != 8 || scan.pdata.is_none() {
         return None;
     }
+    // Each signed build is proved on its own; one result never mixes their digests.
+    Build::ALL
+        .into_iter()
+        .find_map(|build| locate_build(scan, build))
+}
+
+fn locate_build(scan: &ReferenceScan<'_, '_>, build: Build) -> Option<CompactEditor> {
     let mut editors = scan
         .scan(Pattern::new(
             "48 8D 15 ?? ?? ?? ?? 4C 8D 05 ?? ?? ?? ?? 48 89 F1 E8 64 F5 E4 FF",
         ))
         .into_iter()
-        .filter_map(|site| registered(scan, site))
-        .filter_map(|entry| prove(scan, entry));
+        .filter_map(|site| registered(scan, build, site))
+        .filter_map(|entry| prove(scan, build, entry));
     let editor = editors.next()?;
     editors.next().is_none().then_some(editor)
 }

@@ -53,6 +53,26 @@ fn one(values: BTreeSet<usize>) -> Option<usize> {
     (values.len() == 1).then(|| *values.first().unwrap())
 }
 
+/// Exact (update, ensure, calculate, scale) bodies per Phoenix build.
+/// 2.0.102170 keeps every 101989 size and call offset. Only relocated call
+/// and data displacements change these digests.
+const BUILDS: [[&str; 4]; 2] = [
+    // 2.0.101989
+    [
+        "09cd99f87f58fc3a66cf7a6e0f6fb489739e3767c61f1c4ed710e85d82595276",
+        "ade45ef856713167239f861b0af553ae517f92cad8cee4b0ab4f189c334ff694",
+        "ad0f3f93d361af93be0a3034a6e1e6506ad8fcc6dd72e86afdd63222166a6683",
+        "6c5cdefd6e9cff9e0b4b00144e78b3f383a62e4fe716abe4bed5b636bcdd1982",
+    ],
+    // 2.0.102170
+    [
+        "9c8ed4c227406fb26c1df3701c3a2a50bc72f50ad34935d45404aaf3140daebf",
+        "7f14b02941446c85501cb257ee3c492594a3b8fb871bf6f238323c57c1e814c3",
+        "a02b4cf679e71a26f7dbe93156b7aaaa24bf665e35285d3ce2afeecae23eff7e",
+        "8c25ab955979d9e02d1ab28d6dd2b002a42da60c8b8250f552446909c57b2bbd",
+    ],
+];
+
 impl Scroll {
     pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Self> {
         let container = one(owners(scan, b"dm-list-box"))?;
@@ -81,36 +101,16 @@ impl Scroll {
                         .all(|off| native::call(scan, start, off) == Some(order))
             })
             .collect())?;
-        native::pinned(
-            scan,
-            update,
-            3013,
-            "09cd99f87f58fc3a66cf7a6e0f6fb489739e3767c61f1c4ed710e85d82595276",
-        )?;
-        let ensure = native::pinned_call(
-            scan,
-            update,
-            ENSURE_VISIBLE,
-            455,
-            "ade45ef856713167239f861b0af553ae517f92cad8cee4b0ab4f189c334ff694",
-        )?;
+        // The update body selects the build. Later bodies use the same profile.
+        let [_, ensure_digest, calculate_digest, scale_digest] = BUILDS
+            .into_iter()
+            .find(|digests| native::pinned(scan, update, 3013, digests[0]).is_some())?;
+        let ensure = native::pinned_call(scan, update, ENSURE_VISIBLE, 455, ensure_digest)?;
         if native::call(scan, ensure, 0xbb) != Some(order) {
             return None;
         }
-        let calculate = native::pinned_call(
-            scan,
-            ensure,
-            CALCULATE,
-            318,
-            "ad0f3f93d361af93be0a3034a6e1e6506ad8fcc6dd72e86afdd63222166a6683",
-        )?;
-        let scale = native::pinned_call(
-            scan,
-            calculate,
-            0x58,
-            43,
-            "6c5cdefd6e9cff9e0b4b00144e78b3f383a62e4fe716abe4bed5b636bcdd1982",
-        )?;
+        let calculate = native::pinned_call(scan, ensure, CALCULATE, 318, calculate_digest)?;
+        let scale = native::pinned_call(scan, calculate, 0x58, 43, scale_digest)?;
         if [0x95, 0xb9]
             .into_iter()
             .any(|off| native::call(scan, calculate, off) != Some(scale))

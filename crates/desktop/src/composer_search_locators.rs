@@ -3,10 +3,7 @@ use serde::{Deserialize, Serialize};
 use super::{
     Lifecycle, SubscriptionProfile, body, calls, current, has, invocation_sequence as sequence,
 };
-use crate::{
-    native_layout_read::{call, pinned, pinned_call},
-    reference_scan::ReferenceScan,
-};
+use crate::{native_layout_read::call, reference_scan::ReferenceScan};
 use std::collections::BTreeSet;
 
 #[derive(Clone, Debug, Serialize, Deserialize)]
@@ -81,23 +78,34 @@ fn compact_guild(
     life: &Lifecycle,
     update: usize,
 ) -> Result<usize, String> {
-    use current::{closure, exact, target, type_matches};
+    use current::{closure, exact, pinned, pinned_call, target, type_matches};
     const SEARCH: &[u8] = b"discord_desktop_search::nav::search::SearchBar";
     let error = || String::from("Current HeaderSearch owner/Window/subscription changed");
-    let renders = current::named_entry(
-        scan,
-        b"HeaderSearch",
-        0x22db,
-        "095c0fc74eaacafd5bec3bb9022e6b779af1bac25f020f4314791fd89ebdb61d",
-    )?;
+    // The HeaderSearch render body selects the signed build for this proof.
+    let (build, renders) = current::select(|build| {
+        current::named_entry(
+            scan,
+            build,
+            b"HeaderSearch",
+            0x22db,
+            [
+                "095c0fc74eaacafd5bec3bb9022e6b779af1bac25f020f4314791fd89ebdb61d",
+                "e092f46013840634aed58c989135952df831f7a4682e0556eec13eb0e7126452",
+            ],
+        )
+    })?;
     // Both render paths load the complete editor key from the SearchBar and
     // use the same typed operation as its subscription handler.
     let model = pinned_call(
         scan,
+        build,
         renders,
         0x52b,
         0x36b,
-        "b19e731c01ceb003e9389b4e74816e367817c162505c520aedadec5f6f76a263",
+        [
+            "b19e731c01ceb003e9389b4e74816e367817c162505c520aedadec5f6f76a263",
+            "58546f36aaa9df8bffc288fcb49d28c8288c6d397431e62f01b18e33dcdd7738",
+        ],
     )
     .ok_or_else(error)?;
     if call(scan, renders, 0x597) != Some(model)
@@ -115,9 +123,13 @@ fn compact_guild(
                 && c.model_weak == Some(32)
                 && pinned(
                     scan,
+                    build,
                     c.words[4],
                     0x36,
-                    "7184586495aede99e7718a6fbcc56a91f6127ddf04437b277755330d1a9d575e",
+                    [
+                        "7184586495aede99e7718a6fbcc56a91f6127ddf04437b277755330d1a9d575e",
+                        "375a39b963e0bec88f88eddc65f271d6584993b1e418a0b8c6bc976442e36b45",
+                    ],
                 )
                 .is_some()
         })
@@ -135,9 +147,13 @@ fn compact_guild(
     let handler = handler_words[4];
     exact(
         scan,
+        build,
         handler,
         0x395,
-        "1de27b068ed92f6e76fd92c863c566917513a108baf5dfca4ef4e89e9cccfb68",
+        [
+            "1de27b068ed92f6e76fd92c863c566917513a108baf5dfca4ef4e89e9cccfb68",
+            "db5926d29719ac371324853a1b6401f2c691c8c16e34b1583f2ed66001bce4d6",
+        ],
     )?;
     if call(scan, handler, 0x163) != Some(model)
         || call(scan, handler, 0x326) != Some(model)
@@ -147,10 +163,14 @@ fn compact_guild(
     }
     let helper = pinned_call(
         scan,
+        build,
         invoke,
         0x2b,
         0x2cd,
-        "281f52b4652aaa70c2ccc90474ce7a89c1db77395600b02c65073b18cc2767de",
+        [
+            "281f52b4652aaa70c2ccc90474ce7a89c1db77395600b02c65073b18cc2767de",
+            "bf1a1fffda0eb7be6c5b01167d2a92a4992c444b150cef7625a79032c73a668d",
+        ],
     )
     .ok_or_else(error)?;
     let probe = call(scan, life.window_lookup, 0x37).ok_or_else(error)?;
@@ -158,18 +178,26 @@ fn compact_guild(
     let enter_table = target(scan, helper, 0x22b).ok_or_else(error)?;
     pinned_call(
         scan,
+        build,
         helper,
         0x23e,
         0x8a9,
-        "789317ec2365d284141d5160c458bb97ba7e0f609acdb543e9e6a9a9de285680",
+        [
+            "789317ec2365d284141d5160c458bb97ba7e0f609acdb543e9e6a9a9de285680",
+            "d958c03611854cd20959b64d1fe797ccf7d0d15ee5eea8b79852ada38930d439",
+        ],
     )
     .ok_or_else(error)?;
     let entered = closure(scan, enter_table, 16).ok_or_else(error)?;
     exact(
         scan,
+        build,
         entered,
         0x17b,
-        "13de56bbbe459c56c62b69ff06304c55198a878b6835436defd869c4df861fba",
+        [
+            "13de56bbbe459c56c62b69ff06304c55198a878b6835436defd869c4df861fba",
+            "3a0bde908821e94c5edc8142253a4fc2f68cbf72deedbada102f00c721f02bd7",
+        ],
     )?;
     let owner_name = target(scan, entered, 0xe7).ok_or_else(error)?;
     let owner_type =
@@ -178,9 +206,13 @@ fn compact_guild(
         closure(scan, target(scan, entered, 0xd6).ok_or_else(error)?, 24).ok_or_else(error)?;
     exact(
         scan,
+        build,
         erased,
         0xf3,
-        "da8cb182f4ef7d25e63a80840abd1e7f9a4b05560dcdabe48c0847e43d00df25",
+        [
+            "da8cb182f4ef7d25e63a80840abd1e7f9a4b05560dcdabe48c0847e43d00df25",
+            "ccd2c97f92be499f8bd0981ea78f745e94e6cdbbcaac9578be91118376287510",
+        ],
     )?;
     if !type_matches(scan, target(scan, helper, 0xe5), life.event_type)
         || call(scan, helper, 0x4f) != Some(life.upgrade)
@@ -197,34 +229,50 @@ fn compact_guild(
     // constructor immediately retains both returned subscription registers.
     let binding = compact_caller(
         scan,
+        build,
         table,
         0xf4,
         0x12f,
-        "e21c353b13ca0033f39c0bd3d73248f305310e78aba5ea4dc72943a1deba3b59",
+        [
+            "e21c353b13ca0033f39c0bd3d73248f305310e78aba5ea4dc72943a1deba3b59",
+            "7ed113d05639e761b4b9e377d10c2ddf4739c856694d512a818e0073204fc8c1",
+        ],
     )
     .ok_or_else(error)?;
     let constructor = compact_caller(
         scan,
+        build,
         binding,
         0x1dc,
         0x826,
-        "add1f7ac6a65c8aef9845207ee2f46c8e9fb8712638565863cc4da3bf2cb3ebb",
+        [
+            "add1f7ac6a65c8aef9845207ee2f46c8e9fb8712638565863cc4da3bf2cb3ebb",
+            "d937d292067118d775a91f09910f0ff1ea5dc841002c593950bf79927fb64d6f",
+        ],
     )
     .ok_or_else(error)?;
     let factory = compact_caller(
         scan,
+        build,
         constructor,
         0x15b,
         0x2aa,
-        "afb9a60e62656e5e39302a6aed23c98055c93323f98a1a75caa386ca103e8a90",
+        [
+            "afb9a60e62656e5e39302a6aed23c98055c93323f98a1a75caa386ca103e8a90",
+            "e9f932a854c41609a41c6bbce32a737faf04d1f05c0f3a41898391428164b013",
+        ],
     )
     .ok_or_else(error)?;
     pinned_call(
         scan,
+        build,
         binding,
         0x7a,
         0x1fb,
-        "9222af8da700e05864597dfa0d581e2d1ef0b15749997cd1ac9aa857a5eafcc4",
+        [
+            "9222af8da700e05864597dfa0d581e2d1ef0b15749997cd1ac9aa857a5eafcc4",
+            "60431e9d8dff10348cef9cb17f99ba3a944adf357edc0ac13adef6489068bd26",
+        ],
     )
     .ok_or_else(error)?;
     if call(scan, binding, 0x25) != Some(life.weak_clone)
@@ -242,43 +290,59 @@ fn compact_friends(
     life: &Lifecycle,
     update: usize,
 ) -> Result<(usize, [usize; 5], [u64; 2]), String> {
-    use current::{closure, exact, target, type_matches};
+    use current::{closure, exact, pinned_call, target, type_matches};
     const FRIENDS: &[u8] = b"discord_desktop_friends::nav::friends::FriendsPage";
     let error = || String::from("Current Friends FieldState ownership/subscription changed");
-    let renders = current::friends_render(scan)?;
+    let (build, renders) = current::friends_render(scan)?;
     // Domains proves the FieldState factory used by this same Render body.
     // The wrapper receives that Entity and retains the complete native
     // subscription pair alongside it in the 48-byte owner cache.
     let wrapper = pinned_call(
         scan,
+        build,
         renders,
         0x1cf5,
         0x45,
-        "65b99b635deaf6b80a866d67445cc07b7212adc2344ee74552112802b1d8ecbf",
+        [
+            "65b99b635deaf6b80a866d67445cc07b7212adc2344ee74552112802b1d8ecbf",
+            "65b99b635deaf6b80a866d67445cc07b7212adc2344ee74552112802b1d8ecbf",
+        ],
     )
     .ok_or_else(error)?;
     let binding = pinned_call(
         scan,
+        build,
         wrapper,
         0x38,
         0xe1,
-        "26933b52662d0e8b582b25c7a4e7c2f5dfef19a33c91288ea680cb8d7b6f0107",
+        [
+            "26933b52662d0e8b582b25c7a4e7c2f5dfef19a33c91288ea680cb8d7b6f0107",
+            "02d9212a7c2bb5e2a8f17246bdf2563cca720a7f96e99e794f06e6526d22b8f4",
+        ],
     )
     .ok_or_else(error)?;
     pinned_call(
         scan,
+        build,
         renders,
         0x1d68,
         0x264,
-        "cefaf1098b45b7e1242288fb423cbe77244832212f196e5255d364823989e9b4",
+        [
+            "cefaf1098b45b7e1242288fb423cbe77244832212f196e5255d364823989e9b4",
+            "20b09d438026cc8e4c5fb1a101fa2f31738ce01f1121413502768142ee6bdcc0",
+        ],
     )
     .ok_or_else(error)?;
     pinned_call(
         scan,
+        build,
         renders,
         0x20e8,
         0x99,
-        "67fe43e45ae7666d5f1f34f74c1eae8f573202442fe30b5d23ad911c3e3b6d34",
+        [
+            "67fe43e45ae7666d5f1f34f74c1eae8f573202442fe30b5d23ad911c3e3b6d34",
+            "67fe43e45ae7666d5f1f34f74c1eae8f573202442fe30b5d23ad911c3e3b6d34",
+        ],
     )
     .ok_or_else(error)?;
     let event =
@@ -287,38 +351,58 @@ fn compact_friends(
     let captures = words(scan, table).ok_or_else(error)?;
     exact(
         scan,
+        build,
         captures[0],
         0x32,
-        "15787d3e9649df97eef411de4487205541d482122e2eb5b4e3e18b68313db9e9",
+        [
+            "15787d3e9649df97eef411de4487205541d482122e2eb5b4e3e18b68313db9e9",
+            "15787d3e9649df97eef411de4487205541d482122e2eb5b4e3e18b68313db9e9",
+        ],
     )?;
     exact(
         scan,
+        build,
         captures[3],
         0xdc,
-        "d0cc9071962dce4bc0ad753648b5c38ad892ce34777c50fe195760587e37a20c",
+        [
+            "d0cc9071962dce4bc0ad753648b5c38ad892ce34777c50fe195760587e37a20c",
+            "39602b3614c5e5db6474a12dc35ae1bb41fb923acb95894f833287df3a616990",
+        ],
     )?;
     let invoke = captures[4];
     exact(
         scan,
+        build,
         invoke,
         0xc4,
-        "f0b848b41d262241efc94933038114d78540f91b2045ac1947ffff56dd693c91",
+        [
+            "f0b848b41d262241efc94933038114d78540f91b2045ac1947ffff56dd693c91",
+            "1e97fbe0b7038055dc478eade0d05a68ab19f09a9afd07edf7f726aeb1b39168",
+        ],
     )?;
     let helper = pinned_call(
         scan,
+        build,
         invoke,
         0x94,
         0x143,
-        "5cb19528d6e4e5aa9af3089f3201248f9821414d5f6f4f0cee87907a34ae5657",
+        [
+            "5cb19528d6e4e5aa9af3089f3201248f9821414d5f6f4f0cee87907a34ae5657",
+            "0828ba3cbaa299ffc140cbd8bbae3768f9b32b2ca2ec9cffab1ef3964933369e",
+        ],
     )
     .ok_or_else(error)?;
     let dispatch =
         closure(scan, target(scan, helper, 0xaa).ok_or_else(error)?, 24).ok_or_else(error)?;
     exact(
         scan,
+        build,
         dispatch,
         0x126,
-        "b0f97139470342ae5e2fb4c822820f8de0de325b59be9780e72a6364c7468f67",
+        [
+            "b0f97139470342ae5e2fb4c822820f8de0de325b59be9780e72a6364c7468f67",
+            "ea7851cbd08c25c3bec5cca477fe7a28fed03edab67aa4956c955415bdda22de",
+        ],
     )?;
     if captures[1..3] != [64, 8]
         || call(scan, binding, 0x2f) != Some(life.weak_clone)
@@ -342,10 +426,14 @@ fn compact_friends(
             let stamp = name.checked_sub(16)?;
             compact_caller(
                 scan,
+                build,
                 stamp,
                 0x1cc,
                 0x2ad,
-                "a50f2bfa07fce3cb246174c7c8a578c8008073ab34566a0505de11a6751ce573",
+                [
+                    "a50f2bfa07fce3cb246174c7c8a578c8008073ab34566a0505de11a6751ce573",
+                    "346790d2cb21db9080f15ac682c95d8e7e36c197db29115639bf019860e327cd",
+                ],
             )?;
             type_pair(scan, stamp)
         })
@@ -366,17 +454,20 @@ fn type_pair(scan: &ReferenceScan<'_, '_>, at: usize) -> Option<[u64; 2]> {
 
 fn compact_caller(
     scan: &ReferenceScan<'_, '_>,
+    build: current::Build,
     target: usize,
     offset: usize,
     bytes: usize,
-    digest: &str,
+    digest: current::Digest,
 ) -> Option<usize> {
     let mut candidates = scan
         .code_refs(target..target + 1)
         .into_iter()
         .filter_map(|r| {
             (r.function.checked_add(offset) == Some(r.line.addr))
-                .then(|| pinned(scan, r.function, bytes, digest).map(|()| r.function))
+                .then(|| {
+                    current::pinned(scan, build, r.function, bytes, digest).map(|()| r.function)
+                })
                 .flatten()
         });
     let found = candidates.next()?;

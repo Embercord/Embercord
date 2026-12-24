@@ -1,5 +1,6 @@
 //! Window draw and root tree ownership in official Phoenix 2.0.101989.
 use super::{DrawFrame, ReferenceScan, number, x86};
+use super::current::{Build, Digest};
 
 const EXIT: &[u8] = b"ElementArenaScope::exit called with a different arena than was entered";
 const PREFIX: &[u8] = &[
@@ -12,15 +13,16 @@ const PREFIX: &[u8] = &[
 // Offsets below refer to instructions within those bodies and are never image addresses.
 fn pinned(
     scan: &ReferenceScan<'_, '_>,
+    build: Build,
     entry: usize,
     size: usize,
-    digest: &str,
+    digest: Digest,
 ) -> Option<Vec<x86::Line>> {
     if scan.function_bounds(entry)? != (entry, entry.checked_add(size)?) {
         return None;
     }
     let bytes = scan.read(entry, size)?;
-    (embercord_core::install::sha256(bytes) == digest)
+    (embercord_core::install::sha256(bytes) == digest[build as usize])
         .then(|| x86::disasm(bytes, entry, usize::MAX))
 }
 
@@ -44,15 +46,24 @@ fn direct_call(code: &[x86::Line], offset: usize) -> Option<usize> {
         .flatten()
 }
 
-fn prove_draw(scan: &ReferenceScan<'_, '_>, draw: usize, diagnostic: usize) -> Option<usize> {
+fn prove_draw(
+    scan: &ReferenceScan<'_, '_>,
+    build: Build,
+    draw: usize,
+    diagnostic: usize,
+) -> Option<usize> {
     if scan.read(draw, PREFIX.len())? != PREFIX || !x86::relocatable(PREFIX, draw) {
         return None;
     }
     let code = pinned(
         scan,
+        build,
         draw,
         0x515d,
-        "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+        [
+            "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+            "78634f72d85fde07769fa15132bfbfc6a56c6efdfe214e0cb4b39df45eb3ad58",
+        ],
     )?;
     // Eight nonvolatile pushes, a 0x548-byte local allocation and RBP at RSP + 0x80.
     // Window and App are the only incoming arguments. The wrapper can preserve the RAX result.
@@ -111,9 +122,13 @@ fn prove_draw(scan: &ReferenceScan<'_, '_>, draw: usize, diagnostic: usize) -> O
     }
     let cleanup = pinned(
         scan,
+        build,
         direct_call(&code, 0x4d25)?,
         0x117,
-        "0af436b956e02bf71ac8e8e2f19376b713e87950384d0fe23e285c536358e345",
+        [
+            "0af436b956e02bf71ac8e8e2f19376b713e87950384d0fe23e285c536358e345",
+            "a7aa8dba16d62ebdeb3b476ceb815fa946044d6aa97c293e6b7f5f13940faa87",
+        ],
     )?;
     let tls_index = instruction(&code, 0xce)?.target?;
     if instruction(&cleanup, 0x15)?.target != Some(tls_index)
@@ -155,9 +170,13 @@ fn prove_draw(scan: &ReferenceScan<'_, '_>, draw: usize, diagnostic: usize) -> O
     let tree_pass = direct_call(&code, 0xb6e)?;
     let tree = pinned(
         scan,
+        build,
         tree_pass,
         0x6bb2,
-        "3fddf7a3ea042f8172e27ce7d899ae892bf69c461e824b3e2ac75ae6214a1bf8",
+        [
+            "3fddf7a3ea042f8172e27ce7d899ae892bf69c461e824b3e2ac75ae6214a1bf8",
+            "3a6ecf1286cdd1832e13076ec59a19066aa9ba375955464231e2e6e94b5dd365",
+        ],
     )?;
     has(
         &tree,
@@ -181,7 +200,7 @@ fn prove_draw(scan: &ReferenceScan<'_, '_>, draw: usize, diagnostic: usize) -> O
     .then_some(tree_pass)
 }
 
-fn return_witness(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<()> {
+fn return_witness(scan: &ReferenceScan<'_, '_>, build: Build, draw: usize) -> Option<()> {
     // The stock caller enters with the same Window/App pair, then verifies RAX is the
     // original App arena after its Rc header before taking the exclusive clear lease.
     let mut witnesses = scan
@@ -190,9 +209,13 @@ fn return_witness(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<()> {
         .filter_map(|reference| {
             let caller = pinned(
                 scan,
+                build,
                 reference.function,
                 0xbe,
-                "c7cfa214b88eeee705aa734975c63cb00e6fc35d0fb7ac58d96b7259fd54b3cf",
+                [
+                    "c7cfa214b88eeee705aa734975c63cb00e6fc35d0fb7ac58d96b7259fd54b3cf",
+                    "8bc5146a11cf18e7cc1cd71f877676d358d00c4732f292eb04086e01f597951b",
+                ],
             )?;
             if reference.line.addr != reference.function.checked_add(0x3a)?
                 || direct_call(&caller, 0x3a) != Some(draw)
@@ -223,13 +246,20 @@ pub(super) fn locate(scan: &ReferenceScan<'_, '_>) -> Option<DrawFrame> {
     if x86::Abi::of(scan) != x86::Abi::Win64 {
         return None;
     }
+    // Each signed build is proved on its own; one result never mixes their digests.
+    Build::ALL
+        .into_iter()
+        .find_map(|build| locate_build(scan, build))
+}
+
+fn locate_build(scan: &ReferenceScan<'_, '_>, build: Build) -> Option<DrawFrame> {
     let mut candidates = scan.find_bytes(EXIT).into_iter().flat_map(|text| {
         scan.code_refs(text..text + 1)
             .into_iter()
             .filter_map(|reference| {
                 let draw = reference.function;
-                let tree_pass = prove_draw(scan, draw, reference.line.addr)?;
-                return_witness(scan, draw)?;
+                let tree_pass = prove_draw(scan, build, draw, reference.line.addr)?;
+                return_witness(scan, build, draw)?;
                 Some(DrawFrame { draw, tree_pass })
             })
     });

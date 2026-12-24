@@ -545,9 +545,10 @@ mod draw_frame_tests {
             .iter()
             .position(|line| line.text.starts_with("movdqu xmm0,[rcx+"))
             .expect("official TLS scope entry");
+        // The compact draw reloads the App arena from the saved App before comparing.
         let exit = draw
             .iter()
-            .find(|line| line.text.starts_with("mov rsi,[r8+"))
+            .find(|line| line.text == "mov rsi,[r15+4B8h]")
             .expect("official App arena exit comparison");
         let reset = tree
             .iter()
@@ -1927,14 +1928,20 @@ mod invocation_tests {
             upgrade: base + 0xb92fe40,
         };
         let life = locate_from_facts(&scan, facts, &edit).unwrap();
+        // 2.0.102170 keeps the inputs and moves these outputs. Select by exact Friends body.
+        let (build, _) = current::friends_render(&scan).unwrap();
+        let pick = |old: usize, new: usize| match build {
+            current::Build::V101989 => old,
+            current::Build::V102170 => new,
+        };
         assert_eq!(life.subscription_profile, SubscriptionProfile::Official);
         assert_eq!(life.window_map, 0x5c0);
         assert_eq!(life.window_id, 0x3958);
         assert_eq!(life.entity_map_weak, 0x68);
         assert_eq!(life.window_lookup - base, 0x3f39fbf);
         assert_eq!(life.event_dispatch - base, 0xb9214e0);
-        assert_eq!(life.event_fold - base, 0xce9af90);
-        assert_eq!(life.event_invoke - base, 0xce97f10);
+        assert_eq!(life.event_fold - base, pick(0xce9af90, 0xce9cd00));
+        assert_eq!(life.event_invoke - base, pick(0xce97f10, 0xce99c80));
         let panes = life
             .callbacks
             .iter()
@@ -1943,18 +1950,28 @@ mod invocation_tests {
             .collect::<Vec<_>>();
         // The two Window-owning editor observers share a dispatcher. The third
         // typed pane observer performs its update without Window lookup.
-        assert_eq!(panes, [0x148fc9a0, 0x148fc9d8, 0x1494cd70]);
+        assert_eq!(
+            panes,
+            [
+                pick(0x148fc9a0, 0x149019b0),
+                pick(0x148fc9d8, 0x149019e8),
+                pick(0x1494cd70, 0x14951d80),
+            ]
+        );
 
         let domains = domains::locate(&scan, &life, &edit, facts.update).unwrap();
         assert_eq!(
             domains.ordinary.map(|table| table - base),
-            [0x148fc9a0, 0x148fc9d8]
+            [pick(0x148fc9a0, 0x149019b0), pick(0x148fc9d8, 0x149019e8)]
         );
-        assert_eq!(domains.field_state_table - base, 0x1758dbd0);
+        assert_eq!(
+            domains.field_state_table - base,
+            pick(0x1758dbd0, 0x17592be0)
+        );
         assert_eq!(domains.native_fields, [domains.field_state_table]);
         let search = search::locate(&scan, &life, domains.field_state_table).unwrap();
-        assert_eq!(search.guild_table - base, 0x141af530);
-        assert_eq!(search.friends_table - base, 0x14401e20);
+        assert_eq!(search.guild_table - base, pick(0x141af530, 0x141b4540));
+        assert_eq!(search.friends_table - base, pick(0x14401e20, 0x14406e30));
         assert_eq!(search.friends_words[1..3], [64, 8]);
         assert_eq!(search.field_state_table, domains.field_state_table);
         assert!(search::locate(&scan, &life, search.guild_table).is_err());

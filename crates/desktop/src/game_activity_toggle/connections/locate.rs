@@ -1,12 +1,32 @@
-//! Phoenix 2.0.101989 Win64. Resolve the original Store and Connections view evidence.
+//! Phoenix 2.0.101989 and 2.0.102170 Win64. Resolve the original Store and Connections view evidence.
 
 use crate::{
+    command_runtime::official_locators::{Build, Digest},
     message_actions::official_store::Metadata,
     native_layout_read::{call, pinned, pinned_call},
     reference_scan::ReferenceScan,
 };
 use embercord_core::install::sha256;
 use phoenix_hook::x86::{self, Abi};
+
+/// Exact bodies indexed by [`Build`]. Every size, call offset, selector and
+/// layout check is shared; 2.0.102170 only relocated the embedded addresses.
+const STOCK_CARD: Digest = [
+    "ee9319d211b1f2c3e7b46c7327d8c90632203913f730f76edb6e24d4c4a1b116",
+    "2d78d2a42bc509afdbb8802a20013b8b664e83c91b38486e68d9ab16981c36d8",
+];
+const CARD_BUILD: Digest = [
+    "0d652308678876635abf288377e2122b553faf2ed9960fbcd43b107d6e5c401d",
+    "b9aa396178c5110ee1b8d67783190a5c8af549fce4c32b93139da5e30097e4ae",
+];
+const OPERATION: Digest = [
+    "fdf545ff64e0eb87cd498ce7f7991504e938f5ff7230ac9b3e875e7b831d360c",
+    "b818a7e53a5bd64b0116f91848aaf4b1665be49bff17f7edda5948ebf32c9dca",
+];
+const STOCK_READ: Digest = [
+    "5f173229047e90e9d00ebceaf8a3286d79ad0147fee7e0f8f91a5fce49c7c43e",
+    "047a60958720e908c7c1b5e4eebcc91a61afd35cd586b339daab6805c022d1c3",
+];
 
 pub(super) fn validate(scan: &ReferenceScan<'_, '_>, cache: &Metadata) -> Option<usize> {
     if Abi::of(scan) != Abi::Win64
@@ -22,26 +42,24 @@ pub(super) fn validate(scan: &ReferenceScan<'_, '_>, cache: &Metadata) -> Option
     // The Settings switch reads the checked byte at card +0xf3. Card construction
     // embeds the connection row at +0x30 and uses row +0xc1 for the revoked branch.
     let caption = b"DISPLAY_ACTIVITYactivity";
-    let stock_card = unique(scan.find_bytes(caption).into_iter().flat_map(|at| {
+    // The caption-anchored card body names the signed build for every later body.
+    let (stock_card, build) = unique(scan.find_bytes(caption).into_iter().flat_map(|at| {
         scan.code_refs(at..at + 1)
             .into_iter()
             .filter_map(|reference| {
                 let start = reference.function;
                 (start.checked_add(0x74c)? == reference.line.addr).then_some(())?;
-                pinned(
-                    scan,
-                    start,
-                    0x416a,
-                    "ee9319d211b1f2c3e7b46c7327d8c90632203913f730f76edb6e24d4c4a1b116",
-                )?;
-                Some(start)
+                let build = Build::ALL.into_iter().find(|&build| {
+                    pinned(scan, start, 0x416a, STOCK_CARD[build as usize]).is_some()
+                })?;
+                Some((start, build))
             })
     }))?;
     body(
         scan,
         b"\x55\x41\x57\x41\x56\x41\x55\x41\x54\x56\x57\x53\x48\x81\xec\x58\x02\0\0\x48\x8d\xac\x24\x80\0\0\0\x48\xc7\x85\xd0",
         0x574,
-        "0d652308678876635abf288377e2122b553faf2ed9960fbcd43b107d6e5c401d",
+        CARD_BUILD[build as usize],
     )?;
 
     // The stock connected-account operation reads a 0xc8-byte row vector and compares
@@ -51,14 +69,14 @@ pub(super) fn validate(scan: &ReferenceScan<'_, '_>, cache: &Metadata) -> Option
         scan,
         b"\x55\x41\x57\x41\x56\x41\x55\x41\x54\x56\x57\x53\x48\x81\xec\x38\x05\0\0\x48\x8d\xac\x24\x80\0\0\0\x0f\x29\xb5\xa0",
         0xccc,
-        "fdf545ff64e0eb87cd498ce7f7991504e938f5ff7230ac9b3e875e7b831d360c",
+        OPERATION[build as usize],
     )?;
     let stock_read = pinned_call(
         scan,
         operation,
         0xcb,
         0x1a3,
-        "5f173229047e90e9d00ebceaf8a3286d79ad0147fee7e0f8f91a5fce49c7c43e",
+        STOCK_READ[build as usize],
     )?;
     let selector = lea_r8(scan, operation, 0xb4)?;
     if call(scan, operation, 0x7df)? != stock_read

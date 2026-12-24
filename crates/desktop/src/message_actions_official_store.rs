@@ -1192,12 +1192,13 @@ impl ChannelType {
         )?;
         // The signed serializer loads a word from its fourth argument and
         // passes that value directly to the decimal writer. No enum mapping.
-        crate::native_layout_read::pinned(
-            scan,
-            writer,
-            0xbd,
+        // 2.0.102170 relocates the same body; both are complete pins.
+        [
             "e13d9695e00ae9f884bf33a7ef715a4bd00c38721f948de6ea2e19800f04aaa7",
-        )
+            "b021f6797ede4f0b7fc7d68c446c42ccc916468c25ffd1dd68520bcae8a251b7",
+        ]
+        .into_iter()
+        .find_map(|digest| crate::native_layout_read::pinned(scan, writer, 0xbd, digest))
         .ok_or_else(|| fail("Channel wire type representation changed"))?;
         Ok(Self(()))
     }
