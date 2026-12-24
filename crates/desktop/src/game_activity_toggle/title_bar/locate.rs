@@ -1,6 +1,7 @@
-//! The native workspace title-bar controls on Phoenix 2.0.101989.
+//! The native workspace title-bar controls on Phoenix 2.0.101989 and 2.0.102170.
 use super::Prepared;
 use crate::{
+    command_runtime::official_locators::{Build, Digest},
     native_layout_read::{call, pinned, pinned_call},
     reference_scan::ReferenceScan,
 };
@@ -12,24 +13,70 @@ const TITLE_BAR_ID: usize = 0x3161;
 const WITH_INBOX: usize = 0x3af9;
 const WITH_HELP: usize = 0x3b62;
 
+/// Exact bodies indexed by [`Build`]. Every size, call offset, literal and
+/// source check is shared; 2.0.102170 only relocated the embedded addresses.
+const OUTER: Digest = [
+    "1b37fcf27ba8b7a383f31d308340879ecda6a80149d0d704810cfe682071fc14",
+    "982eaa97ee6888ca3d0c42c71574ee18edc7267fab31bc3235e9c6d15671b8d0",
+];
+const INBOX: Digest = [
+    "32f61b883bebb290b8cb6e20d3dfd217578024e99de4b46436d0ef2c05a03539",
+    "84256e11f2de2721f7ab63c079a15b40dd783c33eeb067b070b36787cf7bec86",
+];
+const INBOX_CHILD: Digest = [
+    "0234031f3aad911ea780c7a30ce82ea590d9c779e49d72b6405882e234ec69bd",
+    "3d688f197453436f449dd6f246727ce2041a50e0fc5c6f689411131cba8b7abd",
+];
+const HELP: Digest = [
+    "ef6141ad284dfd9257384e196655765745ae452ac0a2ee02579b8624ec140d5a",
+    "8255a288c0c6780653ed88bf9bed3b88f2cce5d0ac409bd9bbb603779aa2111a",
+];
+const HELP_CHILD: Digest = [
+    "1979ca6ee1e0ed8d4637b55e4972dd7f8b59750b8879ab28b698a1d49d2d0f46",
+    "5e8457f505f263d13115e663a38c41c0d51003ae5233e1f59607cf4054e091c0",
+];
+const PUSH: Digest = [
+    "716bda6cbda11e36329e5ed996db97a975c05d92480c5f5a11f713bca85df86e",
+    "7061027928376ea99bf2bc9df9129bd28e8b1c3af05d801e38c6891f6661db38",
+];
+const INBOX_BUTTON: Digest = [
+    "aa983d3362732845d34ec8f32d67ef0830c74aea02965229ccb6f8d146fe4f4f",
+    "03f870b4f7349c5d14aca70ebf04cf235a7963690960ccff02e5b22e9ee1c322",
+];
+const HELP_BUTTON: Digest = [
+    "70cbf564e0c26afbde82cbf836ce503d949949b57ce44dcbd7421feab01ce79f",
+    "5e79460f23600399c8de2e9aad37c0dc043a003cfff876e7f9af1469bd0853ad",
+];
+const SETTER: Digest = [
+    "85d7acb95a5ef9f24ef4c95dbe33be4dc44e313ceb4c58b1b4cf6d33dd8b2ace",
+    "632a93aa6a79bd25b5da739dff014bc9fd0e8419ddc8603efbbc40e3bb7da6da",
+];
+const DIV: Digest = [
+    "d22bbf19e9546dee55c8238ce27904f9ef3cdcdd4f95408861c2386ee9b493db",
+    "304b788b5b9ec3ac1179f0ba8e1849c226cb6cdc0f81ee8b8853303bffd5e5c0",
+];
+const ACCESSOR: Digest = [
+    "4b3a4af553bd1966d045c1e8a0d08d50ca06dae2fe01419ef41d24092b409524",
+    "f8f6273db166982c7bd56b6e369bd848d9fd420948a1c9dab080b0e9c8a7221d",
+];
+
 pub(super) fn find(scan: &ReferenceScan<'_, '_>, into_any: usize) -> Option<Prepared> {
     let mut matched = None;
     for label in scan.find_bytes_iter(TITLE_BAR) {
         for reference in scan.code_refs(label..label.checked_add(1)?) {
             let outer = reference.function;
-            if reference.line.addr.checked_sub(outer) != Some(TITLE_BAR_ID)
-                || pinned(
-                    scan,
-                    outer,
-                    0x3e2d,
-                    "1b37fcf27ba8b7a383f31d308340879ecda6a80149d0d704810cfe682071fc14",
-                )
-                .is_none()
-            {
+            if reference.line.addr.checked_sub(outer) != Some(TITLE_BAR_ID) {
                 continue;
             }
+            // The label-anchored owner body names the signed build.
+            let Some(build) = Build::ALL
+                .into_iter()
+                .find(|&build| pinned(scan, outer, 0x3e2d, OUTER[build as usize]).is_some())
+            else {
+                continue;
+            };
             if matched
-                .replace(verify(scan, outer, label, into_any)?)
+                .replace(verify(scan, build, outer, label, into_any)?)
                 .is_some()
             {
                 return None;
@@ -41,6 +88,7 @@ pub(super) fn find(scan: &ReferenceScan<'_, '_>, into_any: usize) -> Option<Prep
 
 fn verify(
     scan: &ReferenceScan<'_, '_>,
+    build: Build,
     outer: usize,
     label: usize,
     into_any: usize,
@@ -63,7 +111,7 @@ fn verify(
         scan,
         inbox,
         0x3f6,
-        "32f61b883bebb290b8cb6e20d3dfd217578024e99de4b46436d0ef2c05a03539",
+        INBOX[build as usize],
     )?;
     if !literal(
         scan,
@@ -79,7 +127,7 @@ fn verify(
         scan,
         inbox_child,
         0x61,
-        "0234031f3aad911ea780c7a30ce82ea590d9c779e49d72b6405882e234ec69bd",
+        INBOX_CHILD[build as usize],
     )?;
     let append = call(scan, inbox_child, 0x3f)?;
 
@@ -88,7 +136,7 @@ fn verify(
         scan,
         help,
         0x231,
-        "ef6141ad284dfd9257384e196655765745ae452ac0a2ee02579b8624ec140d5a",
+        HELP[build as usize],
     )?;
     if !literal(scan, help + 0x6d, b"\x4c\x8d\x05", b"help-linkHelpHELPhelp")?
         || !source(scan, help + 0x52, b"\x48\x8d\x15", 1577, 25)?
@@ -100,7 +148,7 @@ fn verify(
         scan,
         help_child,
         0x61,
-        "1979ca6ee1e0ed8d4637b55e4972dd7f8b59750b8879ab28b698a1d49d2d0f46",
+        HELP_CHILD[build as usize],
     )?;
     if call(scan, help_child, 0x3f)? != append || scan.read(append, 4)? != b"\x48\x83\xc1\x40" {
         return None;
@@ -110,7 +158,7 @@ fn verify(
         scan,
         push,
         0x1ed,
-        "716bda6cbda11e36329e5ed996db97a975c05d92480c5f5a11f713bca85df86e",
+        PUSH[build as usize],
     )?;
 
     let site = outer + WITH_INBOX;
@@ -119,12 +167,12 @@ fn verify(
         original: inbox,
         call: scan.read(site, 5)?.try_into().ok()?,
         append,
-        occlude: occlude_div(scan, inbox, help)?,
+        occlude: occlude_div(scan, build, inbox, help)?,
         into_any,
     })
 }
 
-fn occlude_div(scan: &ReferenceScan<'_, '_>, inbox: usize, help: usize) -> Option<usize> {
+fn occlude_div(scan: &ReferenceScan<'_, '_>, build: Build, inbox: usize, help: usize) -> Option<usize> {
     // Both title controls set HitboxBehavior::BlockMouse on the Div
     // embedded in their 0x2d8-byte control. Follow the common setter
     // to the Div's own Interactivity accessor.
@@ -133,21 +181,21 @@ fn occlude_div(scan: &ReferenceScan<'_, '_>, inbox: usize, help: usize) -> Optio
         inbox,
         0x148,
         0xb7,
-        "aa983d3362732845d34ec8f32d67ef0830c74aea02965229ccb6f8d146fe4f4f",
+        INBOX_BUTTON[build as usize],
     )?;
     let help_button = pinned_call(
         scan,
         help,
         0x1b3,
         0xaa,
-        "70cbf564e0c26afbde82cbf836ce503d949949b57ce44dcbd7421feab01ce79f",
+        HELP_BUTTON[build as usize],
     )?;
     let setter = pinned_call(
         scan,
         help_button,
         0x7f,
         0x46,
-        "85d7acb95a5ef9f24ef4c95dbe33be4dc44e313ceb4c58b1b4cf6d33dd8b2ace",
+        SETTER[build as usize],
     )?;
     let embedded = call(scan, setter, 0x1d)?;
     if call(scan, inbox_button, 0x8b)? != setter
@@ -166,14 +214,14 @@ fn occlude_div(scan: &ReferenceScan<'_, '_>, inbox: usize, help: usize) -> Optio
         scan,
         div,
         0x46,
-        "d22bbf19e9546dee55c8238ce27904f9ef3cdcdd4f95408861c2386ee9b493db",
+        DIV[build as usize],
     )?;
     let accessor = pinned_call(
         scan,
         div,
         0x1d,
         0x35,
-        "4b3a4af553bd1966d045c1e8a0d08d50ca06dae2fe01419ef41d24092b409524",
+        ACCESSOR[build as usize],
     )?;
     let jump = embedded.checked_add(7)?;
     (stores.next().is_none()

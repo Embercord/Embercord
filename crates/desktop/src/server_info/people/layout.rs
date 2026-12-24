@@ -27,7 +27,11 @@ pub(super) fn verify(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Result<(
         .ok_or_else(|| "official Server Info user/member layout changed".into())
 }
 
-pub(super) fn user_lookup(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Option<usize> {
+pub(super) fn user_lookup(
+    scan: &ReferenceScan<'_, '_>,
+    store: &Metadata,
+    build: &super::Build,
+) -> Option<usize> {
     if store.state_offset != 0x10 {
         return None;
     }
@@ -75,7 +79,8 @@ pub(super) fn user_lookup(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Opt
 
     // Both UI readers pass the map on the same lock plus 3aa0. The whole
     // getter and dense index selector pin the stride, bounds, key comparison,
-    // null returns, and the absence of mutation or service calls.
+    // null returns, and the absence of mutation or service calls. The getter
+    // is byte-identical in every supported build; the index is per build.
     pinned(
         scan,
         *getter,
@@ -83,12 +88,7 @@ pub(super) fn user_lookup(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Opt
         "6dd2abf2a7df01fef6b8a8cf3916b16c028d5f5525b0f552fe0da292ea08b4f9",
     )?;
     let index = call(scan, *getter, 8)?;
-    pinned(
-        scan,
-        index,
-        0x139,
-        "0c893d6d0f193459a4552ff41be4f6b2e7b48cff3032d60d490593117fad6f2d",
-    )?;
+    pinned(scan, index, 0x139, build.index)?;
     (call(scan, index, 0x38)? == call(scan, store.guild_lookup, 0x3a)?
         && call(scan, index, 0xa2)? == call(scan, store.guild_lookup, 0xa8)?)
     .then_some(*getter)

@@ -63,10 +63,82 @@ impl Release {
     }
 }
 
+/// Bodies of the current fitted image release route.
+/// 2.0.102170 keeps every length and offset; only bodies holding relocated
+/// references differ. One build's set is used for the whole route.
+struct ReleaseDigests {
+    dispatch: &'static str,
+    registration: &'static str,
+    up_constructor: &'static str,
+    up_listener: &'static str,
+    up_handler: &'static str,
+    update: &'static str,
+    lease: &'static str,
+    selected: &'static str,
+    painter: &'static str,
+    up_register: &'static str,
+    up_builder: &'static str,
+    up_plain_wrapper: &'static str,
+    up_tagged_wrapper: &'static str,
+    zoom: &'static str,
+    physical: &'static str,
+}
+
+const RELEASE_BUILDS: [ReleaseDigests; 2] = [
+    // Official Phoenix 2.0.101989.
+    ReleaseDigests {
+        dispatch: "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea",
+        registration: "9ba3abae8ca0b695d821afc05694f20b5064a25cb4753a638a2cc7733d232cbe",
+        up_constructor: "c22bb01df31267a8e611a4b6f6826ef287939242973182d77ccac6428a1072b0",
+        up_listener: "6dabb7f8a6f6e2825e6abcff4f5bb9157b92a413d45ca405bfd07404ff3785db",
+        up_handler: "64d226fb6b3b2e59fa72a8dc2d300ca44e1e93fdba80b7e3d0d2b6997e309a99",
+        update: "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+        lease: "1f7c3c628f6e15e089c3162cc751dec246191949d3d05eabc8988b6b5ab998dd",
+        selected: "75d65d42f05578d79df4bc2f9dc23a41cc4769a7b6628b71a154e272cbb1e4ec",
+        painter: "70ef3145b06ba3ba429308ac373a948fc6b5786dd19672e8ceffbecf2bda013d",
+        up_register: "ff37502461ef254aa4ad1eb8d38041021f7fd0f02b7b2b5ff179ef5bed4b1ea7",
+        up_builder: "47a90255b51ccedd7bd099d6a6f7343ace357c55773ee0a3d4825dd09d0244d3",
+        up_plain_wrapper: "8106014acf00f3453a352f7c61da7e37c5e412829459d00dc8c1330334fe3c4b",
+        up_tagged_wrapper: "3d9d0c7434348329bb57dac75dbf42adfc1de778e79f5ca89212133df93b7406",
+        zoom: "df1805c7bbbc3370c13aeb3409e43aaaf5420dd350f2631093eb19cbcfbb53ea",
+        physical: "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d",
+    },
+    // Official Phoenix 2.0.102170.
+    ReleaseDigests {
+        dispatch: "1a2a43357cfca97f3964d2f260cf53eb62b0daa06d412cd0fa5e0a690a873919",
+        registration: "4725f63d5cabd412ecf56f49733af2e6ca6ea45480b1f584a357d4b8f2ba10ab",
+        up_constructor: "2dc9da7071b0d6e5f7f70008cf3a0a138f466a9369d2b62eeb5126fbc91da6a4",
+        up_listener: "34c9b629bf3693aa764aaadc5394389b0153f8fe40c2d97be8a69752498c7e36",
+        up_handler: "236741b4ced5c7a81e1911c63bb2956249fa96ea5c1c69fb4e31b4a3c449ef90",
+        update: "733a50704e7bcd24918ea37d78e742281eca4afc93a70643e8293e76174f4c13",
+        lease: "2fb9b917eccee552c28f604b73e0740dcaa7f34d5fd99d18931490fd16724d6f",
+        selected: "f7518c0306e3f472c7e8cf29e2df9f971eb812ce5ccf420e84c1c9d9d6b8224d",
+        painter: "e6344bdf1edfcddce1dd341dba4e53539f588a77b1915ca2e4cd780760fe4348",
+        up_register: "bd2d52dfa8ae205e09de2fabe3d415b56e6777315d05bd6f24a433494d862637",
+        up_builder: "e85e6f46398e727ba4652788f4f7704ceb07697609ab1c0e13b6f7c163c6e0e5",
+        up_plain_wrapper: "d0c15fbb9a0c4dbf2d0186ad08f8ca231685d7ddb907d7c7d7554b738fe97c0d",
+        up_tagged_wrapper: "9a8293784ed1d0c91c6377b24e6901017466d2921933dcc9192b7c91e9d2d145",
+        zoom: "7fd0b538efd8bbd49b77ba7a02b360c1850dfcd2d1f767274a3f1ae2b88aabdd",
+        physical: "ba247b8af78fc510838d3aa476b2f8388e36f442f533d877b7c15569fd147a6f",
+    },
+];
+
 pub(in super::super) fn prepare(
     scan: &ReferenceScan<'_, '_>,
     down: &Down,
     media: usize,
+) -> Option<ReleasePrepared> {
+    let mut found = RELEASE_BUILDS
+        .iter()
+        .filter_map(|d| prepare_build(scan, down, media, d));
+    found.next().filter(|_| found.next().is_none())
+}
+
+fn prepare_build(
+    scan: &ReferenceScan<'_, '_>,
+    down: &Down,
+    media: usize,
+    d: &ReleaseDigests,
 ) -> Option<ReleasePrepared> {
     // The down proof has already joined the live selected-media render and
     // shared draw. Admit only the current release ABI alongside that proof.
@@ -77,28 +149,28 @@ pub(in super::super) fn prepare(
         scan,
         down.dispatch_return.checked_sub(0x7e5)?,
         0xc9c,
-        "a23e092931a4a7775959d0d2b4346f2f3b60d710bbb272ab833e72c23a9897ea",
+        d.dispatch,
     )?;
-    let (physical_return, event_table) = physical_release(scan, dispatcher)?;
+    let (physical_return, event_table) = physical_release(scan, dispatcher, d)?;
 
     let registration = pinned(
         scan,
         direct(scan, media + 0x1400)?,
         0x5f,
-        "9ba3abae8ca0b695d821afc05694f20b5064a25cb4753a638a2cc7733d232cbe",
+        d.registration,
     )?;
     let constructor = pinned(
         scan,
         direct(scan, registration + 0x3c)?,
         0xcb,
-        "c22bb01df31267a8e611a4b6f6826ef287939242973182d77ccac6428a1072b0",
+        d.up_constructor,
     )?;
     let inner_table = table(scan, constructor + 0x65, b"\x4c\x8d\x35", 0x28)?;
     let listener = pinned(
         scan,
         scan.read_usize(inner_table + 0x20)?,
         0x197,
-        "6dabb7f8a6f6e2825e6abcff4f5bb9157b92a413d45ca405bfd07404ff3785db",
+        d.up_listener,
     )?;
     if scan.read_usize(inner_table + 0x28)? != listener {
         return None;
@@ -108,19 +180,19 @@ pub(in super::super) fn prepare(
         scan,
         scan.read_usize(update_table + 0x20)?,
         0x1b4,
-        "64d226fb6b3b2e59fa72a8dc2d300ca44e1e93fdba80b7e3d0d2b6997e309a99",
+        d.up_handler,
     )?;
     let update = pinned(
         scan,
         direct(scan, listener + 0x131)?,
         0x1f3,
-        "d472da9cc195592741ccf7fa2e954ae4bdf59ea3d6cfd9c45747cb4c236f1ef9",
+        d.update,
     )?;
     let lease = pinned(
         scan,
         direct(scan, update + 0x7e)?,
         0xdd,
-        "1f7c3c628f6e15e089c3162cc751dec246191949d3d05eabc8988b6b5ab998dd",
+        d.lease,
     )?;
     if direct(scan, handler + 0x7e)? != down.target
         || [lease + 0x7d, update + 0x83] != [down.handler_returns[0], down.handler_returns[1]]
@@ -134,7 +206,7 @@ pub(in super::super) fn prepare(
         scan,
         direct(scan, handler + 0x10d)?,
         0x45,
-        "75d65d42f05578d79df4bc2f9dc23a41cc4769a7b6628b71a154e272cbb1e4ec",
+        d.selected,
     )?;
     if direct(scan, handler + 0xac)? != selected
         || scan.read(direct(scan, selected + 0xf)?, 5)? != b"\x48\x8b\x41\x08\xc3"
@@ -145,19 +217,19 @@ pub(in super::super) fn prepare(
     let painter = div_painter(
         scan,
         0x2037,
-        "70ef3145b06ba3ba429308ac373a948fc6b5786dd19672e8ceffbecf2bda013d",
+        d.painter,
     )?;
     let register = pinned(
         scan,
         direct(scan, painter + 0x2f9)?,
         0xf4,
-        "ff37502461ef254aa4ad1eb8d38041021f7fd0f02b7b2b5ff179ef5bed4b1ea7",
+        d.up_register,
     )?;
     let builder = pinned(
         scan,
         direct(scan, register + 0x96)?,
         0x1ec,
-        "47a90255b51ccedd7bd099d6a6f7343ace357c55773ee0a3d4825dd09d0244d3",
+        d.up_builder,
     )?;
     let plain = table(scan, builder + 0x61, b"\x48\x8d\x15", 0x40)?;
     let tagged = table(scan, builder + 0x19c, b"\x48\x8d\x15", 0x48)?;
@@ -165,13 +237,13 @@ pub(in super::super) fn prepare(
         scan,
         scan.read_usize(plain + 0x20)?,
         0xdd,
-        "8106014acf00f3453a352f7c61da7e37c5e412829459d00dc8c1330334fe3c4b",
+        d.up_plain_wrapper,
     )?;
     let tagged_wrapper = pinned(
         scan,
         scan.read_usize(tagged + 0x20)?,
         0x25e,
-        "3d9d0c7434348329bb57dac75dbf42adfc1de778e79f5ca89212133df93b7406",
+        d.up_tagged_wrapper,
     )?;
 
     // This one call receives Viewer in RCX, f32 in XMM1, a borrowed optional
@@ -182,7 +254,7 @@ pub(in super::super) fn prepare(
         scan,
         direct(scan, site)?,
         0x293,
-        "df1805c7bbbc3370c13aeb3409e43aaaf5420dd350f2631093eb19cbcfbb53ea",
+        d.zoom,
     )?;
     Some(ReleasePrepared {
         site,
@@ -197,7 +269,11 @@ pub(in super::super) fn prepare(
     })
 }
 
-fn physical_release(scan: &ReferenceScan<'_, '_>, dispatcher: usize) -> Option<(usize, usize)> {
+fn physical_release(
+    scan: &ReferenceScan<'_, '_>,
+    dispatcher: usize,
+    d: &ReleaseDigests,
+) -> Option<(usize, usize)> {
     // Same physical call and independently typed MouseUp table as the shared
     // primary binding. Resolve from the already verified dispatcher.
     let references = scan.code_refs(dispatcher..dispatcher + 1);
@@ -214,7 +290,7 @@ fn physical_release(scan: &ReferenceScan<'_, '_>, dispatcher: usize) -> Option<(
         scan,
         owner,
         0x3fb2,
-        "c70a2ecb4b27373c55b96174d68045d15be376b8ac7fcd7c7acb4b206c3a2c9d",
+        d.physical,
     )?;
     let up = table(scan, owner + 0x88d, b"\x4c\x8d\x05", 0x18)?;
     if scan.read_usize(up)? != 0 {

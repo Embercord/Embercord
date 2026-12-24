@@ -86,7 +86,38 @@ fn legacy_platform(scan: &ReferenceScan<'_, '_>) -> Option<PlatformBinding> {
     })
 }
 
-fn current_platform(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<PlatformBinding> {
+/// Bodies of the current Windows platform owner route.
+/// 2.0.102170 keeps every length and offset; only bodies holding relocated
+/// references differ. One build's set is used for the whole route.
+struct Platform101989 {
+    open: &'static str,
+    owner: &'static str,
+    resize: &'static str,
+    active: &'static str,
+}
+
+const PLATFORM101989_BUILDS: [Platform101989; 2] = [
+    // Official Phoenix 2.0.101989.
+    Platform101989 {
+        open: "f790844d9d73b71994fdaea90c1474bde59e289a4a89e51b274dfe5b92bf9af7",
+        owner: "cede708ec82a012a1caf1be80854367847a46f3937b3de3eb8cc332449312e64",
+        resize: "90b25999cb7fe32f145013c494839ed1e37d718e0fa3eb768ce7da1ae5f9ee88",
+        active: "00a2df4d57b96387f5a891cbd841028c8421f3f743a62e9e0188f7eaf75c8c6b",
+    },
+    // Official Phoenix 2.0.102170.
+    Platform101989 {
+        open: "9bc577abeff6eac0602189664bc986077647296708b4e28bd89b31e2d1ee1901",
+        owner: "19415682e015dbda2773de7e3d757555fbc5a61bdcb5a922aa08a78a09dfe6d9",
+        resize: "8c315fc68f19ba3bcb4e0778cce53434ec3b232ad642919aaf7840de7483bb55",
+        active: "0819485abbdae2d7791271b5c65058cb4407c521b09d6a954966cd0bb6b80643",
+    },
+];
+
+fn current_platform(
+    scan: &ReferenceScan<'_, '_>,
+    draw: usize,
+    d: &Platform101989,
+) -> Option<PlatformBinding> {
     // The verified GPUI draw reads the Windows Box, copies the native
     // activity flag into its frame and borrows the current Window handle.
     if scan.read(draw + 0x10b, 7)? != b"\x48\x8b\x8e\x88\x39\x00\x00"
@@ -108,7 +139,7 @@ fn current_platform(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<Platfor
         scan,
         reference.function,
         0x1547,
-        "f790844d9d73b71994fdaea90c1474bde59e289a4a89e51b274dfe5b92bf9af7",
+        d.open,
     )?;
     if reference.line.addr != open + 0x1538 {
         return None;
@@ -121,7 +152,7 @@ fn current_platform(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<Platfor
         scan,
         reference.function,
         0x84d,
-        "cede708ec82a012a1caf1be80854367847a46f3937b3de3eb8cc332449312e64",
+        d.owner,
     )?;
     if reference.line.addr != owner + 0x468 || direct(scan, owner + 0x468)? != open {
         return None;
@@ -132,13 +163,13 @@ fn current_platform(scan: &ReferenceScan<'_, '_>, draw: usize) -> Option<Platfor
         scan,
         scan.read_usize(table + 0x68)?,
         0x1f3,
-        "90b25999cb7fe32f145013c494839ed1e37d718e0fa3eb768ce7da1ae5f9ee88",
+        d.resize,
     )?;
     pinned(
         scan,
         scan.read_usize(table + 0xe0)?,
         0x1e,
-        "00a2df4d57b96387f5a891cbd841028c8421f3f743a62e9e0188f7eaf75c8c6b",
+        d.active,
     )?;
     Some(PlatformBinding {
         table,
@@ -157,7 +188,12 @@ pub(super) fn prepare(
     media: usize,
 ) -> Result<Prepared, String> {
     let draw = composer_lifecycle_locators::locate_draw_frame(scan)?;
-    let platform = current_platform(scan, draw.draw)
+    let mut current = PLATFORM101989_BUILDS
+        .iter()
+        .filter_map(|d| current_platform(scan, draw.draw, d));
+    let platform = current
+        .next()
+        .filter(|_| current.next().is_none())
         .or_else(|| legacy_platform(scan))
         .ok_or("official viewer Windows platform table changed")?;
     let press = press::prepare(scan, draw.draw, render_adapter, media)

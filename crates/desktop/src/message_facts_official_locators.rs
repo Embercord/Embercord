@@ -285,12 +285,13 @@ fn writer(
         (false, ReplyAbi::Tuple) => {
             // The unsigned 64-bit formatter uses a multiply and shift for
             // quotient-by-10,000 and the same two-digit lookup table as the byte formatter.
-            pinned(
-                s,
-                decimal,
-                0xba,
+            // 2.0.102170 relocates the same body; both are complete pins.
+            [
                 "e1af6a1c936fc4f1db2e7a06932bada338b15f6e874e9e4e7a3e952de8fe2f5d",
-            )
+                "48fab84e420db84ea68451b376903cae9b4244ea7ddd15f5e521f63c8b1443a7",
+            ]
+            .into_iter()
+            .find_map(|digest| pinned(s, decimal, 0xba, digest))
             .ok_or_else(|| fail("current unsigned decimal representation"))?;
             "lea r10,["
         }
@@ -621,31 +622,36 @@ fn current_user_install(s: &ReferenceScan<'_, '_>) -> Result<usize, String> {
     // checks integration key `0` in the same map, then passes that complete
     // Message to the key `1` helper. A set AL tag guards its read of RDX.
     let nullable = b"\x49\x8b\x98\x40\x02\x00\x00\x48\x85\xdb\x0f\x84";
-    let caller = one(
-        s.find_bytes_iter(nullable)
-            .filter_map(|hit| {
-                let f = hit.checked_sub(0x42)?;
-                pinned(
-                    s,
-                    f,
-                    0x453,
-                    "7e43f79401287dfd1132abf2b97be90fb20a284f356900d9cff420c0b10eb50a",
-                )
-                .map(|()| f)
+    // The caller names the build. 2.0.102170 relocates both bodies only.
+    let profiles = [
+        (
+            "7e43f79401287dfd1132abf2b97be90fb20a284f356900d9cff420c0b10eb50a",
+            "fc5b28732f7e67dacb1ce31f26d4a5ee37c2b7d32588f2d9f3f2198f013f6177",
+        ),
+        (
+            "2bb87932949b05655138e1118c1f6929ad9268b6f9298ad56a7ebc5110493a2a",
+            "066b4c31c07e23ccc7e3964e1fcfba1b04b3ec97c9c3b2f156e8702e8858cb3b",
+        ),
+    ];
+    let candidates: Vec<_> = s
+        .find_bytes_iter(nullable)
+        .filter_map(|hit| {
+            let f = hit.checked_sub(0x42)?;
+            profiles.into_iter().find_map(|(caller, helper)| {
+                pinned(s, f, 0x453, caller).map(|()| (f, helper))
             })
-            .collect(),
-        "current user-install Message caller",
-    )?;
+        })
+        .collect();
+    let [(caller, helper_digest)] = candidates[..] else {
+        return Err(fail(&format!(
+            "current user-install Message caller: {} candidates",
+            candidates.len()
+        )));
+    };
     let helper = call(s, caller, 0x1a7).ok_or_else(error)?;
     // The complete helper reads the Option, map length and key before copying
     // the ID from the matching entry. None leaves the payload register inactive.
-    pinned(
-        s,
-        helper,
-        0x12b,
-        "fc5b28732f7e67dacb1ce31f26d4a5ee37c2b7d32588f2d9f3f2198f013f6177",
-    )
-    .ok_or_else(error)?;
+    pinned(s, helper, 0x12b, helper_digest).ok_or_else(error)?;
     let key = |at, operation: &str, digit| {
         x86::disasm(s.read(at, 7).unwrap_or_default(), at, 1)
             .first()
@@ -704,9 +710,12 @@ mod tests {
         {
             assert_eq!(locate_author_bot(&scan, facts.identity).unwrap(), 0x92);
             let base = scan.pdata.unwrap().0;
-            assert_eq!(
-                locate_user_install_lookup(&scan, facts).unwrap(),
-                UserInstallLookup::Message(base + 0xeb06271),
+            // The reviewed helper of 2.0.101989 or 2.0.102170.
+            let lookup = locate_user_install_lookup(&scan, facts).unwrap();
+            assert!(
+                [0xeb06271, 0xeb26ec1]
+                    .into_iter()
+                    .any(|rva| lookup == UserInstallLookup::Message(base + rva))
             );
         }
     }

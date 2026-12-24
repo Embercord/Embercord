@@ -66,6 +66,99 @@ const WITNESSES: &[(usize, usize, bool, &str)] = &[
     (0x61c1446, 0x84, true, "849696763a0f3a42b6b1cfd79c8b349a8eed53aa4375cc7e2d2e8ef60699800b"), // independent snapshot call
 ];
 
+// Phoenix 2.0.102170 keeps every body above at the same RVA, size and call
+// site. Only relocated bodies differ and read-only data moved, so each data
+// owner below is derived from an instruction inside a body pinned here.
+#[rustfmt::skip]
+const WITNESSES_102170: &[(usize, usize, bool, &str)] = &[
+    (0x60f0a8a, 0x3027, true, "1cbe0a620ba01458520eb2c2b7ded6cfce6379fe6cb8dabd0ec7e02c68c47985"), // menu
+    (0x6527edd, 0x195, true, "bc2727dd24edb1cae3dad7872415a249e50ce10ef8f1282e968d4fb9d59a7bfd"), // descriptor iter
+    (0x6241d72, 0x1415, true, "a737d1dd381eae8437296e52fc471183915afe6966e4ed5d63b1cdb7b96c6e11"), // descriptor dispatch
+    (0x6054468, 0x1a7, false, "2681f513f1751a1633d81cee1bf7a89e7cec7c62f8444e6dbc822eb528ba8604"), // descriptor id
+    (0x5f00ded, 0xc6, true, "db03c1175c7be78154da40702a1e8ceefe29d0887a56b64f4ec887ad4d3a6bb9"), // build reply
+    (0x6563e70, 0x2f, false, "36204808945167875816c14aadb57f737410203db0b4e986ef92693a801151b5"), // second capture weak
+    (0x633e1a0, 0x80, true, "bbc16ec9161bcc0b782fad825e963dd88b8485fd18d02f79427fad529a074c66"), // make action2
+    (0xa0c6b23, 0xe2, false, "9f5c28bc3dbf1b1da4670c05ed006a867b69d09eed8067932f9e5258d6790537"), // make props
+    (0x23928bb, 0x7b, true, "00b774c3da7b825941175df0bc6f98a431d942ae1d084ac15e6d3c151aaadeab"), // reply alloc rc
+    (0x8b5f315, 0x98, true, "7c6c3848f5072629f4e96b5b973022e5fe7558ab1db65c678c1f0500e448844a"), // item id
+    (0x2d6adb0, 0x5, false, "4fd008b0d2aee1c456cd742c8c3ca3020ebfe6a47fcf7671cbfe94376c932909"), // capture drop bridge
+    (0x86b0, 0x32, true, "15787d3e9649df97eef411de4487205541d482122e2eb5b4e3e18b68313db9e9"), // context64 drop
+    (0x6435ab0, 0x49, true, "cc19a82640649c6c66a74ba1c2be7c602d2f1c3f4aca1b0e7cd65f4aca0c104e"), // native fn once
+    (0x63c85e0, 0x2d, true, "9b02a0763a620b4770f3d7f05d3d979d1d1a312e9128376ddaf15f8d57998979"), // native fn
+    (0x5e4dbd0, 0x137, true, "bd9d8e75130d7168d9ac61b7099f3e21bc8de0118dadcdd95ebe2c80ade378c9"), // update helper
+    (0x6048390, 0x5, false, "e6e570928148f4ce0c3c9837544282d368a60cda84b38767c44420ed813f517f"), // update once
+    (0x5f9ca30, 0xe0, true, "5b3f8ca85f809f85b4103baf6a2bd20143c2752d9cb2693d8b8e3fa02f75d8eb"), // update closure
+    (0xb927da0, 0x1f3, true, "733a50704e7bcd24918ea37d78e742281eca4afc93a70643e8293e76174f4c13"), // app update
+    (0xb92fe40, 0x198, true, "617f553b62e00c70002c532d946b17554deda3ff777c745ebc5ce1ad764ca8e1"), // weak upgrade
+    (0x773b, 0x2e, true, "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde"), // drop strong
+    (0xb9c4a70, 0x25d, true, "b517c24742584991c33efb66524e1d3a105f55207d8cbbc088f79c8d11a22343"), // release strong key
+    (0xb8f97a0, 0x2a, false, "e51e35d5360865f03b53e9dd7dd6073546420c7550244574a2ff8fce4fa6c81b"), // weak clone
+    (0x1884bd0, 0x21, false, "ecc209288c0ddb1d653edffe8c0ebe33bd2cd73741fcdb00e2dcca8d80d9ef91"), // weak drop
+    (0x5f29f58, 0x505, true, "863cab4b13c86f182068d253bfd0da985ffdde2a7cb53b0833b26a701099586e"), // ordinary dispatcher
+    (0x6172b34, 0x6f, true, "bac0e7b06d4732c7b1c0e3bf82ba844f468f85011171639f72e49b946789f97f"), // ordinary tuple
+    (0x5eea07d, 0x30, true, "c29968d9a947d224b95d6ccca96bca2236de2229558c0486f9eee255ccdc0ec0"), // reply service lookup
+    (0x6292723, 0x7f, true, "e4e2bd4a7ece268d1900bcc37f8da149a03862eb5666b86013b4c3d879b3a38a"), // reply service lookup table
+    (0x60707c3, 0xe6, true, "b34126b94b4845caa66f93fe85f8194c7dec9e054ef3b32d09a8194340aea428"), // snapshot entry
+    (0x1fb76a0, 0x9, false, "d2177e5c4ea96e24f9a9d78b6e1a9095243cca452cdf874cd8d67be6b6a51d10"), // native list slice
+    (0xc08b440, 0x20a1, true, "517b3f13177b223a50bf62c306491e596c4721528a3cfce93a212fe270c57d71"), // message clone
+    (0x5eb1540, 0x2b1, true, "7cd938ac9b3d0549dff0bdd35cc4a3dd1e9ec16b2f90372b1295171a21f97832"), // message drop
+    (0x5e93a80, 0x38, true, "798649a5662ee4f9634f6948bdab48a50ff967b67cd38e0b91c37b3391e68ddc"), // owner drop
+    (0x61c1446, 0x84, true, "849696763a0f3a42b6b1cfd79c8b349a8eed53aa4375cc7e2d2e8ef60699800b"), // independent snapshot call
+];
+const MENU_102170: &str = "1cbe0a620ba01458520eb2c2b7ded6cfce6379fe6cb8dabd0ec7e02c68c47985";
+
+/// Read-only owners of the Reply path.
+struct Data {
+    /// Descriptor, descriptor ID and dispatcher jump tables.
+    branches: [usize; 3],
+    reply: usize,
+    pane: usize,
+    list_model: usize,
+    /// Type IDs read by the update closure, snapshot and service lookup.
+    type_ids: [usize; 4],
+    callback_table: usize,
+    update_table: usize,
+}
+
+fn data_101989(at: impl Fn(usize) -> usize) -> Data {
+    Data {
+        branches: [at(0x1493d704), at(0x1493b12c), at(0x14939664)],
+        reply: at(0x14922db9),
+        pane: at(0x148ff3a8),
+        list_model: at(0x148fe114),
+        type_ids: [at(0x14368b60), at(0x148f7870), at(0x14942748), at(0x1493e340)],
+        callback_table: at(CALLBACK_TABLE),
+        update_table: at(0x149109d0),
+    }
+}
+
+fn data_102170(s: &ReferenceScan<'_, '_>, at: impl Fn(usize) -> usize) -> Option<Data> {
+    let rip = |site: usize, len: usize, text: &str| {
+        let line = x86::disasm(s.read(at(site), len)?, at(site), 1).pop()?;
+        line.target
+            .filter(|_| line.len == len && line.text.starts_with(text))
+    };
+    Some(Data {
+        branches: [
+            rip(0x6241db3, 7, "lea rcx,")?,
+            rip(0x605446b, 7, "lea rdx,")?,
+            rip(0x5f29fb7, 7, "lea rcx,")?,
+        ],
+        reply: rip(0x6054518, 7, "lea rax,")?,
+        pane: rip(0x5e4dc97, 7, "lea r8,")
+            .filter(|&pane| rip(0x5e4dcf5, 7, "lea r9,") == Some(pane))?,
+        list_model: rip(0x6070890, 7, "lea r8,")?,
+        type_ids: [
+            rip(0x5f9ca86, 8, "pcmpeqb xmm0,")?,
+            rip(0x6070818, 8, "pcmpeqb xmm0,")?,
+            rip(0x6292730, 8, "movdqu xmm0,")?,
+            rip(0x629276a, 8, "pcmpeqb xmm0,")?,
+        ],
+        callback_table: rip(0x633e200, 7, "lea rax,")?,
+        update_table: rip(0x5e4dc86, 7, "lea rax,")?,
+    })
+}
+
 pub(super) fn prove(
     s: &ReferenceScan<'_, '_>,
     menu: &MenuMetadata,
@@ -75,6 +168,16 @@ pub(super) fn prove(
     base.checked_add(0x15000000)
         .ok_or_else(|| fail("current UI address overflow"))?;
     let at = |rva| base + rva;
+    // The menu is already pinned by its owner. Its digest names the build.
+    let newer = s.function_bounds(at(MENU)) == Some((at(MENU), at(MENU) + 0x3027))
+        && s.read(at(MENU), 0x3027)
+            .is_some_and(|body| sha256(body) == MENU_102170);
+    let (witnesses, data) = if newer {
+        let data = data_102170(s, at).ok_or_else(|| fail("current UI data owners changed"))?;
+        (WITNESSES_102170, data)
+    } else {
+        (WITNESSES, data_101989(at))
+    };
     if x86::Abi::of(s) != x86::Abi::Win64
         || s.pointer_width != 8
         || menu.build != at(MENU)
@@ -103,7 +206,7 @@ pub(super) fn prove(
         return Err(fail("current UI menu, Message or entity ABI changed"));
     }
 
-    for &(rva, bytes, unwind, digest) in WITNESSES {
+    for &(rva, bytes, unwind, digest) in witnesses {
         let start = at(rva);
         let matches = s.is_code(start)
             && if unwind {
@@ -118,16 +221,15 @@ pub(super) fn prove(
     }
 
     let branching = [
-        (0x1493d704, REPLY_TAG, 0x6242417),
-        (0x1493b12c, REPLY_TAG, 0x6054518),
-        (0x14939664, 0, 0x5f29fc7),
+        (data.branches[0], REPLY_TAG, 0x6242417),
+        (data.branches[1], REPLY_TAG, 0x6054518),
+        (data.branches[2], 0, 0x5f29fc7),
     ];
     if !branching.into_iter().all(|(table, index, target)| {
-        let table = at(table);
         s.read_u32(table + index * 4)
             .and_then(|offset| table.checked_add_signed(offset as i32 as isize))
             == Some(at(target))
-    }) || s.read(at(0x14922db9), 5) != Some(b"reply")
+    }) || s.read(data.reply, 5) != Some(b"reply")
     {
         return Err(fail("current UI Reply descriptor or mode changed"));
     }
@@ -172,7 +274,7 @@ pub(super) fn prove(
 
     let tables: [(usize, &[usize]); 2] = [
         (
-            CALLBACK_TABLE,
+            data.callback_table,
             &[
                 at(0x2d6adb0),
                 0x48,
@@ -182,29 +284,28 @@ pub(super) fn prove(
                 at(CALLBACK),
             ],
         ),
-        (0x149109d0, &[0, 0x18, 8, at(0x6048390), at(UPDATE_CLOSURE)]),
+        (data.update_table, &[0, 0x18, 8, at(0x6048390), at(UPDATE_CLOSURE)]),
     ];
     if !tables.into_iter().all(|(table, expected)| {
         expected
             .iter()
             .enumerate()
-            .all(|(i, &v)| s.read_usize(at(table) + i * 8) == Some(v))
+            .all(|(i, &v)| s.read_usize(table + i * 8) == Some(v))
     }) {
         return Err(fail("current UI closure ownership changed"));
     }
     let pane = b"discord_desktop_chat::chat::pane::ChatPaneView";
     let list_model = b"discord_desktop_shared::binding::ListModel";
     let type_ids = [
-        (0x14368b60, CHAT_PANE_TYPE),
-        (0x148f7870, [0x7e4f090f1aff92da, 0x26da34510e178b5a]),
-        (0x14942748, [0xa9c6d444a54c4ca2, 0x591882575f8aef45]),
-        (0x1493e340, [0xa9c6d444a54c4ca2, 0x591882575f8aef45]),
+        (data.type_ids[0], CHAT_PANE_TYPE),
+        (data.type_ids[1], [0x7e4f090f1aff92da, 0x26da34510e178b5a]),
+        (data.type_ids[2], [0xa9c6d444a54c4ca2, 0x591882575f8aef45]),
+        (data.type_ids[3], [0xa9c6d444a54c4ca2, 0x591882575f8aef45]),
     ];
-    if s.read(at(0x148ff3a8), pane.len()) != Some(pane)
-        || s.read(at(0x148fe114), list_model.len()) != Some(list_model)
-        || !type_ids.into_iter().all(|(rva, [lo, hi])| {
-            s.read_usize(at(rva)) == Some(lo as usize)
-                && s.read_usize(at(rva) + 8) == Some(hi as usize)
+    if s.read(data.pane, pane.len()) != Some(pane)
+        || s.read(data.list_model, list_model.len()) != Some(list_model)
+        || !type_ids.into_iter().all(|(id, [lo, hi])| {
+            s.read_usize(id) == Some(lo as usize) && s.read_usize(id + 8) == Some(hi as usize)
         })
         || s.read(at(SERVICE_CALL), 2) != Some(b"\xff\x15")
     {
@@ -214,14 +315,14 @@ pub(super) fn prove(
     // Publish only the entries reached by the verified menu and action bodies.
     // The tuple wrapper obtains the native Reply service from the typed App at
     // call time, then forwards the six original values through native dispatch.
-    let callback_vtable = at(CALLBACK_TABLE);
+    let callback_vtable = data.callback_table;
     let callback = s
         .read_usize(callback_vtable + 40)
         .ok_or_else(|| fail("current Reply callback disappeared"))?;
     let update_helper =
         call(s, callback, 0xe).ok_or_else(|| fail("current Reply update helper disappeared"))?;
     let update_closure = s
-        .read_usize(at(0x149109d0) + 32)
+        .read_usize(data.update_table + 32)
         .ok_or_else(|| fail("current Reply update closure disappeared"))?;
     let edge = |from, offset| {
         call(s, from, offset).ok_or_else(|| fail("current Reply call edge disappeared"))

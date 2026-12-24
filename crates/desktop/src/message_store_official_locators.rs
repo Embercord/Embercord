@@ -29,6 +29,9 @@ pub struct Metadata {
     pub status_scan: usize,
     pub sent_writes: [usize; 2],
 }
+
+const DISPATCHER: &str = "7b7b97ae2a0fd4e22b7754d5d87a73142ba229ecd89fdd47f498e2c3aceba338";
+
 fn fail(s: &str) -> String {
     format!("official canonical Message: {s}")
 }
@@ -627,16 +630,75 @@ fn checked_call(
     Ok(found)
 }
 
+/// 2.0.102170 bodies of the same functions, keyed by the 2.0.101989 digest
+/// they replace. Every size, offset and instruction check is unchanged.
+const PHOENIX_102170: &[(&str, &str)] = &[
+    (
+        "7b7b97ae2a0fd4e22b7754d5d87a73142ba229ecd89fdd47f498e2c3aceba338",
+        "863cab4b13c86f182068d253bfd0da985ffdde2a7cb53b0833b26a701099586e",
+    ), // ordinary dispatcher
+    (
+        "1185fe2f8ead72daa0b829b953aabf9c26f84aca75ecd04fc025e48620738b5e",
+        "011b487dc8025a83a33919cb16bff22c28473509b28c46f754e5f33dbf6f47f4",
+    ), // complete Message copy
+    (
+        "c6737c8282ff084a32f0aafc276565b05cba3941470a6f831a77b3cd4471ecbd",
+        "b34126b94b4845caa66f93fe85f8194c7dec9e054ef3b32d09a8194340aea428",
+    ), // snapshot entry
+    (
+        "aec5a4b98ce52184a938d7ed72870effa04f6902d706bd2b900cecf5eeb9b692",
+        "f01a74ca29a14998e400c7667b951e05b606d968de25b87227b18ac529702716",
+    ), // MESSAGE_CREATE State follow-up
+    (
+        "1dd22371e496d6f5198bd94c699d58bf0a3b3ad1b37ee3141763a1cc175a49e6",
+        "9e0f930e3ccf339fb3aa61df33aeb6c7aec46cb6ef4691ce96527d684a224588",
+    ), // immutable membership lookup
+    (
+        "a5b3efdfc20afed74086b98ff73239418889b1eb5b5fbf2732c1bd17c379c676",
+        "4a101a99d1da208283f78b634616c31e3d0a0fc219edc63d4ffc514c7bed3317",
+    ), // typed Message status consumer
+    (
+        "42d4835a391691c62b1eef3c19788c7c25bc06fb7cb10287e3d6b1293eee81b3",
+        "1f6fa1f9a5c4dfe3ef173f9dcc2208d484298fe713548446d3ea70c02733725e",
+    ), // clean Store read
+    (
+        "8fbc5e3fcf73bdd098f7773ce83670aebb1d444f055070ea5976b0f24dca70f3",
+        "06b03f3cddc5416516d2cd0ed3bf43f6bcf7da570c0504d2c562fbe8c734673d",
+    ), // Store guard release
+    (
+        "205c3499f756a6e629c36fbfa75531a2cffbc6690e6e750ee826f21c7a05821e",
+        "b3f8a7723ccf628650edf2a2f2f1edb18b5f20496b3a3f700ec224ae07f6b588",
+    ), // immutable Message status
+    (
+        "225e3ba4c8088966e453ba6219c43e887b5aafc0b91390af00ad72eb6b428640",
+        "fe5992d06ec3c07bb259ca46a5b6ebb016d1ddbac325fa68199cd10ae4a7e0ba",
+    ), // Message ring view
+    (
+        "8c5610811b4813cd100430418eb64fda952ed6b2198233506d8512becf78ccef",
+        "a1ce08c946623551c91431cac32e430c157e0b8c280b3d7dfb403935012b231f",
+    ), // server Message Sent writer
+];
+
+fn pick(profile: &[(&str, &'static str)], digest: &'static str) -> &'static str {
+    profile
+        .iter()
+        .find_map(|&(old, new)| (old == digest).then_some(new))
+        .unwrap_or(digest)
+}
+
 fn locate_current_membership(
     s: &ReferenceScan<'_, '_>,
     menu: &Menu,
     reply: &Reply,
     store: &Store,
 ) -> Result<Metadata, String> {
+    // The pinned ordinary dispatcher names the build.
+    let newer = checked_body(s, reply.dispatcher, pick(PHOENIX_102170, DISPATCHER)).is_some();
+    let p: &[(&str, &str)] = if newer { PHOENIX_102170 } else { &[] };
     let owner = checked_body(
         s,
         reply.dispatcher,
-        "7b7b97ae2a0fd4e22b7754d5d87a73142ba229ecd89fdd47f498e2c3aceba338",
+        pick(p, DISPATCHER),
     )
     .ok_or_else(|| fail("current ViewApp snapshot caller"))?;
     let snapshot = seq(
@@ -673,7 +735,7 @@ fn locate_current_membership(
             checked_body(
                 s,
                 f,
-                "1185fe2f8ead72daa0b829b953aabf9c26f84aca75ecd04fc025e48620738b5e",
+                pick(p, "1185fe2f8ead72daa0b829b953aabf9c26f84aca75ecd04fc025e48620738b5e"),
             )
             .is_some()
         })
@@ -688,7 +750,7 @@ fn locate_current_membership(
     let entry = checked_body(
         s,
         reply.snapshot.entry,
-        "c6737c8282ff084a32f0aafc276565b05cba3941470a6f831a77b3cd4471ecbd",
+        pick(p, "c6737c8282ff084a32f0aafc276565b05cba3941470a6f831a77b3cd4471ecbd"),
     )
     .ok_or_else(|| fail("current ViewApp snapshot entry"))?;
     let snapshot_clone = seq(
@@ -705,13 +767,13 @@ fn locate_current_membership(
     let (followup, owned_call) = checked_call(
         s,
         &source,
-        "aec5a4b98ce52184a938d7ed72870effa04f6902d706bd2b900cecf5eeb9b692",
+        pick(p, "aec5a4b98ce52184a938d7ed72870effa04f6902d706bd2b900cecf5eeb9b692"),
         "current MESSAGE_CREATE typed lookup caller",
     )?;
     let (lookup, get) = checked_call(
         s,
         &owned_call,
-        "1dd22371e496d6f5198bd94c699d58bf0a3b3ad1b37ee3141763a1cc175a49e6",
+        pick(p, "1dd22371e496d6f5198bd94c699d58bf0a3b3ad1b37ee3141763a1cc175a49e6"),
         "current immutable Message membership lookup",
     )?;
     let typed_lookup = seq(
@@ -764,7 +826,7 @@ fn locate_current_membership(
                 checked_body(
                     s,
                     f,
-                    "a5b3efdfc20afed74086b98ff73239418889b1eb5b5fbf2732c1bd17c379c676",
+                    pick(p, "a5b3efdfc20afed74086b98ff73239418889b1eb5b5fbf2732c1bd17c379c676"),
                 )?,
             ))
         })
@@ -776,22 +838,22 @@ fn locate_current_membership(
         checked_body(
             s,
             r.function,
-            "42d4835a391691c62b1eef3c19788c7c25bc06fb7cb10287e3d6b1293eee81b3",
+            pick(p, "42d4835a391691c62b1eef3c19788c7c25bc06fb7cb10287e3d6b1293eee81b3"),
         )
         .is_some_and(|b| matches!(calls(&b).as_slice(), [reader, flags_call, release]
                 if *reader == store.read_wrapper && *flags_call == *flags
-                  && checked_body(s, *release, "8fbc5e3fcf73bdd098f7773ce83670aebb1d444f055070ea5976b0f24dca70f3").is_some()))
+                  && checked_body(s, *release, pick(p, "8fbc5e3fcf73bdd098f7773ce83670aebb1d444f055070ea5976b0f24dca70f3")).is_some()))
     });
     let (status, status_body) = checked_call(
         s,
         flags_body,
-        "205c3499f756a6e629c36fbfa75531a2cffbc6690e6e750ee826f21c7a05821e",
+        pick(p, "205c3499f756a6e629c36fbfa75531a2cffbc6690e6e750ee826f21c7a05821e"),
         "current immutable Message status",
     )?;
     let (view, view_body) = checked_call(
         s,
         &status_body,
-        "225e3ba4c8088966e453ba6219c43e887b5aafc0b91390af00ad72eb6b428640",
+        pick(p, "225e3ba4c8088966e453ba6219c43e887b5aafc0b91390af00ad72eb6b428640"),
         "current Message ring view",
     )?;
     let hash_and_key = calls(&get);
@@ -843,7 +905,7 @@ fn locate_current_membership(
     let (writer, writes) = checked_call(
         s,
         &source,
-        "8c5610811b4813cd100430418eb64fda952ed6b2198233506d8512becf78ccef",
+        pick(p, "8c5610811b4813cd100430418eb64fda952ed6b2198233506d8512becf78ccef"),
         "current server Message Sent writer",
     )?;
     let sent_writes = writes

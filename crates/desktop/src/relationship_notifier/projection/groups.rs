@@ -22,6 +22,51 @@ const USER_NAME: usize = 0x18;
 const MAX_RECIPIENTS: usize = 128;
 const MAX_RECIPIENT_LOOKUPS: usize = 16384;
 
+/// Exact bodies per Phoenix build. 2.0.102170 keeps every 101989 size, call
+/// and jump offset and the same Store fields. Only relocated call and data
+/// displacements change these digests. The producer selects the build.
+struct Profile {
+    producer: &'static str,
+    private: &'static str,
+    private_set: &'static str,
+    collect: &'static str,
+    project: &'static str,
+    recipient_lookup: &'static str,
+    json: &'static str,
+    names: &'static str,
+    ids: &'static str,
+    recipient_ids: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        producer: "9b8016a282f23fbd6e4ff0fb677bb16ccb10bfd30de92b6a9ec3acebfe981e99",
+        private: "1587d1a5c9643fe3b1ef80d7884596b34618357287925d2e08b2112b075953b8",
+        private_set: "8ac4ed2952e599468058d979e92f3d0ec346fbe0ad8b2818ae3f7a71a62ff51b",
+        collect: "66757b3ab3994be32c9fac9d72a95682286accaa937e86149230886dcac5680f",
+        project: "22049981c8f9f4c4c4efc34c2e2f1925972fac06869e30166042f23ad4f156df",
+        recipient_lookup: "ee0f6056dc61d247362fd8908a10741f935a263cbd207a0e9b9a3c1d521900b3",
+        json: "608f154a954699bbac9641c87d78c9f6d2f669bcade94838a661156d0143a878",
+        names: "c60e23bd99956fbbf793f83b285e6560a77c6b0c74d5b2f1355536c7e728bbc2",
+        ids: "1e1dc11464b8143db048f69d8e79756f85e1dc09b48905e578f06acee22d37e5",
+        recipient_ids: "bafc5ccce8f40bb2bb9d94d53d5f0e456c7970cdb42302d035c79c57ac44d873",
+    },
+    // 2.0.102170
+    Profile {
+        producer: "2bd464bae9cab30a1dac707eba10b4b0aa614424fefe7ac213dc42bb1a69f12a",
+        private: "b05350520077edb3446816ac615c0e38be8b435afcc598fb4e82400e0ff7d820",
+        private_set: "bfd6c1098fe3193c0c5d4ff9e9d986932681f908963ce5e46e8ec8ffa4b7b157",
+        collect: "374b1e4e0e4bc513873696ad6a70fec0a0d286b90ccfadff866ba9366f8be7e9",
+        project: "b1ffe3947cafa79934727bfcccb9a425804ab3e535d02992bf5f44e56092285e",
+        recipient_lookup: "9596909f54fed9a322d1b0bfac10f503b9f0110b83837f34b5c6a1d7e6bc436f",
+        json: "f5947597cb894629c88b50be0670b45729c130a371314e3c42b41530dde49816",
+        names: "de1eeab3df3bcf016af5ca4ca37de7aa7861d09b617c6cdc853e3d28c6315be7",
+        ids: "02f2d8d47a36d7020c949dbfef93baa213d0b04add83b9df6ed5289ff51cd5d2",
+        recipient_ids: "48dbe37740add652ea1109c71f51908351305cfeab8a49586705aea229ab3986",
+    },
+];
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Reader {
@@ -43,16 +88,13 @@ impl Reader {
         // The PinDMs unread producer reads the private IDs from the shared native
         // iterator. Its set difference proves the authoritative hash set layout.
         let prologue = b"\x55\x41\x57\x41\x56\x56\x57\x53\x48\x81\xec\xd8\0\0\0\x48\x8d\xac\x24\x80\0\0\0\x48\xc7";
-        let mut producers = scan.find_bytes_iter(prologue).filter(|&start| {
-            pinned(
-                scan,
-                start,
-                0x101,
-                "9b8016a282f23fbd6e4ff0fb677bb16ccb10bfd30de92b6a9ec3acebfe981e99",
-            )
-            .is_some()
+        let mut producers = scan.find_bytes_iter(prologue).filter_map(|start| {
+            BUILDS
+                .iter()
+                .find(|profile| pinned(scan, start, 0x101, profile.producer).is_some())
+                .map(|profile| (start, profile))
         });
-        let producer = producers.next()?;
+        let (producer, profile) = producers.next()?;
         if producers.next().is_some() {
             return None;
         }
@@ -61,35 +103,35 @@ impl Reader {
             producer,
             0x29,
             0x227,
-            "1587d1a5c9643fe3b1ef80d7884596b34618357287925d2e08b2112b075953b8",
+            profile.private,
         )?;
         pinned_call(
             scan,
             private,
             0x101,
             0x2c6,
-            "8ac4ed2952e599468058d979e92f3d0ec346fbe0ad8b2818ae3f7a71a62ff51b",
+            profile.private_set,
         )?;
         let collect = pinned_call(
             scan,
             producer,
             0x5e,
             0x144,
-            "66757b3ab3994be32c9fac9d72a95682286accaa937e86149230886dcac5680f",
+            profile.collect,
         )?;
         let project = pinned_call(
             scan,
             collect,
             0x28,
             0x46f,
-            "22049981c8f9f4c4c4efc34c2e2f1925972fac06869e30166042f23ad4f156df",
+            profile.project,
         )?;
         // The private participant predicate traverses the same IDs and falls
         // back to the ordered inline Users when the snowflake Vec is empty.
         let recipient_lookup = call(scan, project, 0x1c3)?;
         if call(scan, project, 0x124)? != call(scan, store.guild_lookup, 0xa8)?
             || sha256(scan.read(recipient_lookup, 0xac)?)
-                != "ee0f6056dc61d247362fd8908a10741f935a263cbd207a0e9b9a3c1d521900b3"
+                != profile.recipient_lookup
         {
             return None;
         }
@@ -101,14 +143,14 @@ impl Reader {
             scan,
             json,
             0x95c,
-            "608f154a954699bbac9641c87d78c9f6d2f669bcade94838a661156d0143a878",
+            profile.json,
         )?;
         let names = pinned_call(
             scan,
             json,
             0x194,
             0xdc,
-            "c60e23bd99956fbbf793f83b285e6560a77c6b0c74d5b2f1355536c7e728bbc2",
+            profile.names,
         )?;
         if call(scan, json, 0x4f8)? != names {
             return None;
@@ -118,7 +160,7 @@ impl Reader {
             json,
             0x426,
             0xa3,
-            "1e1dc11464b8143db048f69d8e79756f85e1dc09b48905e578f06acee22d37e5",
+            profile.ids,
         )?;
         // The ID writer's terminal jump reaches the typed ordered Vec consumer.
         let tail = ids.checked_add(0x7d)?;
@@ -133,7 +175,7 @@ impl Reader {
             scan,
             recipient_ids,
             0x176,
-            "bafc5ccce8f40bb2bb9d94d53d5f0e456c7970cdb42302d035c79c57ac44d873",
+            profile.recipient_ids,
         )?;
         // SAFETY: this is the same pure, canonical Channel map lookup used by
         // the clean Store's channel/context readers.

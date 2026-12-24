@@ -1,4 +1,4 @@
-//! Signed Phoenix 2.0.101989 action and argument witnesses.
+//! Signed Phoenix 2.0.101989 and 2.0.102170 action and argument witnesses.
 use super::{Binding, Prepared, Site};
 use crate::{
     native_layout_read::{call, pinned},
@@ -75,23 +75,112 @@ const CONFIRMATION: &[Body] = &[
     (0xa13afbb, 0xda3, "694dd7862c7e998e8d2262dff4fdfb292daaa0839ce502ca3add81ff747468a1"),
 ];
 
+/// One signed build. `code` and `data` map a reviewed 2.0.101989 RVA to
+/// this build's RVA; `digest` gives the full body digest for that body.
+struct Build {
+    code: fn(usize) -> usize,
+    data: fn(usize) -> usize,
+    digest: fn(usize, &'static str) -> &'static str,
+}
+
+const PHOENIX_101989: Build = Build {
+    code: |rva| rva,
+    data: |rva| rva,
+    digest: |_, digest| digest,
+};
+
+/// Phoenix 2.0.102170 keeps every code body of this file at its 2.0.101989
+/// RVA, size, call offset and callback slot, except the Group DM typed
+/// action. That body is re-found below through its only stock call edge.
+/// The read-only data these bodies reference (texts, callback tables and
+/// Locations) moved by one uniform +0x5010; every item is re-checked by
+/// content. Relocated displacements alone change the code digests.
+const PHOENIX_102170: Build = Build {
+    code: |rva| if rva == GROUP_ACTION { GROUP_ACTION_102170 } else { rva },
+    data: |rva| rva + 0x5010,
+    digest: |rva, digest| {
+        DIGESTS_102170
+            .iter()
+            .find_map(|&(at, new)| (at == rva).then_some(new))
+            .unwrap_or(digest)
+    },
+};
+
+const GROUP_ACTION: usize = 0x11bffe38;
+/// Only checked after the pinned Confirm-button branch at 0x752f1b0+0x270
+/// calls exactly this address.
+const GROUP_ACTION_102170: usize = 0x11c056e8;
+
+/// 2.0.102170 body digests keyed by the reviewed 2.0.101989 RVA.
+#[rustfmt::skip]
+const DIGESTS_102170: &[(usize, &str)] = &[
+    (0x6c74f31, "8c26682c8f95600bf38b1c3f651cc8946a65c0f8b6e27e965d967cc96cf41e7f"),
+    (0x6c74fd6, "b64e4b23674878e5813df9a5c98099e31916ce157cf8c5365c5aa9f57da66d39"),
+    (0x6c51d80, "9aa43e6428a46c08c49408c10d42f2c5e645d0e77da4d8f4df215fa836c6c227"),
+    (0xa11d1d3, "dffee0516d54ea80a24a71c8ff389bf31926952a594a2645b1ad7bf8bfb5b8ab"),
+    (0x6338e5e, "565a6363243410e996d6245adac802b0ea0372e2f7b68c6531760bc531f28654"),
+    (0x5ed14a1, "0f26fe3d8ce4711b7ebe2592ab8c9bb1b389aa24e4907b0eeda05f5501f75400"),
+    (0x6484a16, "21c52489874edaea1e9240861509dda6106833b140bce48d83e7de96874421e1"),
+    (0x5f7ca00, "72cadf00aa93c3e339bde9140a49a6db2cdb88320e5b3019637731c18361edf1"),
+    (0x8ecbf90, "452cd2c9dafc8a7c14b7a03dcea514be2f665bfc150a80268268ae61a838fc80"),
+    (0x8ee2d30, "7c25d73b9ebea0981015c0460082b94c26172ceb67799e510164ef38279e6acf"),
+    (0x903f89e, "46ea25a3d06a8108ead52ccbba587165620038d470feb61aa413b4ac00fe4ecd"),
+    (0x3d13ceb, "45c489ec4ade2065d026d525eb064a1b521e5c0b7345cc504377f021e44bfd72"),
+    (0x6d79bd8, "588c2e9f7cdfbac5f5d6908f05bfd94776315e32ced1eb4d68cc5f4e823052bf"),
+    (0x3c73ba9, "24f9b0219ee6f3e5e3aec54d5741dac486d2c06ec3e4f5b4ff5a6fdb22b153bb"),
+    (0x3d03030, "929e49b91c678e57d97eb1a1401730447211d9bf5843154634a0fb2c48dd23c6"),
+    (0x3cf6fc0, "633b9aabfa6c01dd2de1458a5ebc9cc2ec496f54488b1394c3a2407ed9d5f348"),
+    (0x6d7a4ba, "e163c1440bd20159ab1c57e05203debfc5cf5f51f47760bfa78656469452519a"),
+    (0x2b8c900, "8cd7e0db81e6c0d300b26be5f876105df75703a2a78945ab09ae264c8f08640e"),
+    (0x29c5150, "9d5144ed6eb7b5b13ba3c59c73f434315b3ecfce39868e70bcb8ab189813055f"),
+    (0x2a0a650, "327f8f12240bea1e459b9ff7f9d0b705575d0ebb788678beeb725cbb4ec6d412"),
+    (0x2b8c740, "79bf8a102975861c91fb35145caf6b6e25580e68d2ada8e62a3153df0aba529d"),
+    (0x7543adb, "c5c2fa5174c8447257f6194d9e466f1ba0b2a1230ff02052191ce2c1127130d0"),
+    (0x752e9e0, "f17fb698b952a4d074e533fea25a28af2560d24bf2edd0d89be2d010cf9f9970"),
+    (0x7537820, "56792fa14fe5405e80ec56d2b951612e0e6ccc06378931d054a5853da099d48e"),
+    (0x752f1b0, "8ab9afee990460dcd3d92fbea101360e3a8a4aca03f430e11acceda15962f3a5"),
+    (0x11bffe38, "11313b87419235b76b5096b0d01ebc5cb6204f1ce02281c8a9e04f3b90eb9efb"),
+    (0x63e66f0, "13d5b98b954634e84827c81b013e3afb8bce2593995d68f7e1d6d252fad9f5a6"),
+    (0xa11cc92, "b9079faa3b9224e733e8d8b94713db9a0a7787d18d4cc4ea15353eb22d177582"),
+    (0xdef17b, "88cd67ba1152993abd76ca686ff1a359501f94bcf7823a161ed88dafbc539f5c"),
+    (0xa086740, "8ec88abf6ee5c479c4128cdb9f9cbb3d19effff5e77c6e79ce33110af764e7a1"),
+    (0xa1b86ea, "85156af6c031b1131ebbbb9d3ee5d0dec0f95ebece02439dc8f21198f400d50e"),
+    (0x2a1cd49, "4492920a9275556063e2ed638124cfb2522da418deecde034bac358507f9f5a7"),
+    (0x2af6482, "b7ec34be45ab84580f2003487e45ff0943bdbe71e1cb3868d3e52c66152c64e9"),
+    (0x2af81b6, "3d762f5b0f0856307b6212b9fb677580e35121019365734d49d91c4c08e5a068"),
+    (0x2ae6c89, "9f307b37e7b719270cbef730a217bce9a0c9f530775cdd40d14718c83c5ea9cc"),
+    (0x2ae6de6, "2f13c7efc7e5e4aef229e742877ad5322fd1d47af481d6993a88ece4ac3bf52f"),
+    (0x29b4860, "d618c0b1474315ecdebf8eaa6ebde8213779c8f4e246fc0a8be7a0e1851e6923"),
+    (0x29b9703, "68600f7422598f4411d26b98c06c62b8f744a4108e0f915137d874dddda0fdc4"),
+    (0x2b61cf0, "809205ae055904da322c845a92b7f07fa0dc81408019ceecaafec22c21b9d0a2"),
+    (0x2b768a0, "36d09acd15fff539554d4dffcb6ab2683f85cb28d60dbcf525019319ee63016a"),
+    (0xa2cec95, "ac3e1df890bc531675f8ae5f17ec28421eed3a407b78e433e37ec4b5c9934c2a"),
+    (0xa1b9b03, "ae472649d001eca7d8180fb44e423ce15bd27454f229e6d1a76602768bdfc601"),
+    (0xa30e079, "0bbafd0d9cf6c9b87df8ab2fb3d813db2bfe830b952c30bf9ad212fa3a61814f"),
+    (0xa0edf56, "5a94547824bb215204ec104370bf99e4e6bb735c642d7c6640402a2fb3f5e7b2"),
+    (0xa0ee028, "080a684b9dfccefe2e811d6cc8c719a6e39df71975134d56cc668d9f8456c915"),
+    (0xa13aece, "5b0e23753bc60f00a0eb9638fca5bff5d1a3afae8f77a5d33b1c818acbabdd4f"),
+    (0xa13afbb, "6c03eab8fff9839953d2317c29be7583d98b21f6934370423a3b4b29fd93d37f"),
+];
+
 fn binding(
     scan: &ReferenceScan<'_, '_>,
     base: usize,
+    build: &Build,
     target: usize,
     callers: &[(usize, usize, Option<usize>)],
 ) -> Option<Binding> {
-    let target = base + target;
+    let target = base + (build.code)(target);
     let sites = callers
         .iter()
         .map(|&(caller, offset, location)| {
-            let caller = base + caller;
+            let caller = base + (build.code)(caller);
             let address = caller + offset;
             let bytes = scan.read(address, 5)?;
             (bytes[0] == 0xe8 && call(scan, caller, offset)? == target).then_some(Site {
                 address,
                 bytes: bytes.try_into().ok()?,
-                location: location.map_or(0, |rva| base + rva),
+                location: location.map_or(0, |rva| base + (build.data)(rva)),
             })
         })
         .collect::<Option<_>>()?;
@@ -99,8 +188,23 @@ fn binding(
 }
 
 pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
+    // The Friends confirmation body selects the build. Every later check
+    // uses only that build's addresses and digests.
     let (base, _, _) = scan.pdata?;
-    base.checked_add(0x174f_ab60)?;
+    let (rva, bytes, digest) = RELATIONSHIP[1];
+    let build = [PHOENIX_101989, PHOENIX_102170].into_iter().find(|build| {
+        base.checked_add((build.code)(rva)).is_some_and(|at| {
+            pinned(scan, at, bytes, (build.digest)(rva, digest)).is_some()
+        })
+    })?;
+    prepare_build(scan, &build)
+}
+
+fn prepare_build(scan: &ReferenceScan<'_, '_>, build: &Build) -> Option<Prepared> {
+    let (base, _, _) = scan.pdata?;
+    base.checked_add((build.data)(0x174f_ab60))?;
+    let code = |rva| base + (build.code)(rva);
+    let data = |rva| base + (build.data)(rva);
     if scan.pointer_width != 8 || x86::Abi::of(scan) != x86::Abi::Win64 {
         return None;
     }
@@ -112,7 +216,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         .into_iter()
         .flatten()
     {
-        pinned(scan, base + rva, bytes, digest)?;
+        pinned(scan, code(rva), bytes, (build.digest)(rva, digest))?;
     }
 
     for (rva, text) in [
@@ -138,7 +242,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
             b"discord_desktop_app_api::nav::friends::cancel_request::{{closure}}",
         ),
     ] {
-        if scan.read(base + rva, text.len()) != Some(text) {
+        if scan.read(data(rva), text.len()) != Some(text) {
             return None;
         }
     }
@@ -155,12 +259,12 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         (0x14412300, 0x20, 0x2b768a0, 0x2b61cf0),
         (0x14412330, 0x20, 0x2b768a0, 0x2b61cf0),
     ] {
-        let table = base + table;
+        let table = data(table);
         if scan.read_usize(table + 8)? != size
             || scan.read_usize(table + 16)? != 8
-            || scan.read_usize(table + 24)? != base + owned
-            || scan.read_usize(table + 32)? != base + borrowed
-            || scan.read_usize(table + 40)? != base + borrowed
+            || scan.read_usize(table + 24)? != code(owned)
+            || scan.read_usize(table + 32)? != code(borrowed)
+            || scan.read_usize(table + 40)? != code(borrowed)
         {
             return None;
         }
@@ -192,7 +296,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         (0xa2cec95, 0xbb, 0xa1b9b03),
         (0xa1b9b03, 0x82, 0xa30e079),
     ] {
-        if call(scan, base + caller, offset)? != base + callee {
+        if call(scan, code(caller), offset)? != code(callee) {
             return None;
         }
     }
@@ -205,7 +309,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         (0x174b1440, 0x174ab200),
         (0x174fab40, 0x174f39f0),
     ] {
-        if scan.read_usize(base + location)? != base + source_path {
+        if scan.read_usize(data(location))? != data(source_path) {
             return None;
         }
     }
@@ -216,6 +320,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let relationship = binding(
         scan,
         base,
+        build,
         0x903f89e,
         &[
             (0x5f7ca00, 0xcf, Some(0x14921728)),
@@ -228,6 +333,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let guild = binding(
         scan,
         base,
+        build,
         0x6d7a4ba,
         &[(0x3cf6fc0, 0x3d, None), (0x3d03030, 0x51, None)],
     )?;
@@ -237,6 +343,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let group = binding(
         scan,
         base,
+        build,
         0x11bffe38,
         &[(0x752f1b0, 0x270, Some(0x170b4fa0))],
     )?;
@@ -246,6 +353,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let group_confirmation = binding(
         scan,
         base,
+        build,
         0xa1b86ea,
         &[(0xa086740, 0xdc, Some(0x174b1440))],
     )?;
@@ -256,6 +364,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     let pending_request = binding(
         scan,
         base,
+        build,
         0xa2cec95,
         &[
             (0x29b4860, 0x82, None),

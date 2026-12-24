@@ -54,10 +54,68 @@ pub(crate) struct People {
     members: usize,
 }
 
+/// Exact bodies per Phoenix build. 2.0.102170 keeps every 101989 size, call
+/// offset, jump table and field operand on these paths. Only relocated call
+/// and data displacements change these digests. The User getter is identical.
+pub(super) struct Build {
+    index: &'static str,
+    renderer: &'static str,
+    query: &'static str,
+    snapshot: &'static str,
+    select: &'static str,
+    enumerate: &'static str,
+    predicate: &'static str,
+    read: &'static str,
+    formatter: &'static str,
+}
+
+const BUILDS: [Build; 2] = [
+    // 2.0.101989
+    Build {
+        index: "0c893d6d0f193459a4552ff41be4f6b2e7b48cff3032d60d490593117fad6f2d",
+        renderer: "615d3fda932a1ea3a21ec8b4428915cbf86d3d4157a8ada23a3a1d3972e8b3e9",
+        query: "eebf6c21d2cdd49a15349789136c8bf5a925479a0b651dd2bef820b9c4009b99",
+        snapshot: "7fe147a9d1c194a19d0118b5fe7811a40a6183bd5b72699041f849fb776712c9",
+        select: "992041a4f23c983cb58cfe300536feb117aab24b5c839148092808a5fc0aebaf",
+        enumerate: "b052abc1e58d94240e9418e54a5c83eebd7a0fe139ee072a6f433a4647e0d975",
+        predicate: "942078b90248a3d1d7a597afc7d275ec041120d4267c6374caf00dab8bbb96f4",
+        read: "43aa5b09d336da8048b7a43f75e6cbab851846dee7301b123c823853eb49a512",
+        formatter: "1495dfb5631fa021b80a1e91f98e9f927af1f6d43972c5c99695a748c986e071",
+    },
+    // 2.0.102170
+    Build {
+        index: "eabbee1b2464bb8ec228309ef71f133443b024a431c8fa64b252ad690191c72f",
+        renderer: "581d4baf4bbcaf74240798a19eeb5bc92f4964881e25a537eecdc6c6b04aaa2f",
+        query: "1629184ab5e02756f0bf748ece813ad197f4bca81d6e766a95490f6950b9b7ac",
+        snapshot: "4bb998768de0162063b7eca1b0afb95302ad2fd370815609276cc3ef7b9b05e4",
+        select: "20b63129e789ac55084e1394fe3a4f6284ce711ae7d22b472a7cf4219447138a",
+        enumerate: "e7e488ba95be3dbb891574c49a2617914bde7f04cfe6f0802a48db707a1af3b0",
+        predicate: "55b16c51a0b15f1a375b7789cffb5b7b7e1123d4a5681818c358fa8eb1a25659",
+        read: "41417a16f17261d017c3ae66e32205639010837a4cd26699125cc8a3740e726c",
+        formatter: "b04c12e5c350c0d6afad6af1897adaf030ae790a048a6cf4a68be110112239f9",
+    },
+];
+
+/// The unique restricted-accounts renderer selects one build. Every later
+/// People body is checked against that build only.
+fn build(scan: &ReferenceScan<'_, '_>) -> Option<&'static Build> {
+    let renderer = relationships::renderer(scan)?;
+    BUILDS.iter().find(|build| {
+        crate::native_layout_read::pinned(
+            scan,
+            renderer,
+            relationships::RENDERER_BYTES,
+            build.renderer,
+        )
+        .is_some()
+    })
+}
+
 impl People {
     pub(crate) fn locate(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Result<Self, String> {
         layout::verify(scan, store)?;
-        let user = layout::user_lookup(scan, store);
+        let build = build(scan);
+        let user = build.and_then(|build| layout::user_lookup(scan, store, build));
         // SAFETY: the shared Store profile already proves both immutable lookup ABIs.
         Ok(Self {
             guild: unsafe { std::mem::transmute::<usize, Lookup>(store.guild_lookup) },
@@ -65,7 +123,8 @@ impl People {
             // SAFETY: this optional getter has two stock avatar callers and retains
             // the existing Store's pure Snowflake hash and equality functions.
             user: user.map(|address| unsafe { std::mem::transmute::<usize, Lookup>(address) }),
-            relationships: relationships::Reader::locate(scan, store, user),
+            relationships: build
+                .and_then(|build| relationships::Reader::locate(scan, store, user, build)),
             guilds: store.guilds,
             members: store.members,
         })
@@ -299,4 +358,35 @@ fn avatar_url(asset: Option<Asset>, hash: &str) -> Option<String> {
     }
     url.push_str("?size=512");
     Some(url)
+}
+
+#[cfg(all(test, target_arch = "x86_64"))]
+mod signed {
+    use super::*;
+
+    /// File-only: the release Server Info readers on the signed client.
+    /// No native call, Store lease or account data.
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed official file"]
+    fn signed_people_and_guild_readers() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let menu = crate::context_menu_official_locators::locate_scanned(&scan).unwrap();
+        let seed =
+            crate::context_menu_official_locators::locate_contribution_scanned(&scan, &menu)
+                .unwrap();
+        let reply =
+            crate::message_actions::official_locators::locate_scanned(&scan, &menu, &seed)
+                .unwrap();
+        let store =
+            crate::message_actions::official_store::prepare_scanned(&scan, &reply).unwrap();
+        assert!(build(&scan).is_some(), "no build matches the restricted-accounts renderer");
+        let people = People::locate(&scan, store.metadata()).unwrap();
+        assert!(people.supports_account_users(), "User getter unavailable");
+        assert!(people.supports_tabs(), "relationship reader unavailable");
+        assert!(people.relationships.unwrap().has_presence(), "presence getter unavailable");
+        crate::server_info::guild::prepare(&scan, &store).unwrap();
+    }
 }

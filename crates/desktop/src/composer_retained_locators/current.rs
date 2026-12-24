@@ -1,17 +1,19 @@
-//! Retained dispatch ownership through the signed Phoenix 2.0.101989 Window.
+//! Retained dispatch ownership through the signed Phoenix 2.0.101989 and 2.0.102170 Window.
 use super::{DrawFrame, ReferenceScan, displacement, hex, x86};
+use crate::command_runtime::official_locators::{Build, Digest};
 
 fn pinned(
     scan: &ReferenceScan<'_, '_>,
+    build: Build,
     entry: usize,
     size: usize,
-    sha256: &str,
+    sha256: Digest,
 ) -> Option<Vec<x86::Line>> {
     if scan.function_bounds(entry)? != (entry, entry.checked_add(size)?) {
         return None;
     }
     let bytes = scan.read(entry, size)?;
-    (embercord_core::install::sha256(bytes) == sha256)
+    (embercord_core::install::sha256(bytes) == sha256[build as usize])
         .then(|| x86::disasm(bytes, entry, usize::MAX))
 }
 
@@ -34,8 +36,20 @@ fn call(code: &[x86::Line], offset: usize) -> Option<usize> {
         .flatten()
 }
 
+// Each signed build is proved on its own; one result never mixes their digests.
 pub(super) fn replay(
     scan: &ReferenceScan<'_, '_>,
+    tree: usize,
+    pending_tree: usize,
+) -> Option<usize> {
+    Build::ALL
+        .into_iter()
+        .find_map(|build| replay_build(scan, build, tree, pending_tree))
+}
+
+fn replay_build(
+    scan: &ReferenceScan<'_, '_>,
+    build: Build,
     tree: usize,
     pending_tree: usize,
 ) -> Option<usize> {
@@ -43,27 +57,43 @@ pub(super) fn replay(
     // then join the direct call edges and the same original Window through each branch.
     let tree = pinned(
         scan,
+        build,
         tree,
         0x6bb2,
-        "3fddf7a3ea042f8172e27ce7d899ae892bf69c461e824b3e2ac75ae6214a1bf8",
+        [
+            "3fddf7a3ea042f8172e27ce7d899ae892bf69c461e824b3e2ac75ae6214a1bf8",
+            "3a6ecf1286cdd1832e13076ec59a19066aa9ba375955464231e2e6e94b5dd365",
+        ],
     )?;
     let traversal = pinned(
         scan,
+        build,
         call(&tree, 0x2281)?,
         0xbf5,
-        "363e0809d6caa59a69af30ae35f947a2e67791b9e7383a7c2c4f37605a8d44a7",
+        [
+            "363e0809d6caa59a69af30ae35f947a2e67791b9e7383a7c2c4f37605a8d44a7",
+            "c0bedd00fab70acaec876d6a563c93408bc3393ad34ba951756dffa268baa7e5",
+        ],
     )?;
     let cached = pinned(
         scan,
+        build,
         call(&traversal, 0x522)?,
         0x364,
-        "2be601dc43ead45668b1133c58d3dccdaf6ed248771a371f5036635982caad4b",
+        [
+            "2be601dc43ead45668b1133c58d3dccdaf6ed248771a371f5036635982caad4b",
+            "3d8eddb77dbddf0cb68fde40b40f85cd7bc4596d3371c77fd905f8a3bad69799",
+        ],
     )?;
     let fresh = pinned(
         scan,
+        build,
         call(&traversal, 0x5ac)?,
         0x1447,
-        "5bf0f484ce771a28aff463e25a5cbf1a8177cc78e3c334cbb91299b6d9ecc930",
+        [
+            "5bf0f484ce771a28aff463e25a5cbf1a8177cc78e3c334cbb91299b6d9ecc930",
+            "188b8a7953b51a70194853a078ba03a7b3b7dc95f6d817b42b836b12f66f0c87",
+        ],
     )?;
     let replay = call(&cached, 0x1af)?;
     if call(&fresh, 0x447)? != replay
@@ -107,15 +137,23 @@ pub(super) fn replay(
     }
     let code = pinned(
         scan,
+        build,
         replay,
         0xc2f,
-        "78992e5992d90809290fa98601c225f6b522fb8533be10dbcee79b3fcab08c33",
+        [
+            "78992e5992d90809290fa98601c225f6b522fb8533be10dbcee79b3fcab08c33",
+            "ed250f5e2646849e2a34510b4b84e255cba2347c07cb4437a52e1722c135359b",
+        ],
     )?;
     let nodes = pinned(
         scan,
+        build,
         call(&code, 0x8ab)?,
         0x5ff,
-        "ec8a6f86db2453b1a3a8c72d6641b1d7141ad0991510c7ffe549fcb244b1ceba",
+        [
+            "ec8a6f86db2453b1a3a8c72d6641b1d7141ad0991510c7ffe549fcb244b1ceba",
+            "eaff85eada5dce15f2d17da4c600a02a4091adbe51d1fbba9816ae432d6659b7",
+        ],
     )?;
     // The replay passes pending in RDX and completed as its fifth input. The node replay
     // uses that source's pointer and length as an array of 0x80-byte dispatch nodes.
@@ -148,11 +186,27 @@ pub(super) fn clear(
     pending_tree: usize,
     completed_tree: usize,
 ) -> Option<usize> {
+    Build::ALL
+        .into_iter()
+        .find_map(|build| clear_build(scan, build, frame, pending_tree, completed_tree))
+}
+
+fn clear_build(
+    scan: &ReferenceScan<'_, '_>,
+    build: Build,
+    frame: DrawFrame,
+    pending_tree: usize,
+    completed_tree: usize,
+) -> Option<usize> {
     let draw = pinned(
         scan,
+        build,
         frame.draw,
         0x515d,
-        "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+        [
+            "ff57c2f2135258d796866c4b5c9f572ac53208a9d8e0adbe6a5705146da15a2f",
+            "78634f72d85fde07769fa15132bfbfc6a56c6efdfe214e0cb4b39df45eb3ad58",
+        ],
     )?;
     let first = displacement(&at(&draw, 0x15d5)?.text, "lea rax,[rcx+", "h]")?;
     let second = displacement(&at(&draw, 0xbdd)?.text, "lea rdx,[rax+", "h]")?;
@@ -193,15 +247,23 @@ pub(super) fn clear(
     let clear = call(&draw, 0x2c66)?;
     let code = pinned(
         scan,
+        build,
         clear,
         0x2e4,
-        "2bba479af573cfc5301c892685b52fe18e11c92fe6c565e54a6a1c94beb15425",
+        [
+            "2bba479af573cfc5301c892685b52fe18e11c92fe6c565e54a6a1c94beb15425",
+            "e0fd67554d780496e26190052e10df85b28d460a6f2b141c975c9db9a8aaab5b",
+        ],
     )?;
     pinned(
         scan,
+        build,
         call(&code, 0x1e8)?,
         0x1da,
-        "f7a0afb51f96de2f1b258581843cf1e5c063c83bd759e24c7c635b4ac559dbf5",
+        [
+            "f7a0afb51f96de2f1b258581843cf1e5c063c83bd759e24c7c635b4ac559dbf5",
+            "fd868d7e390e49779f3f3444724002c8b094c43d6dbec5a8e2e36f1ed6c7225a",
+        ],
     )?;
     Some(clear)
 }

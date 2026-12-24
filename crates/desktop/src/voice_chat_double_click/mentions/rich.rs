@@ -11,14 +11,22 @@ use phoenix_hook::{image::Image, pattern::Pattern};
 use std::{ffi::c_void, sync::OnceLock};
 
 const ROW_BODY: &[u8] = br"external/+desktop_crates+ld_desktop_src/misc/incubator/libdiscord/desktop/discord-desktop-message-row/src\chat\row_body.rs";
-const ROW_HANDLER: (usize, &str) = (
-    0x3f59,
-    "c92bc00589130ee722917c3c2212eeb5ae67f4ec164adead36b68aaea4f7ce99",
-);
-const INLINE_HANDLER: (usize, &str) = (
-    0x123,
-    "1ede58950cd14ca7cc64b370b9f772b55e63cef7d072353fbd35bed7ba301273",
-);
+const ROW_HANDLER: usize = 0x3f59;
+const INLINE_HANDLER: usize = 0x123;
+/// (row handler, inline handler) bodies. Phoenix 2.0.102170 keeps both
+/// lengths and every offset; only relocated data operands differ.
+const PROFILES: [(&str, &str); 2] = [
+    // 2.0.101989
+    (
+        "c92bc00589130ee722917c3c2212eeb5ae67f4ec164adead36b68aaea4f7ce99",
+        "1ede58950cd14ca7cc64b370b9f772b55e63cef7d072353fbd35bed7ba301273",
+    ),
+    // 2.0.102170
+    (
+        "aabd42b9683948fb1c8b3b2109fb71ad046e99ef5f857bbb8e68f583e36f25a0",
+        "eaadddc093414b3e0bd2b09ae6eded72c3963b8dcf097711903912bbb6818eaa",
+    ),
+];
 const ENTRY: Pattern = Pattern::new("55 41 57 41 56 41 55 41 54 56 57 53 48 81 EC E8 08 00 00");
 const ENTRY_BYTES: usize = 19;
 const CHAT_MSG: u64 = 0xab;
@@ -53,7 +61,9 @@ pub(in crate::voice_chat_double_click) fn prepare_rich(
 }
 
 fn validate(scan: &ReferenceScan<'_, '_>, row_handler: usize) -> Option<RichPrepared> {
-    pinned(scan, row_handler, ROW_HANDLER.0, ROW_HANDLER.1)?;
+    let (_, inline_handler) = PROFILES
+        .iter()
+        .find(|(row, _)| pinned(scan, row_handler, ROW_HANDLER, row).is_some())?;
     // The pinned row handler normalizes ChatMsg by removing its high bit
     // and subtracting one. Tag 0x10 exclusively supplies the InlineAction.
     let table = data_address(scan, row_handler.checked_add(0x196)?)?;
@@ -67,8 +77,8 @@ fn validate(scan: &ReferenceScan<'_, '_>, row_handler: usize) -> Option<RichPrep
         scan,
         row_handler,
         0x184b,
-        INLINE_HANDLER.0,
-        INLINE_HANDLER.1,
+        INLINE_HANDLER,
+        inline_handler,
     )?;
     Some(RichPrepared { row_handler })
 }

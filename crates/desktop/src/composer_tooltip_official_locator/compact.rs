@@ -44,6 +44,48 @@ fn jump(scan: &ReferenceScan<'_, '_>, address: usize) -> Option<usize> {
         .filter(|_| instruction.len == 5 && instruction.text.starts_with("jmp "))
 }
 
+/// Body digests of the compact tooltip route. 2.0.102170 moved this code
+/// without changing any length or offset; only bodies holding relocated
+/// references differ. The hover body selects one build's set for the route.
+struct Digests {
+    hover: &'static str,
+    identify: &'static str,
+    owner: &'static str,
+    caption: &'static str,
+    avatar: &'static str,
+    drop_metadata: &'static str,
+    push: &'static str,
+    identified: &'static str,
+    plain: &'static str,
+}
+
+const BUILDS: [Digests; 2] = [
+    // Official Phoenix 2.0.101989.
+    Digests {
+        hover: "2464008e82a7a72c5e478db36e13c4c40b3feffa5d95bb136f8fe9c3c9d7e52f",
+        identify: "91b9c0004eca2d4af8fbb252e3e2ef2a2b9fc9240da478f815daf38823bca553",
+        owner: "f52ac892f6bae1258283b7feed8a41e5364cf628770f9efc47467cabe96b78b2",
+        caption: "a9b9ed24701a3b70f5766c46f7d95bfc9c125644b16bfe062af68276266001aa",
+        avatar: "ee4ab85fba0d97d06311388848a229b9f0bf9141fe94b2e317eab6b4d9ef259a",
+        drop_metadata: "1556b2dbb74ab6571fcbbf9399105ff8c672622a7da07d3a3be857968d6c1b25",
+        push: "1979ca6ee1e0ed8d4637b55e4972dd7f8b59750b8879ab28b698a1d49d2d0f46",
+        identified: "2e20eb82193e60dd0e899ed156b1b08bce795738d16f2fee56aa9367f25769f0",
+        plain: "b607d169357e1e893c0a27ad3d51573805d494e6065e5e16017aefdffd2a7951",
+    },
+    // Official Phoenix 2.0.102170.
+    Digests {
+        hover: "ee7637e8820ad5b22c52e29a30059ccc89fbdde38e21d2601475af74b0efeb53",
+        identify: "235add5719f382a4010e0cccdf0aeef24ae782703b76529e5f1ac27f3f28e91d",
+        owner: "f9d0e6b48daa98ee29510aa704961697f4eec0b4ab421e10d6f350b87def55a9",
+        caption: "97996c92aa76e10939c9b95ce7bffd21f17d95ea7469b2cf8cfdbd57b6272810",
+        avatar: "ee734caa0e5b91adcaa1ca27963d478d55ba58469700f1312a84f6245d0556e2",
+        drop_metadata: "1556b2dbb74ab6571fcbbf9399105ff8c672622a7da07d3a3be857968d6c1b25",
+        push: "5e8457f505f263d13115e663a38c41c0d51003ae5233e1f59607cf4054e091c0",
+        identified: "b3a9b03a05d354287762b19cd8c7d5e3cfc960c6358eb61b777c85073cf17c2d",
+        plain: "b8caad51fa0007c91413ba6b85ebca012a5c516b29f19ac1bd00926d0f58649f",
+    },
+];
+
 pub(super) fn locate(
     scan: &ReferenceScan<'_, '_>,
     gpui: &Gpui,
@@ -52,16 +94,13 @@ pub(super) fn locate(
     if layout.div.size != 0x88 || layout.div.children != 0x40 || scan.pointer_width != 8 {
         return None;
     }
-    let hover = only(
+    let (hover, d) = only(
         anchored(scan, b"mana-tooltip-hover", "lea r8,[")
             .into_iter()
             .filter_map(|entry| {
-                checked(
-                    scan,
-                    entry,
-                    0x12a3,
-                    "2464008e82a7a72c5e478db36e13c4c40b3feffa5d95bb136f8fe9c3c9d7e52f",
-                )
+                BUILDS
+                    .iter()
+                    .find_map(|d| Some((checked(scan, entry, 0x12a3, d.hover)?, d)))
             }),
     )?;
     let hover_entry = hover.first()?.addr;
@@ -77,7 +116,7 @@ pub(super) fn locate(
         scan,
         identify,
         0x8e,
-        "91b9c0004eca2d4af8fbb252e3e2ef2a2b9fc9240da478f815daf38823bca553",
+        d.identify,
     )?;
     at(&identify_code, 0x3a, "add rax,3C8h")?;
     at(&identify_code, 0x44, "cmp byte ptr [rcx+3C8h],0FFh")?;
@@ -87,7 +126,7 @@ pub(super) fn locate(
             scan,
             entry,
             0x469,
-            "f52ac892f6bae1258283b7feed8a41e5364cf628770f9efc47467cabe96b78b2",
+            d.owner,
         )?;
         (call(&owner, 0x38d)? == hover_entry).then_some(owner)
     }))?;
@@ -99,7 +138,7 @@ pub(super) fn locate(
             scan,
             entry,
             0x123,
-            "a9b9ed24701a3b70f5766c46f7d95bfc9c125644b16bfe062af68276266001aa",
+            d.caption,
         )?;
         (call(&caption, 0x108)? == owner_entry).then_some(caption)
     }))?;
@@ -114,7 +153,7 @@ pub(super) fn locate(
             scan,
             entry,
             0x44d,
-            "ee4ab85fba0d97d06311388848a229b9f0bf9141fe94b2e317eab6b4d9ef259a",
+            d.avatar,
         )?;
         (call(&avatar, 0x323)? == with_caption).then_some(avatar)
     }))?;
@@ -128,13 +167,13 @@ pub(super) fn locate(
         scan,
         drop_metadata,
         0x62,
-        "1556b2dbb74ab6571fcbbf9399105ff8c672622a7da07d3a3be857968d6c1b25",
+        d.drop_metadata,
     )?;
     let push = checked(
         scan,
         call(&avatar, 0x3f9)?,
         0x61,
-        "1979ca6ee1e0ed8d4637b55e4972dd7f8b59750b8879ab28b698a1d49d2d0f46",
+        d.push,
     )?;
     let append = call(&push, 0x3f)?;
     if scan.read(append, 4)? != [0x48, 0x83, 0xc1, 0x40]
@@ -150,13 +189,13 @@ pub(super) fn locate(
         scan,
         jump(scan, into_any)?,
         0x197,
-        "2e20eb82193e60dd0e899ed156b1b08bce795738d16f2fee56aa9367f25769f0",
+        d.identified,
     )?;
     let plain = checked(
         scan,
         call(&avatar, 0x410)?,
         0x197,
-        "b607d169357e1e893c0a27ad3d51573805d494e6065e5e16017aefdffd2a7951",
+        d.plain,
     )?;
     let typed_table = line(&identified, 0xf8)?.target?;
     let plain_table = line(&plain, 0xf8)?.target?;
@@ -174,4 +213,20 @@ pub(super) fn locate(
         drop_metadata,
         into_any,
     })
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_compact_tooltip_owner_and_arena() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let gpui = phoenix_sigs::desktop::gpui(file.image()).unwrap();
+        let layout = phoenix_sigs::desktop::gpui_layouts(file.image(), &gpui).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        locate(&scan, &gpui, &layout).expect("compact tooltip route changed");
+    }
 }

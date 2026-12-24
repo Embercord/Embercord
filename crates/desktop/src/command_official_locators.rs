@@ -20,6 +20,27 @@ pub(super) const COMPACT_PREFIXES: [&str; 5] = [
     current::COLLECT_PREFIX,
 ];
 type Lines = Vec<x86::Line>;
+/// Signed Phoenix builds with the same compact command UI. Every body length, offset,
+/// layout and call join is shared; only the exact function fingerprints differ.
+#[derive(Clone, Copy)]
+pub(crate) enum Build {
+    V101989,
+    V102170,
+}
+impl Build {
+    pub(crate) const ALL: [Self; 2] = [Self::V101989, Self::V102170];
+}
+/// Exact function body digests, indexed by [`Build`].
+pub(crate) type Digest = [&'static str; 2];
+fn pinned(
+    s: &ReferenceScan<'_, '_>,
+    build: Build,
+    start: usize,
+    len: usize,
+    digest: Digest,
+) -> Option<()> {
+    crate::native_layout_read::pinned(s, start, len, digest[build as usize])
+}
 #[derive(Debug, Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Metadata {

@@ -101,7 +101,21 @@ pub fn width_scanned(
     }
 }
 
-/// The hosted renderer on 101989 saves the Modal in a local before
+/// Exact (constructor, renderer) bodies of the hosted Modal per Phoenix build.
+/// 2.0.102170 keeps 101989's sizes, Modal layout and width branch at 0x4be;
+/// only relocated call and data displacements differ.
+const HOSTED: [(&str, &str); 2] = [
+    (
+        "f63803f3835ebec8de82e5a4cda188c3341d295fdf7787812ff26dadf14d4929",
+        "5531509d648d857d64d3e325caec7e23519d0e8ff0fed21959a318367a94aab3",
+    ),
+    (
+        "d9eefd6d1ea1b4dbc6396fa7c5308f3e7a0935192e4debb74d99b209d91cda11",
+        "a1507f7d3f0f9e9ef45fa45c067233cdecd921dfe92610d35cf3b74dc1bfc5ef",
+    ),
+];
+
+/// The hosted renderer on 101989 and 102170 saves the Modal in a local before
 /// resolving its optional width. Both the explicit width and the default
 /// widths use the same conversion and clamp. The adjacent option at 0x58
 /// instead takes the content-sizing branch. Verify the whole renderer and
@@ -118,10 +132,12 @@ fn hosted_width(
         || scale != 0x3e5
         || renderer.len() != 0xa898
         || image.function_bounds(new).is_some()
-        || sha256(image.read(new, 0x223)?)
-            != "f63803f3835ebec8de82e5a4cda188c3341d295fdf7787812ff26dadf14d4929"
-        || sha256(renderer) != "5531509d648d857d64d3e325caec7e23519d0e8ff0fed21959a318367a94aab3"
     {
+        return None;
+    }
+    let constructor = sha256(image.read(new, 0x223)?);
+    let body = sha256(renderer);
+    if !HOSTED.iter().any(|&(c, r)| constructor == c && body == r) {
         return None;
     }
     // cmp dword ptr [r8+field],1; jne default; movss xmm8,[r8+field+4].

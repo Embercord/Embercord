@@ -30,6 +30,9 @@ pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     // The four monomorphizations pass exactly the same Interactivity,
     // Hitbox, optional state, Window and App to the shared painter. The
     // register holding the App differs. Validate each whole caller.
+    // 2.0.102170 keeps every offset and length; relocated bodies are re-pinned.
+    // All four callers must come from the same build.
+    const BUILDS: [[(usize, usize, &str); 4]; 2] = [SIGNATURES, SIGNATURES_102170];
     const SIGNATURES: [(usize, usize, &str); 4] = [
         (
             0x210,
@@ -52,7 +55,29 @@ pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
             "dfb7f0b8fe7f7bbe7cee595a602a11f308fbbbb5494a86f0f4bef0f49937eef0",
         ),
     ];
-    let mut sites = [0; 4];
+    const SIGNATURES_102170: [(usize, usize, &str); 4] = [
+        (
+            0x210,
+            0x41a,
+            "37d66a96e5d194f684a8d84b2ba860d3a30834c08c2f6bb7cd67a6aee84ef313",
+        ),
+        (
+            0x244,
+            0xbbc,
+            "06b847dfb494de1b200ba6a78bb7ff7867002476d567ec7ade4257879c693c74",
+        ),
+        (
+            0x22d,
+            0x746,
+            "79cb08c98504f8259f23ada6751d2c4dac9f397d54bf1fb9cb83a83adcaa9bae",
+        ),
+        (
+            0x186,
+            0x28a,
+            "c560ce5c5585894e9d9b6373ca6d8ba3de2b252b138ba712716af72bdd82fff8",
+        ),
+    ];
+    let mut found = Vec::new();
     for at in scan.find_bytes_iter(b"\x45\x31\xc0\x80\x78\x68\xff\x4c\x0f\x45\xc0") {
         let Some(start) = scan.function_containing(at) else {
             continue;
@@ -64,21 +89,30 @@ pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
         if call(scan, start, offset) != Some(target) {
             continue;
         }
-        let (index, &(_, size, digest)) =
-            SIGNATURES.iter().enumerate().find(|(_, s)| s.0 == offset)?;
-        pinned(scan, start, size, digest)?;
-        if sites[index] != 0 {
-            return None;
+        found.push((start, offset, site));
+    }
+    let sites = unique(BUILDS.iter().filter_map(|signatures| {
+        let mut sites = [0; 4];
+        for &(start, offset, site) in &found {
+            let (index, &(_, size, digest)) =
+                signatures.iter().enumerate().find(|(_, s)| s.0 == offset)?;
+            pinned(scan, start, size, digest)?;
+            if sites[index] != 0 {
+                return None;
+            }
+            sites[index] = site;
         }
-        sites[index] = site;
-    }
-    if sites.contains(&0) {
-        return None;
-    }
+        (!sites.contains(&0)).then_some(sites)
+    }))?;
     Some(Prepared {
         sites,
         original: unsafe { std::mem::transmute::<usize, Paint>(target) },
     })
+}
+
+fn unique<T>(mut found: impl Iterator<Item = T>) -> Option<T> {
+    let first = found.next()?;
+    found.next().is_none().then_some(first)
 }
 
 impl Prepared {
@@ -146,4 +180,23 @@ unsafe extern "C" fn paint<const SITE: u32>(
         }
     }
     unsafe { original(owner, hitbox, state, window, app) }
+}
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_hover_painter_has_four_whole_callers() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let prepared = prepare(&scan).expect("native hover painter callers changed");
+        assert!(prepared.matches(&scan));
+        let mut sites = prepared.sites;
+        sites.sort_unstable();
+        assert!(sites.windows(2).all(|pair| pair[0] != pair[1]));
+    }
 }

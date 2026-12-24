@@ -936,7 +936,7 @@ dependencies = [
 
 [[package]]
 name = "embercord-check"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "embercord-core",
  "iced-x86",
@@ -950,7 +950,7 @@ dependencies = [
 
 [[package]]
 name = "embercord-core"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "ed25519-dalek",
  "object",
@@ -964,7 +964,7 @@ dependencies = [
 
 [[package]]
 name = "embercord-desktop"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "chrono",
  "ed25519-dalek",
@@ -987,7 +987,7 @@ dependencies = [
 
 [[package]]
 name = "embercord-features"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "embercord-plugin-api",
  "serde",
@@ -997,7 +997,7 @@ dependencies = [
 
 [[package]]
 name = "embercord-launcher"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "ed25519-dalek",
  "embercord-core",
@@ -1009,11 +1009,11 @@ dependencies = [
 
 [[package]]
 name = "embercord-plugin-api"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 
 [[package]]
 name = "embercord-setup"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "eframe",
  "embercord-core",
@@ -2379,7 +2379,7 @@ dependencies = [
 
 [[package]]
 name = "phoenix-hook"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "flub",
  "iced-x86",
@@ -2389,7 +2389,7 @@ dependencies = [
 
 [[package]]
 name = "phoenix-sigs"
-version = "0.1.1-experimental"
+version = "0.1.2-experimental"
 dependencies = [
  "flub",
  "memchr",

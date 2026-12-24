@@ -23,6 +23,8 @@ struct Profile {
     attachment: &'static str,
     // Formatter references to the dimension template and animation key.
     query: [usize; 2],
+    // Shared URL parser behind both constructors, when they are supported.
+    parse: Option<&'static str>,
 }
 
 const PROFILES: &[Profile] = &[
@@ -59,6 +61,7 @@ const PROFILES: &[Profile] = &[
         ),
         attachment: "dc8fb823f04dd435cc414b12027cccc44d21118985283801c6529476b6727fb6",
         query: [0x419, 0x648],
+        parse: None,
     },
     Profile {
         line: 864,
@@ -89,12 +92,47 @@ const PROFILES: &[Profile] = &[
         ),
         attachment: "d0a5659a5adc9850762a1d2218d20b49aa155bdcdc17d1aad27224dea2b131a8",
         query: [0x428, 0x58d],
+        parse: Some("fd765385d4e416cd83851761efaea65833e53681f85fe246ff403a116a52cacc"),
+    },
+    // Phoenix 2.0.102170 moved this code without changing any length, call
+    // offset or source location. Only bodies with relocated references differ.
+    Profile {
+        line: 864,
+        callers: &[(0xcd6, 0x135, 0x3fb), (0xd2a, 0x18c, 0x464)],
+        prepare: (
+            0x3026,
+            "4802543855a569027068a2c47e7671f633803c01f68aeb58d024214ab9cb1e1b",
+        ),
+        media: (
+            0x8ce,
+            0x299d,
+            "b5951fd2898be25333075d35f1d29846a21cd2fa33ba188ad51253143397a6fa",
+        ),
+        choose: (
+            0x5f7,
+            "5f1d969bb4700a655204da0652f1ee62caeb828befe2446bc35bf9bd43404660",
+        ),
+        format: (
+            0x99e,
+            "cdb7417b6bd37f51c98650d464157ebe1749154d937b5f21cdd4883c3257417c",
+        ),
+        format_calls: [
+            0x92b, 0xbe7, 0xe07, 0xf2f, 0xfff, 0x1185, 0x1255, 0x1368, 0x142d,
+        ],
+        record: (
+            [0xe27, 0x1443],
+            "ad6b66de91c8451d7062df2ec5110982520b86e658d1eab356769fd8a4530fb8",
+        ),
+        attachment: "60ccd892fab733e6f3c2e98515483985fa5ecbcf628597b05ba4b2dd34948beb",
+        query: [0x428, 0x58d],
+        parse: Some("866bd0aba28296f666edbfb4b00e4e15f908452d7d26fde8be41fbf173550cbb"),
     },
 ];
 
 /// Evidence for the chat model only. The tile can still select a different
 /// variant. Do not equate any particular formatter call with a display mode.
 pub(super) struct ChatSource {
+    profile: &'static Profile,
     pub(super) variants: super::variants::Variants,
     pub(super) choose_site: usize,
     pub(super) choose: usize,
@@ -144,15 +182,20 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>) -> Option<ChatSource> {
     if s.pointer_width != 8 {
         return None;
     }
+    // Builds can share a source line, so a profile matches only together with
+    // its pinned preparation body. Every later step uses that same profile.
     let mut matches = PROFILES.iter().filter_map(|profile| {
-        let refs = s.source_code_refs(PREPARE, profile.line, 28);
-        (!refs.is_empty()).then_some((profile, refs))
+        let mut refs = s.source_code_refs(PREPARE, profile.line, 28);
+        refs.sort_unstable_by_key(|r| r.function);
+        let first = refs.first()?.function;
+        let &(_, _, site) = profile.callers.first()?;
+        pinned(s, call(s, first, site)?, profile.prepare.0, profile.prepare.1)?;
+        Some((profile, refs))
     });
-    let (p, mut refs) = matches.next()?;
+    let (p, refs) = matches.next()?;
     if matches.next().is_some() || refs.len() != p.callers.len() {
         return None;
     }
-    refs.sort_unstable_by_key(|r| r.function);
     let prepare = call(s, refs[0].function, p.callers[0].2)?;
     for (r, &(len, location, site)) in refs.iter().zip(p.callers) {
         let start = r.function;
@@ -182,6 +225,7 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>) -> Option<ChatSource> {
     }
     attachment(s, p.attachment)?;
     Some(ChatSource {
+        profile: p,
         variants: super::variants::locate(s, media)?,
         choose_site: media + p.choose.0,
         choose,
@@ -207,8 +251,9 @@ pub(super) struct Constructors {
 }
 
 pub(super) fn constructors(s: &ReferenceScan<'_, '_>, source: &ChatSource) -> Option<Constructors> {
-    let media = source.choose_site.checked_sub(0x5f7)?;
-    let new = &PROFILES[1];
+    let new = source.profile;
+    let parse_digest = new.parse?;
+    let media = source.choose_site.checked_sub(new.choose.0)?;
     pinned(s, media, new.media.1, new.media.2)?;
     source.variants.single_call?;
     let pair = pinned_call(
@@ -224,7 +269,7 @@ pub(super) fn constructors(s: &ReferenceScan<'_, '_>, source: &ChatSource) -> Op
         single,
         0x2d,
         0x358,
-        "fd765385d4e416cd83851761efaea65833e53681f85fe246ff403a116a52cacc",
+        parse_digest,
     )?;
     if call(s, pair, 0x2d)? != parse || call(s, pair, 0x43)? != parse {
         return None;

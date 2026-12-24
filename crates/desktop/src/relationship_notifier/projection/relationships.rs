@@ -15,6 +15,30 @@ const USER_ID: usize = 0x58;
 const TAG: usize = 0x7b;
 const LABELS: &[u8] = b"FriendFRIENDIncoming Friend RequestFRIENDS_REQUEST_STATUS_INCOMINGOutgoing Friend RequestFRIENDS_REQUEST_STATUS_OUTGOING";
 
+/// Exact bodies per Phoenix build. 2.0.102170 keeps every 101989 size, call
+/// offset and jump table. Only relocated displacements change these digests.
+/// The profile renderer selects the build.
+struct Profile {
+    renderer: &'static str,
+    kind_for_profile: &'static str,
+    lookup: &'static str,
+}
+
+const BUILDS: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        renderer: "efe3d7ba4cc79d629f6a0919086e0a6a3588a4818e305b621c1e0037ea0d7e65",
+        kind_for_profile: "9d47014383568eb9dd1f439c23e5f135ab2ef41e661875b5af4496be690f3b51",
+        lookup: "57ac6af25039d2f908a3e89fdbd1a0276376d70d7fcbeae0c822419aadd33c05",
+    },
+    // 2.0.102170
+    Profile {
+        renderer: "5113532c8e30f4c692c9086b8956633b84fd737c701809d2d65dff856fd1c96a",
+        kind_for_profile: "0e947747ba52aeda96197d834dd5a566397dcc63a8a605c69faf5c9a783802c5",
+        lookup: "76f3b4e4f719b6ae7745b0e168da7ba61a29fe2e14d702f98a004accc14cc091",
+    },
+];
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(super) struct Reader(());
@@ -36,12 +60,9 @@ impl Reader {
         if renderers.next().is_some() || call(scan, renderer, 0x82)? != store.read_wrapper {
             return None;
         }
-        let body = checked_body(
-            scan,
-            renderer,
-            0x6bf,
-            "efe3d7ba4cc79d629f6a0919086e0a6a3588a4818e305b621c1e0037ea0d7e65",
-        )?;
+        let (body, profile) = BUILDS.iter().find_map(|profile| {
+            checked_body(scan, renderer, 0x6bf, profile.renderer).map(|body| (body, profile))
+        })?;
         let target = |offset| {
             body.iter()
                 .find(|line| line.addr == renderer + offset)?
@@ -68,14 +89,14 @@ impl Reader {
             scan,
             kind_for_profile,
             0x144,
-            "9d47014383568eb9dd1f439c23e5f135ab2ef41e661875b5af4496be690f3b51",
+            profile.kind_for_profile,
         )?;
         let lookup = call(scan, kind_for_profile, 0x5b)?;
         pinned(
             scan,
             lookup,
             0x124,
-            "57ac6af25039d2f908a3e89fdbd1a0276376d70d7fcbeae0c822419aadd33c05",
+            profile.lookup,
         )?;
         if call(scan, lookup, 0x4a)? != call(scan, store.guild_lookup, 0x3a)?
             || call(scan, lookup, 0xb8)? != call(scan, store.guild_lookup, 0xa8)?

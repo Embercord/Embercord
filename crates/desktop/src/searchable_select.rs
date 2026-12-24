@@ -133,7 +133,11 @@ unsafe extern "C" fn changed(
     .ok()
     .flatten();
     // The callback owns this vector, including all native SharedString elements.
-    unsafe { (symbols.drop_values)(values) };
+    // On 2.0.102170 drop_values is the plain vector drop (that build checks the
+    // None niche inline), so never pass it the None capacity.
+    if unsafe { ptr::addr_of!((*values).capacity).read() } != usize::MAX {
+        unsafe { (symbols.drop_values)(values) };
+    }
     if !data.is_null() {
         if let Some(copied) = copied {
             let _ = std::panic::catch_unwind(|| {

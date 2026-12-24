@@ -594,3 +594,54 @@ pub(crate) fn drain(window: *mut c_void, app: *mut c_void) {
     }
 }
 
+
+#[cfg(test)]
+mod signed {
+    use super::*;
+
+    /// File-only: every RelationshipNotifier startup piece except the live
+    /// Workspace. No hook, native call, Store lease or account data.
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed official file"]
+    fn signed_relationship_notifier_pieces() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let menu = crate::context_menu_official_locators::locate_scanned(&scan).unwrap();
+        let seed =
+            crate::context_menu_official_locators::locate_contribution_scanned(&scan, &menu)
+                .unwrap();
+        let reply =
+            crate::message_actions::official_locators::locate_scanned(&scan, &menu, &seed)
+                .unwrap();
+        let store = official_store::prepare_scanned(&scan, &reply).unwrap();
+        let accounts =
+            crate::message_policy_official::prepare_scanned(&scan, store.metadata(), &reply)
+                .unwrap()
+                .account_reader();
+        let slot = crate::gateway_message_create_locators::locate_scanned(&scan)
+            .unwrap()
+            .indirect_dispatch_slot;
+        let mut errors = Vec::new();
+        if input::secondary_button(&scan).is_none() {
+            errors.push("secondary input".to_owned());
+        }
+        if input::paint::prepare(&scan).is_none() {
+            errors.push("pointer tracking".to_owned());
+        }
+        if let Err(error) = events::Routes::prepare(&scan, slot, accounts, false) {
+            errors.push(format!("routes: {error}"));
+        }
+        if let Err(error) = projection::Prepared::prepare(&scan, &store, accounts) {
+            errors.push(format!("projection: {error}"));
+        }
+        if local::prepare(&scan).is_none() {
+            errors.push("confirmation callbacks".to_owned());
+        }
+        if profile::prepare(&scan).is_none() {
+            errors.push("profile action".to_owned());
+        }
+        assert!(errors.is_empty(), "{errors:#?}");
+    }
+}

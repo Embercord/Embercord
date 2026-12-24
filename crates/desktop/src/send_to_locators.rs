@@ -217,15 +217,15 @@ pub fn locate_official(scan: &ReferenceScan<'_, '_>) -> Result<SendTo, String> {
                 .filter_map(|target| body(image, target))
                 .any(|lookup| calls(&lookup).any(|target| target == folder_api))
     };
-    let is_writer = |target, direct: bool| {
+    let is_writer = |target, direct: Option<usize>| {
         body(image, target).is_some_and(|writer| {
             has_reference(&writer, &arguments)
                 && has_reference(&writer, &description)
                 && [com_init, com_end]
                     .iter()
                     .all(|slot| calls(&writer).any(|target| target == *slot))
-                && (if direct {
-                    current::writer_lookup(scan, target, &folders, folder_api)
+                && (if let Some(profile) = direct {
+                    current::writer_lookup(scan, profile, target, &folders, folder_api)
                 } else {
                     calls(&writer)
                         .filter_map(|target| body(image, target))
@@ -254,7 +254,9 @@ pub fn locate_official(scan: &ReferenceScan<'_, '_>) -> Result<SendTo, String> {
                 continue;
             }
             let direct = current::worker(scan, reference.function, &worker, &folders, folder_api);
-            if direct || (has(&worker, "mov [rbp+50h],rcx") && has_folder_lookup(&worker)) {
+            if direct.is_some()
+                || (has(&worker, "mov [rbp+50h],rcx") && has_folder_lookup(&worker))
+            {
                 workers.push((reference.function, direct));
             }
         }
@@ -269,9 +271,10 @@ pub fn locate_official(scan: &ReferenceScan<'_, '_>) -> Result<SendTo, String> {
     )?;
     let mut sites = Vec::new();
     for reference in scan.code_refs(worker..worker + 1) {
-        if direct {
+        if let Some(profile) = direct {
             if let Some(site) = current::site(
                 scan,
+                profile,
                 reference.function,
                 reference.line.addr,
                 worker,

@@ -2,6 +2,39 @@
 use super::*;
 use crate::native_layout_read::{call, pinned};
 
+/// 2.0.102170 bodies of the same functions, keyed by the 2.0.101989 digest
+/// they replace. Every size, offset and data check below is unchanged.
+const PHOENIX_102170: &[(&str, &str)] = &[
+    (
+        "7ab6c8e8eae6aeb644ed92c204d705a6b0cc785aff0fb571b42ae6c528333627",
+        "ba1b9a97f14b10c862003e16a89c892b6d1cd50e3435e7cb7fe9dd148714d012",
+    ), // Delete wrapper
+    (
+        "dcfe9a755d0a6a0befc2be1bcbb6a02ebd0df952d268d9d568b4ce2abd37b7a4",
+        "e4e2bd4a7ece268d1900bcc37f8da149a03862eb5666b86013b4c3d879b3a38a",
+    ), // service lookup
+    (
+        "6b609396554623c63178acce1613beb8356590c8c64918eefcbcee3a18eda089",
+        "9722e0ba878b133a8b7af014f8e0f0d609c38b9f6ad9d5944e5896087d3bf5fd",
+    ), // service registration
+    (
+        "0b81c419c9b14eed3a42a168738f4debfaa89861759baa4247749433f127f143",
+        "d9c47fb56371d4edacccdda8a18b7ec984e86fe26e4ed09c0357fb8674e386dd",
+    ), // registration copy
+    (
+        "c5065fbf5c0d572457ec5a06b2511092bd497b13aeffc9194f583a6eaadb791d",
+        "99935ef2eafc9a0e450ea2a556c048606636c6004b9a079e7e04b0fed10b0659",
+    ), // Delete entry
+];
+const WRAPPER: &str = "7ab6c8e8eae6aeb644ed92c204d705a6b0cc785aff0fb571b42ae6c528333627";
+
+fn pick(profile: &[(&str, &'static str)], digest: &'static str) -> &'static str {
+    profile
+        .iter()
+        .find_map(|&(old, new)| (old == digest).then_some(new))
+        .unwrap_or(digest)
+}
+
 pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<DeleteService, String> {
     let dispatcher = body(s, reply.dispatcher, 0x1000)?;
     let mode = delete_mode(s, &dispatcher)?;
@@ -26,13 +59,10 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<Dele
         return Err(delete_error());
     }
     let wrapper = call(s, branch, 9).ok_or_else(delete_error)?;
-    pinned(
-        s,
-        wrapper,
-        0x65,
-        "7ab6c8e8eae6aeb644ed92c204d705a6b0cc785aff0fb571b42ae6c528333627",
-    )
-    .ok_or_else(delete_error)?;
+    // The wrapper names the build. Every later digest follows it.
+    let newer = pinned(s, wrapper, 0x65, pick(PHOENIX_102170, WRAPPER)).is_some();
+    let p: &[(&str, &str)] = if newer { PHOENIX_102170 } else { &[] };
+    pinned(s, wrapper, 0x65, pick(p, WRAPPER)).ok_or_else(delete_error)?;
     // The verified wrapper obtains the same typed table as ordinary Reply.
     // It tests the absence niche and uses slot +0x28 with View and Context.
     let getter = call(s, wrapper, 0x2c)
@@ -43,7 +73,7 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<Dele
         s,
         lookup,
         0x7f,
-        "dcfe9a755d0a6a0befc2be1bcbb6a02ebd0df952d268d9d568b4ce2abd37b7a4",
+        pick(p, "dcfe9a755d0a6a0befc2be1bcbb6a02ebd0df952d268d9d568b4ce2abd37b7a4"),
     )
     .ok_or_else(delete_error)?;
     let key = rip_target(s, lookup + 0xd, 8)?;
@@ -57,7 +87,7 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<Dele
                         s,
                         f,
                         0x6a,
-                        "6b609396554623c63178acce1613beb8356590c8c64918eefcbcee3a18eda089",
+                        pick(p, "6b609396554623c63178acce1613beb8356590c8c64918eefcbcee3a18eda089"),
                     )
                     .is_some())
                 .then_some(f)
@@ -70,7 +100,7 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<Dele
         s,
         copy,
         0x61,
-        "0b81c419c9b14eed3a42a168738f4debfaa89861759baa4247749433f127f143",
+        pick(p, "0b81c419c9b14eed3a42a168738f4debfaa89861759baa4247749433f127f143"),
     )
     .ok_or_else(delete_error)?;
     let descriptor = rip_target(s, setter + 0x46, 7)?;
@@ -101,7 +131,7 @@ pub(super) fn locate(s: &ReferenceScan<'_, '_>, reply: &Metadata) -> Result<Dele
         s,
         target,
         0xc6,
-        "c5065fbf5c0d572457ec5a06b2511092bd497b13aeffc9194f583a6eaadb791d",
+        pick(p, "c5065fbf5c0d572457ec5a06b2511092bd497b13aeffc9194f583a6eaadb791d"),
     )
     .ok_or_else(delete_error)?;
     let owner = call(s, reply.dispatcher, 0x4f).ok_or_else(delete_error)?;

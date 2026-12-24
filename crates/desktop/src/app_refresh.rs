@@ -17,13 +17,14 @@ impl Refresh {
         for anchor in scan.find_bytes_iter(b"mana-gpui: app-wide redraw") {
             for reference in scan.code_refs(anchor..anchor.checked_add(1)?) {
                 let wrapper = reference.function;
-                if pinned(
-                    scan,
-                    wrapper,
-                    0x19b,
+                // 2.0.102170 keeps the 101989 wrapper size and call offset.
+                // Only relocated call and data displacements change its body.
+                if [
                     "62f315d3cf72ddcbf0242e36a2d8bd67a0c432bedc0956deab1f833c4ceb5bf5",
-                )
-                .is_none()
+                    "773d4a39e439ca78cc5e9fed3b0c69e8f644e67d3d03230d73ceced522473fab",
+                ]
+                .into_iter()
+                .all(|digest| pinned(scan, wrapper, 0x19b, digest).is_none())
                 {
                     continue;
                 }

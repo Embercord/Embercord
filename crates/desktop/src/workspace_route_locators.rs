@@ -305,8 +305,71 @@ fn official_owner_type(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<[u64
     ])
 }
 
-// Phoenix 2.0.101989 inlines the DiscordApp and Workspace type checks.
-fn official_owner_101989(scan: &ReferenceScan<'_, '_>) -> Option<Owner> {
+/// Exact function bodies of one Phoenix build's inlined owner path. Every
+/// call offset, size, struct offset and TypeId site is shared between builds.
+struct OwnerDigests {
+    drop_files: &'static str,
+    window_app: &'static str,
+    caller: &'static str,
+    query: &'static str,
+    query_map: &'static str,
+    upgrade: &'static str,
+    weak_drop: &'static str,
+    entity_read: &'static str,
+    entity_track: &'static str,
+    publish: &'static str,
+    factory: &'static str,
+    active: &'static str,
+    entity_clone: &'static str,
+    entity_drop: &'static str,
+    entity_release: &'static str,
+}
+
+const OWNER_101989: OwnerDigests = OwnerDigests {
+    drop_files: "08307f35adb7726d3452f431b0dcdf77bb3a3ab3093a542d9972a31818684db9",
+    window_app: "a1ce108cfbed7fe89ed14ed02d222fa77607ebe0b741f0f75ea5087f643b07ed",
+    caller: "8bf02c2fe930c30897f7d3d2029fb86fd53a92936fc210696c91747bec459056",
+    query: "3d0d92f65829bb5240ce1a8620a461ecf621b5e36785f0bd354b965c7741940a",
+    query_map: "86434e28a7ee87472e9231349e2095aa19524fbc7e8a0a8d82b10f2f0feb26aa",
+    upgrade: "f06d9adc5d6954b42eb4454e931e3187d04bea2b79aa2bc114a07abbbdfd62db",
+    weak_drop: "ecc209288c0ddb1d653edffe8c0ebe33bd2cd73741fcdb00e2dcca8d80d9ef91",
+    entity_read: "9e9a7364b0460d96faf9457f08e3d3aef7c1fd11b8ff1d24047c9d08908dcc1f",
+    entity_track: "e6df72ffc5de21100e0b2210521e530c5b1331de6a99db08580430318f19b598",
+    publish: "e25b92545cc3edb1cb4b997af8ce8eda2df055c48eb4fea5fb91c3d999630a89",
+    factory: "7db5427ce79d5035fb0f47a90d0f9dad9e86742075fa548972881afbb2977b75",
+    active: "e05c9289de0c33399e53fcf9daebff322bbc6776c100b543a5fe073df4e64d46",
+    entity_clone: "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
+    entity_drop: "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
+    entity_release: "4fb63eb5366c79f8215225a2f559e7778c8810274d7db3d0cd2eb31d2ffd03e9",
+};
+
+// Phoenix 2.0.102170 keeps every size, call site and field of 101989. Only
+// relocated call and data displacements change the pinned bodies.
+const OWNER_102170: OwnerDigests = OwnerDigests {
+    drop_files: "b21537f31ea63a4a1b5daf402bc179d0849ad52a51d5360cbba38d2c6f58ac7b",
+    window_app: "a1ce108cfbed7fe89ed14ed02d222fa77607ebe0b741f0f75ea5087f643b07ed",
+    caller: "949eff098c2b67ab54a8026f99d7d60d37ac229cd96ceba5cb087389e04e5bb2",
+    query: "7b9c50fb8c5350b1b040b91f03ee037f5f2cb497ce15525c85512e7a7466547e",
+    query_map: "0729c5d53235cc762b2bd956376c60f7f23d5cc203025cd8ab1b98db27e7a09f",
+    upgrade: "617f553b62e00c70002c532d946b17554deda3ff777c745ebc5ce1ad764ca8e1",
+    weak_drop: "ecc209288c0ddb1d653edffe8c0ebe33bd2cd73741fcdb00e2dcca8d80d9ef91",
+    entity_read: "1f8e3d95ef568417af41fdd20a35984d7212f5c5bf11f4ecb51b60433e26ac9e",
+    entity_track: "c74a8510d7370c81564a28e03897531e5d27cdfa8b56906ca197c58114e6dea2",
+    publish: "b5e7b1fe1a8690c2b626db997faee56378a941d37cc7ad29f9730c27ed6e1ea6",
+    factory: "20957a3d3263d6bbe0da3fc2d83be2f04c909ada50c07e0bb96ee4d08f210ec9",
+    active: "e820d939d856fdfd4f0c3c779b69cc1eb4ae744876edd8d0567447e5bfc6d5c7",
+    entity_clone: "6b4d5b6960c490ebc73c53d9a5b9314d3779215aae573e433c81edbf6220f96f",
+    entity_drop: "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
+    entity_release: "b517c24742584991c33efb66524e1d3a105f55207d8cbbc088f79c8d11a22343",
+};
+
+// Phoenix 2.0.101989 and 2.0.102170 inline the DiscordApp and Workspace type checks.
+fn official_owner(scan: &ReferenceScan<'_, '_>) -> Option<Owner> {
+    official_owner_pinned(scan, &OWNER_101989)
+        .or_else(|| official_owner_pinned(scan, &OWNER_102170))
+}
+
+fn official_owner_pinned(scan: &ReferenceScan<'_, '_>, pins: &OwnerDigests) -> Option<Owner> {
     use crate::native_layout_read::{call, pinned_call};
 
     // The native drop-files handler's current-window fallback gets the
@@ -315,15 +378,9 @@ fn official_owner_101989(scan: &ReferenceScan<'_, '_>) -> Option<Owner> {
         scan,
         functions(scan, b"/drop_files: the window closed during the drop"),
         0x227,
-        "08307f35adb7726d3452f431b0dcdf77bb3a3ab3093a542d9972a31818684db9",
+        pins.drop_files,
     )?;
-    let window_app = pinned_call(
-        scan,
-        drop_files,
-        0xab,
-        0xac,
-        "a1ce108cfbed7fe89ed14ed02d222fa77607ebe0b741f0f75ea5087f643b07ed",
-    )?;
+    let window_app = pinned_call(scan, drop_files, 0xab, 0xac, pins.window_app)?;
     // An independent caller copies all 40 bytes of this live Window handle
     // at +0x3958 and passes that copy as the getter's second argument.
     let caller = unique_pinned_owner(
@@ -334,82 +391,32 @@ fn official_owner_101989(scan: &ReferenceScan<'_, '_>) -> Option<Owner> {
             .map(|r| r.function)
             .collect(),
         0x1b6,
-        "8bf02c2fe930c30897f7d3d2029fb86fd53a92936fc210696c91747bec459056",
+        pins.caller,
     )?;
     if call(scan, caller, 0xc3)? != window_app {
         return None;
     }
-    let query = pinned_call(
-        scan,
-        window_app,
-        0x2f,
-        0xc2,
-        "3d0d92f65829bb5240ce1a8620a461ecf621b5e36785f0bd354b965c7741940a",
-    )?;
+    let query = pinned_call(scan, window_app, 0x2f, 0xc2, pins.query)?;
     // The query reads the weak value keyed by both words of the WindowId.
-    pinned_call(
-        scan,
-        query,
-        0x1e,
-        0x209,
-        "86434e28a7ee87472e9231349e2095aa19524fbc7e8a0a8d82b10f2f0feb26aa",
-    )?;
-    pinned_call(
-        scan,
-        window_app,
-        0x6a,
-        0x198,
-        "f06d9adc5d6954b42eb4454e931e3187d04bea2b79aa2bc114a07abbbdfd62db",
-    )?;
+    pinned_call(scan, query, 0x1e, 0x209, pins.query_map)?;
+    pinned_call(scan, window_app, 0x6a, 0x198, pins.upgrade)?;
     let weak_drop = call(scan, window_app, 0x99)?;
     // This leaf has no unwind record. Bound it through the first return.
-    if embercord_core::install::sha256(scan.read(weak_drop, 0x21)?)
-        != "ecc209288c0ddb1d653edffe8c0ebe33bd2cd73741fcdb00e2dcca8d80d9ef91"
-    {
+    if embercord_core::install::sha256(scan.read(weak_drop, 0x21)?) != pins.weak_drop {
         return None;
     }
 
-    let entity_read = pinned_call(
-        scan,
-        drop_files,
-        0xdc,
-        0xa6,
-        "9e9a7364b0460d96faf9457f08e3d3aef7c1fd11b8ff1d24047c9d08908dcc1f",
-    )?;
-    pinned_call(
-        scan,
-        entity_read,
-        0x52,
-        0x19d,
-        "e6df72ffc5de21100e0b2210521e530c5b1331de6a99db08580430318f19b598",
-    )?;
+    let entity_read = pinned_call(scan, drop_files, 0xdc, 0xa6, pins.entity_read)?;
+    pinned_call(scan, entity_read, 0x52, 0x19d, pins.entity_track)?;
     let app_type = official_owner_type(scan, drop_files.checked_add(0x105)?)?;
 
     // The native publisher copies the Workspace factory's first Entity32
     // from its return slot into the active arm, published as variant 3.
-    let publish = official_app_source(
-        scan,
-        1191,
-        31,
-        0xb6d,
-        "e25b92545cc3edb1cb4b997af8ce8eda2df055c48eb4fea5fb91c3d999630a89",
-    )?;
-    pinned_call(
-        scan,
-        publish,
-        0x110,
-        0x147,
-        "7db5427ce79d5035fb0f47a90d0f9dad9e86742075fa548972881afbb2977b75",
-    )?;
+    let publish = official_app_source(scan, 1191, 31, 0xb6d, pins.publish)?;
+    pinned_call(scan, publish, 0x110, 0x147, pins.factory)?;
     // The active-arm reader independently uses the same slot and verifies
     // the same Workspace TypeId through the same map and vtable method.
-    let active = official_app_source(
-        scan,
-        1591,
-        12,
-        0xbca,
-        "e05c9289de0c33399e53fcf9daebff322bbc6776c100b543a5fe073df4e64d46",
-    )?;
+    let active = official_app_source(scan, 1591, 12, 0xbca, pins.active)?;
     let workspace_type = official_owner_type(scan, active.checked_add(0x36d)?)?;
     if call(scan, active, 0x33f)? != entity_read
         || call(scan, publish, 0x1e3)? != entity_read
@@ -417,27 +424,9 @@ fn official_owner_101989(scan: &ReferenceScan<'_, '_>) -> Option<Owner> {
     {
         return None;
     }
-    let entity_clone = pinned_call(
-        scan,
-        publish,
-        0x1a0,
-        0x21f,
-        "9f5a57f68c083c0f5980d9483a97ce4b656b4e094df853940aa2fa3eaae41879",
-    )?;
-    let entity_drop = pinned_call(
-        scan,
-        publish,
-        0x485,
-        0x2e,
-        "7f84b17eed2eec03bb01fde81ec6fabd86ff1116e792915b095af8d57446ccde",
-    )?;
-    pinned_call(
-        scan,
-        entity_drop,
-        0x16,
-        0x25d,
-        "4fb63eb5366c79f8215225a2f559e7778c8810274d7db3d0cd2eb31d2ffd03e9",
-    )?;
+    let entity_clone = pinned_call(scan, publish, 0x1a0, 0x21f, pins.entity_clone)?;
+    let entity_drop = pinned_call(scan, publish, 0x485, 0x2e, pins.entity_drop)?;
+    pinned_call(scan, entity_drop, 0x16, 0x25d, pins.entity_release)?;
     let tail = entity_drop.checked_add(0x29)?;
     if x86::jump_target(scan, scan.read(tail, 5)?, tail)? != weak_drop {
         return None;
@@ -672,7 +661,7 @@ pub fn owner_scanned(scan: &ReferenceScan<'_, '_>) -> Result<Owner, String> {
     getter_matches.sort_unstable_by_key(|m| (m.0, m.1, m.2.at));
     getter_matches.dedup_by_key(|m| (m.0, m.1, m.2.at));
     if getter_matches.is_empty()
-        && let Some(owner) = official_owner_101989(scan)
+        && let Some(owner) = official_owner(scan)
     {
         return Ok(owner);
     }

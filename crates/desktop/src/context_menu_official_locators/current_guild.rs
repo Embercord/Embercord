@@ -2,6 +2,29 @@
 use super::*;
 use crate::native_layout_read::{call, pinned, pinned_call};
 
+/// Digests that differ between signed builds. 2.0.102170 keeps every size,
+/// call offset and instruction checked below; only relocated bodies differ.
+struct Profile {
+    builder: &'static str,
+    inline: &'static str,
+    grouped: &'static str,
+    fallback: &'static str,
+}
+
+const PHOENIX_101989: Profile = Profile {
+    builder: "ec9866243fba28cff8a2480dac7df09064e296f904298951f8aee356e2ef7fda",
+    inline: "016e7b96a0ef0f232b074f7a743554eb0305166d9c5b42a89e99aa23a3ed1d1f",
+    grouped: "1af60800c35a91a4d3364e0f2bbb9052eafff069ef2615a30ed776d747a73cbe",
+    fallback: "5aecbfd86f91c664cada2f69fe1669a546c32d9b6073309a6d0850b8db1139ff",
+};
+
+const PHOENIX_102170: Profile = Profile {
+    builder: "84696c934840b8f18c88ff50158b9084d5f59846986d8b947c38e53762a235eb",
+    inline: "374b07730373a1cf243fa76286273345ad3fd45c60d44acce763706c8b9e92cd",
+    grouped: "58db1b1765d3f44c0f60b19587dc697b10d08d56211e9efdc5894159e7978a23",
+    fallback: "6fe673cb11b507d94551b3a0739241de8c861858edfc23df6446dd85c8802573",
+};
+
 pub(super) fn verify_guild_channel_menu(
     s: &ReferenceScan<'_, '_>,
     menu: &Metadata,
@@ -19,21 +42,24 @@ pub(super) fn verify_guild_channel_menu(
     let mut candidates = Vec::new();
     for anchor in s.find_bytes(b"Copy Channel IDCOPY_ID_CHANNEL") {
         for r in s.code_refs(anchor..anchor + 1) {
-            if r.line.addr.checked_sub(r.function) == Some(0x1c61)
-                && r.line.target == Some(anchor)
-                && pinned(
-                    s,
-                    r.function,
-                    0x25a0,
-                    "ec9866243fba28cff8a2480dac7df09064e296f904298951f8aee356e2ef7fda",
-                )
-                .is_some()
+            if r.line.addr.checked_sub(r.function) != Some(0x1c61)
+                || r.line.target != Some(anchor)
             {
-                candidates.push(r.function);
+                continue;
+            }
+            for profile in [&PHOENIX_101989, &PHOENIX_102170] {
+                if pinned(s, r.function, 0x25a0, profile.builder).is_some() {
+                    candidates.push((r.function, profile));
+                }
             }
         }
     }
-    let builder = unique(candidates, "current guild channel builder")?;
+    let [(builder, p)] = candidates[..] else {
+        return Err(fail(&format!(
+            "current guild channel builder: {} candidates",
+            candidates.len()
+        )));
+    };
     let lines = body(s, builder, 0x25a0)?;
     // The branch to the fallback precedes these stack stores. It forwards
     // R15 and RSI directly, so only the two local conversions use this slot.
@@ -105,7 +131,7 @@ pub(super) fn verify_guild_channel_menu(
     };
     let inline = convert(
         0x15e2,
-        "016e7b96a0ef0f232b074f7a743554eb0305166d9c5b42a89e99aa23a3ed1d1f",
+        p.inline,
         "mov r8d,90h",
         0x5a,
         "b698c3560386714562fdfa3f6d92938f1eb8d9ab622dabcaab79f27b010927bf",
@@ -113,7 +139,7 @@ pub(super) fn verify_guild_channel_menu(
     .ok_or_else(|| fail("guild four-group aggregate conversion"))?;
     let grouped = convert(
         0x2488,
-        "1af60800c35a91a4d3364e0f2bbb9052eafff069ef2615a30ed776d747a73cbe",
+        p.grouped,
         "mov r8d,108h",
         0x60,
         "e0709e2524a56cabda8ebb15398027debf55cf4b7b45d3d081c13273e4250a15",
@@ -125,7 +151,7 @@ pub(super) fn verify_guild_channel_menu(
         builder,
         0x15d,
         0x37e9,
-        "5aecbfd86f91c664cada2f69fe1669a546c32d9b6073309a6d0850b8db1139ff",
+        p.fallback,
     )
     .ok_or_else(|| fail("guild fallback builder"))?;
     if !lines.windows(5).any(|w| {

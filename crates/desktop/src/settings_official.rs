@@ -131,6 +131,9 @@ fn runtime_plugin_notice(id: &str, checked: bool) -> Option<&'static str> {
     {
         return Some(message);
     }
+    if checked && plugin_skipped(id) {
+        return Some(SKIPPED_NOTICE);
+    }
     let available = match id {
         #[cfg(target_arch = "x86_64")]
         "ValidReply" => return crate::valid_reply::native::notice(checked),
@@ -146,6 +149,9 @@ fn runtime_plugin_notice(id: &str, checked: bool) -> Option<&'static str> {
         "ReadAllNotificationsButton" => return crate::read_all_notifications_button::native::notice(checked),
         #[cfg(target_arch = "x86_64")]
         "PinDMs" => {
+            if checked && plugin_skipped("PinDMs") {
+                return Some(SKIPPED_NOTICE);
+            }
             let attached = crate::pin_dms::menu::available() && crate::pin_dms::sidebar::attached();
             return (checked && !attached).then_some("Restart Discord to enable.");
         }
@@ -262,6 +268,18 @@ fn skip_plugin(id: &'static str, reason: String) {
     log::warn!("{id} skipped at startup: {reason}");
     if let Ok(mut skipped) = SKIPPED_PLUGINS.lock() {
         skipped.push((id, reason));
+    }
+}
+
+/// A plugin's own preparation failed: turn that plugin off for this session and keep
+/// starting the rest. Shared prerequisites still fail startup through `?`.
+fn optional_plugin<T>(id: &'static str, prepared: Result<T, String>) -> Option<T> {
+    match prepared {
+        Ok(prepared) => Some(prepared),
+        Err(reason) => {
+            skip_plugin(id, reason);
+            None
+        }
     }
 }
 
@@ -843,7 +861,7 @@ fn prepare_native(
         let store = message_click.as_ref().map_err(Clone::clone)?
             .server_info_store().ok_or("ServerInfo Store unavailable")?;
         let notify = commands.as_ref().map_err(Clone::clone)?.composer().context_notify;
-        Some(crate::server_info::native::prepare(scan, store, *workspace, notify)?)
+        optional_plugin("ServerInfo", crate::server_info::native::prepare(scan, store, *workspace, notify))
     } else {
         None
     };
@@ -854,7 +872,10 @@ fn prepare_native(
             .ok_or("Read All workspace unavailable")?.as_ref().map_err(Clone::clone)?;
         let store = message_click.as_ref().map_err(Clone::clone)?
             .server_info_store().ok_or("Read All Store unavailable")?;
-        Some(crate::read_all_notifications_button::native::prepare(scan, base, store, *workspace)?)
+        optional_plugin(
+            "ReadAllNotificationsButton",
+            crate::read_all_notifications_button::native::prepare(scan, base, store, *workspace),
+        )
     } else {
         None
     };
@@ -865,7 +886,10 @@ fn prepare_native(
             .ok_or("Activity Workspace unavailable")?.as_ref().map_err(Clone::clone)?;
         let store = message_click.as_ref().map_err(Clone::clone)?
             .server_info_store().ok_or("Activity Store unavailable")?;
-        Some(crate::game_activity_toggle::native::prepare(scan, base, store, *workspace)?)
+        optional_plugin(
+            "GameActivityToggle",
+            crate::game_activity_toggle::native::prepare(scan, base, store, *workspace),
+        )
     } else { None };
     #[cfg(target_arch = "x86_64")]
     let relationships = if relationships {
@@ -877,9 +901,9 @@ fn prepare_native(
         let store = source.server_info_store().ok_or("RelationshipNotifier Store unavailable")?;
         let accounts = source.account_reader().ok_or("RelationshipNotifier account unavailable")?;
         let shared_logout = gateway_dispatch_observation.as_ref().is_some_and(|g| g.owns_logout());
-        Some(crate::relationship_notifier::native::prepare(
+        optional_plugin("RelationshipNotifier", crate::relationship_notifier::native::prepare(
             scan, store, accounts, *workspace, gateway_dispatch_slot, shared_logout,
-        )?)
+        ))
     } else { None };
     #[cfg(target_arch = "x86_64")]
     let updater_account = updater_account
@@ -938,6 +962,42 @@ fn prepare_native(
     privacy.validate_requested()?;
     #[cfg(test)]
     split("privacy");
+    // Plugin-only native pieces: a failure turns those plugins off, not Embercord.
+    #[cfg(target_arch = "x86_64")]
+    let workspace_popup = if pins || game_activity.is_some() {
+        let popup = crate::context_menu::popup::prepare(scan);
+        if popup.is_none() {
+            if pins {
+                skip_plugin("PinDMs", "Workspace popup unavailable".into());
+            }
+            if game_activity.is_some() {
+                skip_plugin("GameActivityToggle", "Workspace popup unavailable".into());
+            }
+        }
+        popup
+    } else {
+        None
+    };
+    #[cfg(target_arch = "x86_64")]
+    let game_activity = game_activity.filter(|_| !plugin_skipped("GameActivityToggle"));
+    #[cfg(target_arch = "x86_64")]
+    let (pin_header, pin_submenu, pin_sidebar) = match (pins && !plugin_skipped("PinDMs"))
+        .then(|| optional_plugin("PinDMs", (|| -> Result<_, String> {
+            pin_workspace.as_ref().ok_or("PinDMs Workspace unavailable")?;
+            Ok((
+                crate::pin_dms::header::Secondary::prepare(scan)
+                    .ok_or("PinDMs header input unavailable")?,
+                crate::pin_dms::submenu::Prepared::prepare(scan, menu.metadata())
+                    .ok_or("PinDMs native submenu unavailable")?,
+                crate::pin_dms::sidebar::prepare(scan)?,
+            ))
+        })()))
+        .flatten()
+    {
+        Some((header, submenu, sidebar)) => (Some(header), Some(submenu), Some(sidebar)),
+        None => (None, None, None),
+    };
+    let pin_workspace = pin_workspace.filter(|_| !plugin_skipped("PinDMs"));
     let prepared = Prepared {
         privacy,
         controller,
@@ -957,19 +1017,13 @@ fn prepare_native(
         #[cfg(target_arch = "x86_64")]
         updater_account,
         #[cfg(target_arch = "x86_64")]
-        pin_header: pins.then(|| crate::pin_dms::header::Secondary::prepare(scan)
-            .ok_or("PinDMs header input unavailable")).transpose()?,
+        pin_header,
         #[cfg(target_arch = "x86_64")]
-        workspace_popup: (pins || game_activity.is_some()).then(|| crate::context_menu::popup::prepare(scan)
-            .ok_or("Workspace popup unavailable")).transpose()?,
+        workspace_popup,
         #[cfg(target_arch = "x86_64")]
-        pin_submenu: pins.then(|| crate::pin_dms::submenu::Prepared::prepare(scan, menu.metadata())
-            .ok_or("PinDMs native submenu unavailable")).transpose()?,
+        pin_submenu,
         #[cfg(target_arch = "x86_64")]
-        pin_sidebar: if pins {
-            pin_workspace.as_ref().ok_or("PinDMs Workspace unavailable")?;
-            Some(crate::pin_dms::sidebar::prepare(scan)?)
-        } else { None },
+        pin_sidebar,
         pin_workspace,
         composer_controls,
         #[cfg(all(feature = "native-development-hooks", windows, target_arch = "x86_64"))]
@@ -1636,7 +1690,9 @@ pub(crate) fn install(image: &Image<'static>, section: desktop::Section, foundat
     #[cfg(feature = "native-development-hooks")]
     crate::send_timestamps::panel::register_requested()?;
     #[cfg(not(feature = "native-development-hooks"))]
-    crate::send_timestamps::panel::register()?;
+    if let Err(reason) = crate::send_timestamps::panel::register() {
+        skip_plugin("SendTimestamps", reason);
+    }
     #[cfg(feature = "native-development-hooks")]
     crate::silent_typing::register_requested()?;
     crate::privacy_startup::attach(image, privacy);
@@ -1661,14 +1717,16 @@ pub(crate) fn install(image: &Image<'static>, section: desktop::Section, foundat
     }
     #[cfg(not(feature = "native-development-hooks"))]
     {
-        let pinned_dms = crate::pin_dms::startup_enabled_for(crate::config::StartupChecks::Profile);
+        let pinned_dms = crate::pin_dms::startup_enabled_for(crate::config::StartupChecks::Profile)
+            && !plugin_skipped("PinDMs");
         let requests = service_readiness::Requests {
             conversation_menus: pinned_dms
                 || crate::config::active_profile("MessageLogger").is_some(),
             image_sources: *IMAGE_REQUESTED
                 .get()
                 .ok_or("image startup activation unavailable")?,
-            server_info: crate::server_info::native::requested(),
+            server_info: crate::server_info::native::requested()
+                && !plugin_skipped("ServerInfo"),
             // A skipped plugin installed nothing, so its service is expected to be off.
             read_all: crate::read_all_notifications_button::native::requested()
                 && !plugin_skipped("ReadAllNotificationsButton"),

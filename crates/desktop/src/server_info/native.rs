@@ -44,6 +44,9 @@ pub(crate) fn attached() -> bool {
     HOST.get().is_some()
 }
 pub(crate) fn notice(checked: bool) -> Option<&'static str> {
+    if checked && crate::settings_official::plugin_skipped("ServerInfo") {
+        return Some(crate::settings_official::SKIPPED_NOTICE);
+    }
     (checked && !attached()).then_some("Restart Discord to enable.")
 }
 pub(crate) fn prepare(

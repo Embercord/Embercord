@@ -1,4 +1,4 @@
-//! Layout witnesses from the signed Phoenix 2.0.101989 client.
+//! Layout witnesses from the signed Phoenix 2.0.101989 and 2.0.102170 clients.
 //! Runtime projection calls only the existing borrowed Store getters.
 use crate::{
     message_actions::official_store::Metadata,
@@ -48,6 +48,10 @@ const BODIES: &[(usize, usize, &str)] = &[
 ];
 
 pub(super) fn verify(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Option<usize> {
+    verify_101989(scan, store).or_else(|| verify_102170(scan, store))
+}
+
+fn verify_101989(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Option<usize> {
     let base = scan.pdata?.0;
     base.checked_add(0x1a4d0606)?;
     let address = |rva| base + rva;
@@ -116,6 +120,163 @@ pub(super) fn verify(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Option<u
         (0x1a4d05ec, b"premium_subscription_count"),
     ] {
         if scan.read(address(rva), key.len()) != Some(key) {
+            return None;
+        }
+    }
+    Some(store.guild_lookup)
+}
+
+/// Phoenix 2.0.102170 keeps every 101989 body size, call offset and field
+/// operand above; the code and schema keys only moved. Find both roots from
+/// the Store-proven getters instead of fixed RVAs, then walk the same edges.
+#[rustfmt::skip]
+const BODIES_102170: [(Body, usize, &str); 14] = [
+    (Body::Consumer, 0x30b, "adcfbe30f94bd54395aac0fab03f2ecbdd8d40ac30e69a198cc13583edfe5318"),
+    (Body::Snapshot, 0xdb5, "34b43d3e08395a2bc952966fc91126e5dc65c26eb0043d577913d01ebd6ee457"),
+    (Body::Serialize, 0xe4, "13780ab055b5d02918ba3721a41e9a89b5b250674846438bf02bfc16be4f50a1"),
+    (Body::Map, 0x203, "94934504f34a2e65bd21a90d4c07a2d13fc2bf39694fda88c795adcbfc8be360"),
+    (Body::Fields, 0x392, "f22eaa617e74d39ac710919977f0d855644aa837a53d841b16df45c1f0e76ab6"),
+    (Body::Properties, 0x957, "4a0e1dae88cdc2d8d55f23de718a1bc4c08a3224d852214241e72cd153c3a81b"),
+    (Body::Roles, 0x1e8, "9c182b783dddf7866c7de32bf2880293da07d7e9c9a5137518af86441bfe4c8c"),
+    (Body::RoleClone, 0x2cf, "f16045e365351271d01aba2b6c3a8db18f06cc58476a37240ff907a1a1cad868"),
+    (Body::ArcStr, 0xc3, "f8ca9e8cdfe48ce6aea15b3780c4de4e8037ba6b9dfd310fe07b3be946899fe1"),
+    (Body::OptionString, 0xd4, "1cf0b3371285052b999128d895156527a0c8cd52170684692b9dfbbcc86bbc03"),
+    (Body::Byte, 0xbf, "818bce4ac07c32517e0136e61eb83a6bdd8437af75163da90bad6e2ac4b3aff5"),
+    (Body::OptionU32, 0xd1, "f7c82fc01c506f8581dc190fe6c278a15d04aa80bec9f0f74983095f283e6a61"),
+    (Body::OptionU64, 0xdc, "beabb5d09e6dbe596af64e36c3eba8bd5daf9a11831ac72d29ef79264b2e5d96"),
+    (Body::Sync, 0x3728, "e994edc3b8644dd99c92ba1608f3763866fb42838b46a7d524dc85b9fb691b58"),
+];
+
+#[derive(Clone, Copy, PartialEq, Eq)]
+enum Body {
+    Consumer,
+    Snapshot,
+    Serialize,
+    Map,
+    Fields,
+    Properties,
+    Roles,
+    RoleClone,
+    ArcStr,
+    OptionString,
+    Byte,
+    OptionU32,
+    OptionU64,
+    Sync,
+    RoleIter,
+}
+
+/// The same edges as the 2.0.101989 call table, by role instead of RVA.
+#[rustfmt::skip]
+const EDGES_102170: [(Body, usize, Body); 13] = [
+    (Body::Consumer, 0x19f, Body::Snapshot),
+    (Body::Consumer, 0x1b5, Body::Serialize),
+    (Body::Snapshot, 0x48, Body::RoleIter),
+    (Body::Snapshot, 0x54, Body::Roles),
+    (Body::Roles, 0x30, Body::RoleClone),
+    (Body::Serialize, 0x4b, Body::Map),
+    (Body::Map, 0x91, Body::Fields),
+    (Body::Fields, 0x7c, Body::Properties),
+    (Body::Fields, 0x333, Body::OptionU64),
+    (Body::Properties, 0x13e, Body::ArcStr),
+    (Body::Properties, 0x168, Body::OptionString),
+    (Body::Properties, 0x41a, Body::Byte),
+    (Body::Properties, 0x5ee, Body::OptionU32),
+];
+
+/// Each schema key is loaded by one instruction inside a pinned body.
+#[rustfmt::skip]
+const KEYS_102170: [(Body, usize, &[u8]); 14] = [
+    (Body::Fields, 0x40, b"properties"),
+    (Body::Fields, 0xac, b"roles"),
+    (Body::Fields, 0x31e, b"joined_at_ms"),
+    (Body::Properties, 0xb4, b"id"),
+    (Body::Properties, 0x12c, b"name"),
+    (Body::Properties, 0x156, b"icon"),
+    (Body::Properties, 0x180, b"banner"),
+    (Body::Properties, 0x25d, b"owner_id"),
+    (Body::Properties, 0x294, b"description"),
+    (Body::Properties, 0x3d1, b"preferred_locale"),
+    (Body::Properties, 0x408, b"premium_tier"),
+    (Body::Properties, 0x476, b"vanity_url_code"),
+    (Body::Properties, 0x53a, b"verification_level"),
+    (Body::Properties, 0x5dc, b"premium_subscription_count"),
+];
+
+fn verify_102170(scan: &ReferenceScan<'_, '_>, store: &Metadata) -> Option<usize> {
+    if store.guilds != 0xbde8
+        || store.channels != 0x3af0
+        || store.channel_id != 0x58
+        || store.guild_tag != 0
+        || store.guild_id != 8
+    {
+        return None;
+    }
+    let hash = call(scan, store.guild_lookup, 0x3a)?;
+    let equal = call(scan, store.guild_lookup, 0xa8)?;
+    let digest = |body| BODIES_102170.iter().find(|entry| entry.0 == body);
+    let unique = |target: usize, accept: &dyn Fn(usize) -> bool| {
+        let mut found: Vec<_> = scan
+            .code_refs(target..target + 1)
+            .into_iter()
+            .map(|reference| reference.function)
+            .filter(|&function| accept(function))
+            .collect();
+        found.sort_unstable();
+        found.dedup();
+        match found.as_slice() {
+            [one] => Some(*one),
+            _ => None,
+        }
+    };
+    let whole = |address: usize, body: Body| {
+        let &(_, bytes, sha) = digest(body)?;
+        pinned(scan, address, bytes, sha)
+    };
+    // The Thread List Sync traversal is the only pinned caller of the guild
+    // getter at +0x28c1, and it reads the Store-proven channel getter.
+    let sync = unique(store.guild_lookup, &|function| {
+        call(scan, function, 0x28c1) == Some(store.guild_lookup)
+            && whole(function, Body::Sync).is_some()
+    })?;
+    if call(scan, sync, 0x3629)? != store.channel_lookup {
+        return None;
+    }
+    // The inline map consumer uses the getter's own hash and equality.
+    let consumer = unique(equal, &|function| {
+        call(scan, function, 0x72) == Some(hash)
+            && call(scan, function, 0xf7) == Some(equal)
+            && whole(function, Body::Consumer).is_some()
+    })?;
+    let mut found = vec![(Body::Consumer, consumer), (Body::Sync, sync)];
+    for (from, offset, to) in EDGES_102170 {
+        let source = found.iter().find(|entry| entry.0 == from)?.1;
+        let target = call(scan, source, offset)?;
+        match found.iter().find(|entry| entry.0 == to) {
+            Some(&(_, known)) if known != target => return None,
+            Some(_) => {}
+            None => found.push((to, target)),
+        }
+    }
+    let at = |body| found.iter().find(|entry| entry.0 == body).map(|entry| entry.1);
+    for &(body, bytes, sha) in &BODIES_102170 {
+        pinned(scan, at(body)?, bytes, sha)?;
+    }
+
+    // The same no-unwind role iterator constructor as 2.0.101989.
+    let role_iter = at(Body::RoleIter)?;
+    if !scan.is_code(role_iter)
+        || sha256(scan.read(role_iter, 0x39)?)
+            != "922581ad6126e3498ba334ec400752111c37d03ffa42e1a9c473833ac6621d31"
+    {
+        return None;
+    }
+    for (body, offset, key) in KEYS_102170 {
+        let start = at(body)?;
+        let bytes = digest(body)?.1;
+        let lines = phoenix_hook::x86::disasm(scan.read(start, bytes)?, start, usize::MAX);
+        let line = lines.iter().find(|line| line.addr == start + offset)?;
+        if !line.text.starts_with("lea ") || scan.read(line.target?, key.len())? != key {
             return None;
         }
     }

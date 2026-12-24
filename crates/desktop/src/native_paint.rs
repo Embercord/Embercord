@@ -59,13 +59,25 @@ pub(crate) fn current_image_call(scan: &ReferenceScan<'_, '_>) -> Option<ImageCa
         return None;
     };
     let image = reference.function;
+    // Official 2.0.101989 and 2.0.102170: the same Img paint layout, with the
+    // relocated renderer call re-pinned. The image body selects the build.
+    const BUILDS: [(&str, &str); 2] = [
+        (
+            "5349dee4a4a92f7a76c8c207e767f7b910576caba813d51699b973f04c14c938",
+            "41659a4ad4680b438616c04a8b689a0a3272280d9a7c34d06d81ecb7cc4d381f",
+        ),
+        (
+            "79cb08c98504f8259f23ada6751d2c4dac9f397d54bf1fb9cb83a83adcaa9bae",
+            "4c310f14f30c5cc0dbff005eb984618ebb64bb342e91b69a2b2991a857eb5075",
+        ),
+    ];
     if reference.line.addr != image.checked_add(0x64e)?
         || scan.function_bounds(image) != Some((image, image.checked_add(0x746)?))
-        || sha256(scan.read(image, 0x746)?)
-            != "5349dee4a4a92f7a76c8c207e767f7b910576caba813d51699b973f04c14c938"
     {
         return None;
     }
+    let body = sha256(scan.read(image, 0x746)?);
+    let &(_, renderer) = BUILDS.iter().find(|(digest, _)| *digest == body)?;
     // Img forwards the two live logical rectangles and its ready image to
     // Window. The renderer intersects the rectangles and reads the content
     // mask, or uses the logical viewport when the mask stack is empty.
@@ -74,7 +86,7 @@ pub(crate) fn current_image_call(scan: &ReferenceScan<'_, '_>) -> Option<ImageCa
         image,
         0x626,
         0x1f03,
-        "41659a4ad4680b438616c04a8b689a0a3272280d9a7c34d06d81ecb7cc4d381f",
+        renderer,
     )?;
     Some(ImageCall {
         site: image + 0x626,

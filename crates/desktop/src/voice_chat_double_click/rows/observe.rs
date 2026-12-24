@@ -1,7 +1,7 @@
 //! Passive development witness for the guarded retained row registration.
 
 use serde::{Deserialize, Serialize};
-use super::{REGISTER_ROW_CLICK, Site, hook_site};
+use super::{Profile, Site, hook_site};
 use crate::{
     native_layout_read::{pinned, pinned_call, read},
     reference_scan::ReferenceScan,
@@ -18,7 +18,11 @@ pub(super) struct Prepared {
     register: Site,
 }
 
-pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, renderer: usize) -> Option<Prepared> {
+pub(super) fn prepare(
+    scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
+    renderer: usize,
+) -> Option<Prepared> {
     let mut matched = None;
     for reference in scan.code_refs(renderer..renderer + 1) {
         let wrapper = reference.function;
@@ -38,7 +42,7 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, renderer: usize) -> Option<P
             return None;
         }
     }
-    let register = pinned_call(scan, renderer, 0x3e9a, 0xf4, REGISTER_ROW_CLICK)?;
+    let register = pinned_call(scan, renderer, 0x3e9a, 0xf4, p.register_row_click)?;
     Some(Prepared {
         render: [
             hook_site(scan, wrapper, first, renderer)?,

@@ -20,6 +20,7 @@ use phoenix_hook::{image::Image, x86};
 use std::{ffi::c_void, mem::MaybeUninit, ptr, sync::OnceLock};
 
 const VIEW: &[u8] = b"external/+desktop_crates+ld_desktop_src/misc/incubator/libdiscord/desktop/discord-desktop-media-viewer/src\\viewer\\view.rs";
+const RENDER: &str = "8426044f2c7447163f94d562436023b2902a3fc7225e7de788f5791456ffe8d7";
 const PLUGIN: &str = "ImageZoom";
 const ITEM_BYTES: usize = 0x220;
 const ACTION: u64 = 2;
@@ -163,6 +164,95 @@ pub(super) struct Prepared {
     checkmark: checkmark::Prepared,
 }
 
+/// 2.0.102170 bodies of the same functions, keyed by the 2.0.101989 digest
+/// they replace. Every size, call offset and data check is unchanged; the
+/// bodies missing here are byte-identical in both builds.
+const PHOENIX_102170: &[(&str, &str)] = &[
+    (
+        "8426044f2c7447163f94d562436023b2902a3fc7225e7de788f5791456ffe8d7",
+        "46b58eed99fa7b0ddb1e85d9840097d57cdb27e9a386598b899b60c72dd49ef1",
+    ), // render
+    (
+        "7b106f24585ad3db5b716a620d8ef973c825b62ca64defed77c82050d261eda3",
+        "82b826213cc5b1fed644a19ebf4c29d077f8cf48f4ee82b53af1e9898599b2f6",
+    ), // wrapper
+    (
+        "12e8054b101ec9aba0a89f03594c863f9bfff9a6ac66e1299f7482c6dbe5d839",
+        "7a8079d88179892aa1646a35d1110cf04c15c20c777cea301e017b837efd6b42",
+    ), // install
+    (
+        "b4fe39e542f57b545644c43f5f6f13f8a46afcd6a900a5d4f3ac3f739d81a7bc",
+        "df66d02463adb524f2ecfc7ad64425c131e45fcb84b148e61121bbe1b7ce7fdf",
+    ), // second capture
+    (
+        "6ed30196bae6e0c3cc4fa8b2cc046ad1032eb02437e591db13b682706f6528e0",
+        "733cdc8eb6dd51398e12f555bd87310ce50e3b524eabff3f0323f4171ddb4e9f",
+    ), // menu owner
+    (
+        "2eb65eb1d642999c74f8b9734f2191ed95e8de3d8b7402634f90f28e32edeaed",
+        "61426f791fc0a88d363c4b5c0cc089aaab08b9c798d814b91f15344e490a1f31",
+    ), // collect
+    (
+        "17e2634fea4eb0ee091dd343cfea11731c66acbc8945d6710127768658e18791",
+        "5574d8ae3a3bdd039d0efe6d28d43f13cc9d38005b4c00a72c812d064069a778",
+    ), // actions
+    (
+        "2655a59fd838b70678ca69e3db6e1f902e3c416e95c62929d1b986aabe194ce9",
+        "cf7cdd3900cee77930d11f8c1fcf327198a696c336024a05fc1596422c5a8529",
+    ), // copy
+    (
+        "d99e5b13362f67edbba6c3682f78ddb5116015f69c88049ccee976d4527abfbd",
+        "07e7bbb2949c8691b10242660e52f2550b8b348b3d18cd21244b2439e42fb622",
+    ), // target
+    (
+        "13f871accf684733c45025551e33f44c8face0aa835839dbc92b188c40cfd7bc",
+        "39fdcbfbe9b64998c13165d9e30270ecefdf8a6d58c47089d5f8d37dbc47e13f",
+    ), // popup capture
+    (
+        "7218b66e8d1665bf72c6588c88bb84bc30efb39dab178eafa3f87e2caa12822f",
+        "decb0176fde773dc6d95001493bac2405c4c41da254cb9f31b5f60708aff2b7c",
+    ), // popup
+    (
+        "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032",
+        "c5c3da9b2f0d43f451b1668f16cde0435c3e99e1e9ba1339115ade183ff6757e",
+    ), // project
+    (
+        "d4a970f3494702d306299c3f5fa645703b8a6f875cbecd79bc93fabdda88d4ca",
+        "33d491e61366253704a937a67a6496b8443aa1b128e54be2e112157ee3ae6a2f",
+    ), // copy handler
+    (
+        "059907a19793f5e17b45dcc5dfb749de1da90b1036cf8900f8506af481206cd7",
+        "05cbd8d3fdced603600205d374253a54759867f7bd75967f5171a7e7389d454a",
+    ), // register
+    (
+        "f3d74db87181b3203ca1f4f1cabf775eefb4d641ebe127dafca1798234a75f22",
+        "c567152c5bf7738c8423b1f0996662be758a34b272112b6310629b4797c48530",
+    ), // invoke
+    (
+        "e64d58e9560b52f7df4d8ac148ffa5a0a7120bffa51b5fc010cdfebeab87a1fa",
+        "49bfd61abc98405f37ab4c4a048e61b0aaa6b95596caac8942ddc36b4bfbcbea",
+    ), // queue
+    (
+        "6406a1d07cbcbd33679c6522f3d5ecc56cd35bfa8d71d10c2550e44b5987ddb7",
+        "c5ac04989a33cf748ca54b56cf100217ef5a9d8f1dd6eedaf16a6edb1b7a25b7",
+    ), // deferred
+    (
+        "4eb0567eddb72dde8a6a304244664976077c6d82391e1d3b5b40413677c8e992",
+        "3cb2ecef3b5e1b4efeea44cdb4aabeb446ab075bcc2cf862f6c7fdb5bc37395a",
+    ), // bridge
+    (
+        "0f5421f6cf3a8115eb17275c14bd29714c5fb06d4af4a015a7fbd045bf876de5",
+        "360de0c35a7de36e1d31dcbad7f7045e21e380e4f8ad038e20fbb9804d7ecf62",
+    ), // window update call
+];
+
+fn pick(profile: &[(&str, &'static str)], digest: &'static str) -> &'static str {
+    profile
+        .iter()
+        .find_map(|&(old, new)| (old == digest).then_some(new))
+        .unwrap_or(digest)
+}
+
 fn lea(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
     let line = x86::disasm(scan.read(site, 7)?, site, 1).pop()?;
     (line.len == 7 && line.text.starts_with("lea ")).then_some(line.target?)
@@ -188,6 +278,9 @@ pub(super) fn prepare(
         return None;
     };
     let render = reference.function;
+    // The source-anchored render names the build.
+    let newer = pinned(scan, render, 0x197a, pick(PHOENIX_102170, RENDER)).is_some();
+    let p: &[(&str, &str)] = if newer { PHOENIX_102170 } else { &[] };
     if reference.line.addr != render + 0x991
         || scan.read(lea(scan, render + 0x1438)?, 23)? != b"media-viewer-image-menu"
     {
@@ -197,23 +290,23 @@ pub(super) fn prepare(
         scan,
         render,
         0x197a,
-        "8426044f2c7447163f94d562436023b2902a3fc7225e7de788f5791456ffe8d7",
+        pick(p, RENDER),
     )?;
     let wrapper = pinned_call(
         scan,
         render,
         0x1454,
         0x1a0,
-        "7b106f24585ad3db5b716a620d8ef973c825b62ca64defed77c82050d261eda3",
+        pick(p, "7b106f24585ad3db5b716a620d8ef973c825b62ca64defed77c82050d261eda3"),
     )?;
     let install = pinned_call(
         scan,
         wrapper,
         0x18b,
         0x1a8,
-        "12e8054b101ec9aba0a89f03594c863f9bfff9a6ac66e1299f7482c6dbe5d839",
+        pick(p, "12e8054b101ec9aba0a89f03594c863f9bfff9a6ac66e1299f7482c6dbe5d839"),
     )?;
-    let owner = menu_owner(scan, install)?;
+    let owner = menu_owner(scan, p, install)?;
     let context = b"image-context";
     if scan.read(lea(scan, owner + 0x5fb)?, context.len())? != context
         || scan.read(owner + 0x609, 6)? != b"\x41\xb9\x0d\x00\x00\x00"
@@ -233,21 +326,21 @@ pub(super) fn prepare(
         groups,
         0xb0,
         0x9f,
-        "2eb65eb1d642999c74f8b9734f2191ed95e8de3d8b7402634f90f28e32edeaed",
+        pick(p, "2eb65eb1d642999c74f8b9734f2191ed95e8de3d8b7402634f90f28e32edeaed"),
     )?;
     let actions = pinned_call(
         scan,
         collect,
         0x70,
         0x5d3,
-        "17e2634fea4eb0ee091dd343cfea11731c66acbc8945d6710127768658e18791",
+        pick(p, "17e2634fea4eb0ee091dd343cfea11731c66acbc8945d6710127768658e18791"),
     )?;
     let copy = pinned_call(
         scan,
         actions,
         0x172,
         0x8e,
-        "2655a59fd838b70678ca69e3db6e1f902e3c416e95c62929d1b986aabe194ce9",
+        pick(p, "2655a59fd838b70678ca69e3db6e1f902e3c416e95c62929d1b986aabe194ce9"),
     )?;
     if call(scan, copy, 0x39)? != contribution.action.props_new
         || scan.read(lea(scan, actions + 0x18b)?, 10)? != b"copy-image"
@@ -261,7 +354,7 @@ pub(super) fn prepare(
         owner,
         0x5d7,
         0x1cc,
-        "d99e5b13362f67edbba6c3682f78ddb5116015f69c88049ccee976d4527abfbd",
+        pick(p, "d99e5b13362f67edbba6c3682f78ddb5116015f69c88049ccee976d4527abfbd"),
     )?;
     if !matches!(menu.insertion, super::locators::Insertion::Grow(grow)
         if call(scan, target, 0x101) == Some(grow))
@@ -273,14 +366,14 @@ pub(super) fn prepare(
         owner,
         0x5e4,
         0x76,
-        "13f871accf684733c45025551e33f44c8face0aa835839dbc92b188c40cfd7bc",
+        pick(p, "13f871accf684733c45025551e33f44c8face0aa835839dbc92b188c40cfd7bc"),
     )?;
     let popup = pinned_call(
         scan,
         owner,
         0x60f,
         0x364,
-        "7218b66e8d1665bf72c6588c88bb84bc30efb39dab178eafa3f87e2caa12822f",
+        pick(p, "7218b66e8d1665bf72c6588c88bb84bc30efb39dab178eafa3f87e2caa12822f"),
     )?;
     // This image popup projects the shared Action2 kind, checked and
     // dismissal fields into its native checkbox renderer.
@@ -289,9 +382,9 @@ pub(super) fn prepare(
         popup,
         0x115,
         0x28c1,
-        "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032",
+        pick(p, "fd75ceaf97a6aefde4aea1923037b02858bb98fd9b738d07b17e60ed76d46032"),
     )?;
-    verify_window_action(scan, copy, project, contribution.ui.window_update)?;
+    verify_window_action(scan, p, copy, project, contribution.ui.window_update)?;
     let address = owner + 0x5d7;
     let bytes: [u8; 5] = scan.read(address, 5)?.try_into().ok()?;
     (bytes[0] == 0xe8).then_some(())?;
@@ -311,6 +404,7 @@ fn jump(scan: &ReferenceScan<'_, '_>, site: usize) -> Option<usize> {
 // the same two counts and inline data as the shared Action2 allocation.
 fn verify_window_action(
     scan: &ReferenceScan<'_, '_>,
+    p: &[(&str, &'static str)],
     stock_copy: usize,
     project: usize,
     window_update: usize,
@@ -320,7 +414,7 @@ fn verify_window_action(
         stock_copy,
         0x46,
         0x6c,
-        "d4a970f3494702d306299c3f5fa645703b8a6f875cbecd79bc93fabdda88d4ca",
+        pick(p, "d4a970f3494702d306299c3f5fa645703b8a6f875cbecd79bc93fabdda88d4ca"),
     )?;
     if scan.read(stock_copy + 0x62, 8)? != b"\x48\xc7\x46\x08\x01\x00\x00\x00" {
         return None;
@@ -337,7 +431,7 @@ fn verify_window_action(
         wrap,
         0x4f,
         0xc1,
-        "059907a19793f5e17b45dcc5dfb749de1da90b1036cf8900f8506af481206cd7",
+        pick(p, "059907a19793f5e17b45dcc5dfb749de1da90b1036cf8900f8506af481206cd7"),
     )?;
     let table = lea(scan, register + 0x94)?;
     if scan.read_usize(table + 8)? != 0x20 || scan.read_usize(table + 0x10)? != 8 {
@@ -355,7 +449,7 @@ fn verify_window_action(
         once,
         0x29,
         0xf0,
-        "f3d74db87181b3203ca1f4f1cabf775eefb4d641ebe127dafca1798234a75f22",
+        pick(p, "f3d74db87181b3203ca1f4f1cabf775eefb4d641ebe127dafca1798234a75f22"),
     )?;
     let borrow = scan.read_usize(table + 0x20)?;
     if scan.read_usize(table + 0x28)? != borrow
@@ -372,7 +466,7 @@ fn verify_window_action(
         invoke,
         0xb0,
         0x80,
-        "e64d58e9560b52f7df4d8ac148ffa5a0a7120bffa51b5fc010cdfebeab87a1fa",
+        pick(p, "e64d58e9560b52f7df4d8ac148ffa5a0a7120bffa51b5fc010cdfebeab87a1fa"),
     )?;
     let defer = lea(scan, queue + 0x51)?;
     if scan.read_usize(defer + 8)? != 0x38 || scan.read_usize(defer + 0x10)? != 8 {
@@ -383,14 +477,14 @@ fn verify_window_action(
         scan,
         deferred,
         0x102,
-        "6406a1d07cbcbd33679c6522f3d5ecc56cd35bfa8d71d10c2550e44b5987ddb7",
+        pick(p, "6406a1d07cbcbd33679c6522f3d5ecc56cd35bfa8d71d10c2550e44b5987ddb7"),
     )?;
     let bridge = pinned_call(
         scan,
         deferred,
         0x23,
         0x58,
-        "4eb0567eddb72dde8a6a304244664976077c6d82391e1d3b5b40413677c8e992",
+        pick(p, "4eb0567eddb72dde8a6a304244664976077c6d82391e1d3b5b40413677c8e992"),
     )?;
     let update = lea(scan, bridge + 0x27)?;
     if call(scan, bridge, 0x38)? != window_update
@@ -403,12 +497,16 @@ fn verify_window_action(
         scan,
         scan.read_usize(update + 0x20)?,
         0xed,
-        "0f5421f6cf3a8115eb17275c14bd29714c5fb06d4af4a015a7fbd045bf876de5",
+        pick(p, "0f5421f6cf3a8115eb17275c14bd29714c5fb06d4af4a015a7fbd045bf876de5"),
     )?;
     Some(())
 }
 
-fn menu_owner(scan: &ReferenceScan<'_, '_>, install: usize) -> Option<usize> {
+fn menu_owner(
+    scan: &ReferenceScan<'_, '_>,
+    p: &[(&str, &'static str)],
+    install: usize,
+) -> Option<usize> {
     let first = capture_call(
         scan,
         install + 0xd2,
@@ -419,7 +517,7 @@ fn menu_owner(scan: &ReferenceScan<'_, '_>, install: usize) -> Option<usize> {
         scan,
         install + 0x148,
         0xc7,
-        "b4fe39e542f57b545644c43f5f6f13f8a46afcd6a900a5d4f3ac3f739d81a7bc",
+        pick(p, "b4fe39e542f57b545644c43f5f6f13f8a46afcd6a900a5d4f3ac3f739d81a7bc"),
     )?;
     let owner = call(scan, first, 0x1e)?;
     if call(scan, second, 0x5c)? != owner {
@@ -429,7 +527,7 @@ fn menu_owner(scan: &ReferenceScan<'_, '_>, install: usize) -> Option<usize> {
         scan,
         owner,
         0x7f5,
-        "6ed30196bae6e0c3cc4fa8b2cc046ad1032eb02437e591db13b682706f6528e0",
+        pick(p, "6ed30196bae6e0c3cc4fa8b2cc046ad1032eb02437e591db13b682706f6528e0"),
     )?;
     Some(owner)
 }

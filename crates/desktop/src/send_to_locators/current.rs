@@ -1,7 +1,77 @@
 //! Phoenix 2.0.101989 puts the unit worker's caller directly in the thread vtable.
 //! Keep the inlined folder lookup, capture transfer and packet release together.
+//! Phoenix 2.0.102170 keeps every offset, size and shared helper; only the
+//! worker, writer, folder lookup, factory, spawn and thread entry bodies moved.
 use super::*;
 use crate::native_layout_read::{call_at, pinned, pinned_call};
+
+type Witness = (usize, &'static str);
+
+pub(super) struct Profile {
+    worker: Witness,
+    writer: Witness,
+    lookup: Witness,
+    factory: Witness,
+    spawn: Witness,
+    entry: Witness,
+}
+
+pub(super) const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        worker: (
+            0x696,
+            "0bf4139e995bfd4755e9be2c4335df18c1b7d0e1de32cf6ec01211e5f48c61ad",
+        ),
+        writer: (
+            0x3bd,
+            "ca54827c5ca1f5fc096055a38404640f8a8ba1889b9a0ae9c658668bf397416f",
+        ),
+        lookup: (
+            0xa9,
+            "aecedb30efc4489b47c2727138fe2f00e6ec640a7cc7850f6814e39ba6ef5adb",
+        ),
+        factory: (
+            0x45d,
+            "e027b7c3ace96f0e47c53c74f44123fd91385f96d87153c647616d52bdc45d92",
+        ),
+        spawn: (
+            0xb1,
+            "0e8590cb29feb0a3d0ac92430975ef989d3fe5a8876348d910b9111c98c03ec6",
+        ),
+        entry: (
+            0x28f,
+            "c9c9f46715fa8d67c72c77d0546781a18651986446db3012f09a9fe5326584bb",
+        ),
+    },
+    // 2.0.102170
+    Profile {
+        worker: (
+            0x696,
+            "ebf624c310ea2e94df936e6aec403b6213937305d565bf90fc1e93a74f9692c8",
+        ),
+        writer: (
+            0x3bd,
+            "2a6809a75e9bc9c0371cdda198c222bbd560da647b939d32781fb03776e2ad00",
+        ),
+        lookup: (
+            0xa9,
+            "f2e622b139bd142a3b6b34d1deb01fee5757ea64181e456df04538804cf9075c",
+        ),
+        factory: (
+            0x45d,
+            "d3e17f3e541cceae81d2b992624f828dfe882a7874d9344b5f02808c844eaffb",
+        ),
+        spawn: (
+            0xb1,
+            "124f2255fc7776d9455f3cb566e66687348189871673d76fc346af1067a7c1e8",
+        ),
+        entry: (
+            0x28f,
+            "cb5266c75a5bc07c73b786910ea6a1537a0e07da0bd1082a479231816557aa18",
+        ),
+    },
+];
 
 fn direct_folder(lines: &[Line], folders: &[usize], api: usize) -> bool {
     lines.windows(6).any(|w| {
@@ -16,52 +86,43 @@ fn direct_folder(lines: &[Line], folders: &[usize], api: usize) -> bool {
     })
 }
 
+/// The pinned profile whose worker body this is, as an index into [`PROFILES`].
 pub(super) fn worker(
     s: &ReferenceScan<'_, '_>,
     start: usize,
     lines: &[Line],
     folders: &[usize],
     api: usize,
-) -> bool {
+) -> Option<usize> {
     // The client-switch worker has a separate second argument and no fallback.
-    has(lines, "mov [rbp+38h],rcx")
-        && has(lines, "mov rax,[rbp+38h]")
-        && direct_folder(lines, folders, api)
-        && pinned(
-            s,
-            start,
-            0x696,
-            "0bf4139e995bfd4755e9be2c4335df18c1b7d0e1de32cf6ec01211e5f48c61ad",
-        )
-        .is_some()
+    if !has(lines, "mov [rbp+38h],rcx")
+        || !has(lines, "mov rax,[rbp+38h]")
+        || !direct_folder(lines, folders, api)
+    {
+        return None;
+    }
+    PROFILES
+        .iter()
+        .position(|p| pinned(s, start, p.worker.0, p.worker.1).is_some())
 }
 
 pub(super) fn writer_lookup(
     s: &ReferenceScan<'_, '_>,
+    profile: usize,
     writer: usize,
     folders: &[usize],
     api: usize,
 ) -> bool {
-    pinned(
-        s,
-        writer,
-        0x3bd,
-        "ca54827c5ca1f5fc096055a38404640f8a8ba1889b9a0ae9c658668bf397416f",
-    )
-    .is_some()
-        && pinned_call(
-            s,
-            writer,
-            0x51,
-            0xa9,
-            "aecedb30efc4489b47c2727138fe2f00e6ec640a7cc7850f6814e39ba6ef5adb",
-        )
-        .and_then(|lookup| body(s, lookup))
-        .is_some_and(|lines| direct_folder(&lines, folders, api))
+    let p = &PROFILES[profile];
+    pinned(s, writer, p.writer.0, p.writer.1).is_some()
+        && pinned_call(s, writer, 0x51, p.lookup.0, p.lookup.1)
+            .and_then(|lookup| body(s, lookup))
+            .is_some_and(|lines| direct_folder(&lines, folders, api))
 }
 
 fn factory(
     s: &ReferenceScan<'_, '_>,
+    p: &Profile,
     start: usize,
     packet_drop: usize,
     thread_api: usize,
@@ -69,33 +130,17 @@ fn factory(
     // The factory allocates 10 words (align 8), then pairs that capture with
     // this vtable in the three-word thread argument. Its failure path releases
     // the same result packet as the invoked callback and uninvoked destructor.
-    pinned(
-        s,
-        start,
-        0x45d,
-        "e027b7c3ace96f0e47c53c74f44123fd91385f96d87153c647616d52bdc45d92",
-    )?;
+    pinned(s, start, p.factory.0, p.factory.1)?;
     if call_at(s, start + 0x30d)? != packet_drop {
         return None;
     }
-    let spawn = pinned_call(
-        s,
-        start,
-        0x2e2,
-        0xb1,
-        "0e8590cb29feb0a3d0ac92430975ef989d3fe5a8876348d910b9111c98c03ec6",
-    )?;
+    let spawn = pinned_call(s, start, 0x2e2, p.spawn.0, p.spawn.1)?;
     let lines = body(s, spawn)?;
     let entry = lines
         .iter()
         .find(|line| line.addr == spawn + 0x2c && line.text.starts_with("lea r8,["))?
         .target?;
-    pinned(
-        s,
-        entry,
-        0x28f,
-        "c9c9f46715fa8d67c72c77d0546781a18651986446db3012f09a9fe5326584bb",
-    )?;
+    pinned(s, entry, p.entry.0, p.entry.1)?;
     (has(&body(s, entry)?, "call qword ptr [rdi+18h]")
         && has(&lines, "mov r9,rbx")
         && calls(&lines).any(|target| target == thread_api))
@@ -104,6 +149,7 @@ fn factory(
 
 pub(super) fn site(
     s: &ReferenceScan<'_, '_>,
+    profile: usize,
     wrapper: usize,
     call: usize,
     worker: usize,
@@ -165,7 +211,7 @@ pub(super) fn site(
         if r.function.checked_add(0x29e) == Some(r.line.addr)
             && r.line.target == Some(table)
             && r.line.text.starts_with("lea rax,[")
-            && let Some(f) = factory(s, r.function, packet_drop, thread_api)
+            && let Some(f) = factory(s, &PROFILES[profile], r.function, packet_drop, thread_api)
         {
             factories.push(f);
         }

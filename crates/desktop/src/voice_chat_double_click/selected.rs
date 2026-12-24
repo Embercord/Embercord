@@ -19,6 +19,32 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>) -> Result<Prepared, String> 
         .ok_or_else(|| "selected voice channel Store projection could not be verified".into())
 }
 
+/// Indexed like `rows::PROFILES`: the build selected by the row renderer.
+/// 2.0.102170 keeps every offset and length here; relocated operands differ.
+struct Profile {
+    panel: &'static str,
+    getter: &'static str,
+    lock_slow: &'static str,
+    unlock_slow: &'static str,
+}
+
+const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        panel: "040ab5c5116af263f2cb848227099438dcbd318bcfc5ba40437b87d7a2248e5e",
+        getter: "a98db331d64f9c8ccf2fd60b0fd85dd4b53bd053c14db7732551391265a25b73",
+        lock_slow: "43dd8eced5f7297fd66ffc26ea0bc376424c447f7165411a3994c67e444eeab8",
+        unlock_slow: "7b9ddd55d65e481a2605c63e79966ae329063365d604569f7935c4fb66ba5600",
+    },
+    // 2.0.102170
+    Profile {
+        panel: "dc54ef673b8e9346c8ed8daf7ac47860dc0d2a1cc18869e4eb44b2edf217782d",
+        getter: "7dabe5e32254b0b7db1fbea6a391f8b45b11062f2bd982da390a60452e1831b8",
+        lock_slow: "3e9b9af1bec674ad069db1f42e6d08b76d0193e43a2f0a4f5fdbd4d8fed7fb4a",
+        unlock_slow: "e900c099c2ed4e04c1ddca4610a5850f39375880c4cddb3524828505446c34f3",
+    },
+];
+
 fn locate(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
     if Abi::of(scan) != Abi::Win64 || scan.pointer_width != 8 {
         return None;
@@ -30,6 +56,7 @@ fn locate(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
     let source = super::rows::locate_source(scan).ok()?;
     let row = source.render;
     let snapshot = source.selected_voice_snapshot;
+    let p = PROFILES.get(source.build)?;
 
     // The voice panel reads the two-register optional scalar from this getter.
     // It uses the same retained Arc slot for the ordinary Store read immediately
@@ -39,7 +66,7 @@ fn locate(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
         b"rtc-soundboard-new-sounds",
         0x4bb,
         0x136c,
-        "040ab5c5116af263f2cb848227099438dcbd318bcfc5ba40437b87d7a2248e5e",
+        p.panel,
     )?;
     let arc_slot = call(scan, panel, 0xe1)?;
     if call(scan, row, 0x33a2)? != arc_slot
@@ -61,7 +88,7 @@ fn locate(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
         panel,
         0x5d6,
         0x6a,
-        "a98db331d64f9c8ccf2fd60b0fd85dd4b53bd053c14db7732551391265a25b73",
+        p.getter,
     )?;
 
     // Both getters read the same +0x23f0/+0x23f8 pair under the same byte mutex.
@@ -72,14 +99,14 @@ fn locate(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
         getter,
         0x4a,
         0x533,
-        "43dd8eced5f7297fd66ffc26ea0bc376424c447f7165411a3994c67e444eeab8",
+        p.lock_slow,
     )?;
     let unlock_slow = pinned_call(
         scan,
         getter,
         0x60,
         0x2af,
-        "7b9ddd55d65e481a2605c63e79966ae329063365d604569f7935c4fb66ba5600",
+        p.unlock_slow,
     )?;
     if call(scan, snapshot, 0x68)? != lock_slow || call(scan, snapshot, 0x143)? != unlock_slow {
         return None;

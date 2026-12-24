@@ -4,6 +4,7 @@ use crate::{
     native_entities::{
         Downgrade, OwnedStrong, RawContext, RawEntity, StrongDrop, WeakContext, WeakDrop,
     },
+    command_runtime::official_locators::{Build, Digest},
     reference_scan::ReferenceScan,
 };
 use std::{cell::Cell, ffi::c_void, sync::OnceLock};
@@ -673,6 +674,24 @@ pub(crate) unsafe fn retain_current_child<T>(
     Ok(Some((retained, context)))
 }
 
+/// Exact compact PanesModel constructor and its pinned calls, indexed by [`Build`].
+const PRIMARY_CONSTRUCTOR: Digest = [
+    "b7ef0fe3d608dbcfb743f6d3d7da1e84590a39d3b725bdd65074bcdf218456d6",
+    "29845bffe53e73483b996989c0425f84f16b524743dfda388d3f45a4a8630349",
+];
+const PRIMARY_ENTITY: Digest = [
+    "6c4012166baf7a1125a6efe80b62a119f6b7932112f7da1c8542d3139acccebf",
+    "f91b10886fa00f8c7a61cf1214694cd50119d6f2dcf105910a2454de50c489a7",
+];
+const PRIMARY_WRAP: Digest = [
+    "d0284912aea16230269f34cf94d03612e1b74bf6633f23a20c2399432a007fde",
+    "cabee2586d71d90b9ba78b014d755f2a997ebb0d81db1fc90399a18b67098797",
+];
+const PRIMARY_TAIL: Digest = [
+    "43fd1f866bdd6405f117da3c65c40cbca7cabb9a8a8667b4ccfe289094a280ce",
+    "43fd1f866bdd6405f117da3c65c40cbca7cabb9a8a8667b4ccfe289094a280ce",
+];
+
 /// A checked primary PanesModel slot. It carries no native owner and reads only while
 /// the active Workspace is retained by the existing current-window owner traversal.
 #[derive(Serialize, Deserialize)]
@@ -709,31 +728,25 @@ impl OfficialPrimaryPane {
         // The current factory constructs an Entity32 first, wraps it in an
         // Arc48 and places the matching erased vtable inline in the PanesModel.
         // Verify the actual producer and both moves before borrowing Arc+10h.
-        if let Some(constructor) = crate::native_layout_read::checked_body(
-            scan,
-            model.model_constructor,
-            0x247,
-            "b7ef0fe3d608dbcfb743f6d3d7da1e84590a39d3b725bdd65074bcdf218456d6",
-        ) {
+        // The constructor body selects the signed build. Every call it makes must match
+        // that same build; 2.0.102170 only relocated the embedded addresses.
+        if let Some((build, constructor)) = Build::ALL.into_iter().find_map(|build| {
+            crate::native_layout_read::checked_body(
+                scan,
+                model.model_constructor,
+                0x247,
+                PRIMARY_CONSTRUCTOR[build as usize],
+            )
+            .map(|constructor| (build, constructor))
+        }) {
             use crate::native_layout_read::pinned_call;
-            let make = |offset, extent, hash| {
-                pinned_call(scan, model.model_constructor, offset, extent, hash).ok_or(error)
+            let make = |offset, extent, hash: Digest| {
+                pinned_call(scan, model.model_constructor, offset, extent, hash[build as usize])
+                    .ok_or(error)
             };
-            make(
-                0x4c,
-                0x2b7,
-                "6c4012166baf7a1125a6efe80b62a119f6b7932112f7da1c8542d3139acccebf",
-            )?;
-            make(
-                0x54,
-                0x76,
-                "d0284912aea16230269f34cf94d03612e1b74bf6633f23a20c2399432a007fde",
-            )?;
-            make(
-                0x92,
-                0x249,
-                "43fd1f866bdd6405f117da3c65c40cbca7cabb9a8a8667b4ccfe289094a280ce",
-            )?;
+            make(0x4c, 0x2b7, PRIMARY_ENTITY)?;
+            make(0x54, 0x76, PRIMARY_WRAP)?;
+            make(0x92, 0x249, PRIMARY_TAIL)?;
             let primary_table = constructor
                 .windows(4)
                 .find_map(|w| {
@@ -1026,3 +1039,18 @@ mod tests {
     }
 }
 
+
+#[cfg(test)]
+mod signed_primary_pane {
+    use super::*;
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_official_primary_pane() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let scan = ReferenceScan::new(file.image());
+        let pane = OfficialPrimaryPane::prepare(&scan).expect("primary PanesModel slot changed");
+        assert_eq!(scan.read_usize(pane.primary_table + 8), Some(size_of::<RawEntity>()));
+    }
+}

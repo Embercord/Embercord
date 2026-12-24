@@ -432,8 +432,8 @@ fn compact_profile(
         })
         .collect::<Vec<_>>();
     one("24/32/40 size table", &height_tables)?;
-    if current && hosted::renderer(image, render) {
-        hosted::validate(image, gpui, layout, &body)?;
+    if let Some(build) = current.then(|| hosted::renderer(image, render)).flatten() {
+        hosted::validate(image, build, gpui, layout, &body)?;
         return Ok(CompactButton {
             render,
             variant_field: layout.variant,
@@ -914,10 +914,10 @@ fn current_glyphs(
     if compact.variant_field != layout.variant || compact.size_field != layout.scale {
         return Err("current Button compact layout mismatch".into());
     }
-    if hosted::renderer(image, compact.render) {
+    if let Some(build) = hosted::renderer(image, compact.render) {
         let body = lines(image, compact.render).ok_or("hosted Button renderer unavailable")?;
-        hosted::validate(image, gpui, layout, &body)?;
-        return hosted::glyphs(image, gpui, &body);
+        hosted::validate(image, build, gpui, layout, &body)?;
+        return hosted::glyphs(image, build, gpui, &body);
     }
     let ([settings, info, close], document, chevron_right, mut chat) = current_icon_names(image)?;
     let body = lines(image, compact.render).ok_or("current Button renderer unmapped")?;
@@ -1009,4 +1009,25 @@ fn current_glyphs(
         chevron_right,
         chat,
     })
+}
+
+#[cfg(test)]
+mod signed_tests {
+    use super::*;
+    #[test]
+    #[ignore = "requires EMBERCORD_OFFLINE_PHOENIX pointing to the signed current file"]
+    fn signed_compact_button_and_chat_glyphs() {
+        let path = std::env::var("EMBERCORD_OFFLINE_PHOENIX").unwrap();
+        let bytes = std::fs::read(&path).unwrap();
+        let file = phoenix_sigs::file::BinaryFile::parse(&path, &bytes).unwrap();
+        let image = file.image();
+        let gpui = phoenix_sigs::desktop::gpui(image).unwrap();
+        let layout = phoenix_sigs::desktop::gpui_layouts(image, &gpui).unwrap();
+        let compact = compact(image, &gpui, &layout.button).expect("compact native Button");
+        let glyphs = glyphs(image, &gpui, &layout.button, &compact).expect("native Button glyphs");
+        // The chat bar button API requires the document glyph and the Medium preset.
+        assert!(glyphs.document.is_some());
+        assert!(glyphs.chat.calendar.is_some() && glyphs.chat.medium.is_some());
+        assert!(sidebar_icons(image).is_some());
+    }
 }

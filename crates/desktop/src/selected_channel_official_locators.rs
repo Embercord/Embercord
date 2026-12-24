@@ -266,8 +266,16 @@ pub fn locate_scanned(s: &ReferenceScan<'_, '_>) -> Result<Metadata, String> {
                         let Some(c) = body(s, constructor) else {
                             continue;
                         };
-                        let constructed = if current {
-                            current::constructed(s, constructor, &c, table, extent, model_tag)
+                        let constructed = if let Some(profile) = current {
+                            current::constructed(
+                                s,
+                                profile,
+                                constructor,
+                                &c,
+                                table,
+                                extent,
+                                model_tag,
+                            )
                         } else {
                             has(&c, &format!("mov byte ptr [r8+{}],2", operand(model_tag)))
                                 && has(&c, &format!("mov ecx,{}", operand(extent)))
@@ -314,8 +322,8 @@ pub fn locate_scanned(s: &ReferenceScan<'_, '_>) -> Result<Metadata, String> {
         service_type,
         service_getter,
         context_getter,
-    } = if current {
-        current::service(s, query, model_constructor, workspace_model_data)?
+    } = if let Some(profile) = current {
+        current::service(s, profile, query, model_constructor, workspace_model_data)?
     } else {
         legacy_service(s, query)?
     };

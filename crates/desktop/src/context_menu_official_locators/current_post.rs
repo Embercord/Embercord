@@ -3,6 +3,32 @@
 //! the ordinary chat converter. Neither converter reads a third argument.
 use super::*;
 
+/// Digests that differ between signed builds. 2.0.102170 keeps every size,
+/// call offset and instruction checked below; only relocated bodies differ.
+struct Profile {
+    copy_thread: &'static str,
+    map: &'static str,
+    fixed: &'static str,
+    dynamic: &'static str,
+    fixed_finish: &'static str,
+}
+
+const PHOENIX_101989: Profile = Profile {
+    copy_thread: "882dee02442cd1680f7f72b0dcacf39294b462d2aa82a35426cf5509c09558e3",
+    map: "ba706bb2d4b7e84745abc38c03f3b78137a4149ec5bf2e2229816ce67f1715f5",
+    fixed: "80ffb82155eb9d6d85f0fda2153cac4012323a4340e0b046e94d08dd221bf8c8",
+    dynamic: "8cf3986c78589c7f426e6d1a5d8cc032694b43d34009ed28bc65fa9239e6087f",
+    fixed_finish: "749b6b8cb8bb583ab4f23c5809bf698411d1aadb9d3b2b90d901c58ffe004b06",
+};
+
+const PHOENIX_102170: Profile = Profile {
+    copy_thread: "04f36ad81ae9564bd9e66c7a068b5e675ffd76da7a3dd50415e536d44350148f",
+    map: "361d01002ca764bb54938174beed9ad47be207ec64784dbe211b256b7c9fd793",
+    fixed: "ab250b47df428ac6466e39517c34385d431cb4a6e9325db838c2929f7ead4a6d",
+    dynamic: "5cd0b3d9fe4cb601d5f35cc5a73ed66bf5babe200ee7148d4282660f89a31ab7",
+    fixed_finish: "5dbc881d7e40f409c363075b9ba56bbaefd6d16e2b0b787ade7b9e80f4614c39",
+};
+
 pub(super) fn verify_forum_post_menus(
     s: &ReferenceScan<'_, '_>,
     menu: &Metadata,
@@ -18,16 +44,21 @@ pub(super) fn verify_forum_post_menus(
     let mut copies = Vec::new();
     for anchor in s.find_bytes(b"Copy Thread IDCOPY_ID_THREAD") {
         for r in s.code_refs(anchor..anchor + 1) {
-            if pinned(
-                r.function,
-                179,
-                "882dee02442cd1680f7f72b0dcacf39294b462d2aa82a35426cf5509c09558e3",
-            ) {
-                copies.push(r.function);
+            for profile in [&PHOENIX_101989, &PHOENIX_102170] {
+                if pinned(r.function, 179, profile.copy_thread) {
+                    copies.push((r.function, profile));
+                }
             }
         }
     }
-    let copy_thread = unique(copies, "current Copy Thread ID item")?;
+    copies.sort_unstable_by_key(|&(f, _)| f);
+    copies.dedup_by_key(|&mut (f, _)| f);
+    let [(copy_thread, p)] = copies[..] else {
+        return Err(fail(&format!(
+            "current Copy Thread ID item: {} candidates",
+            copies.len()
+        )));
+    };
     let callers = |f| {
         s.code_refs(f..f + 1)
             .into_iter()
@@ -45,11 +76,11 @@ pub(super) fn verify_forum_post_menus(
     if !pinned(
         map,
         2202,
-        "ba706bb2d4b7e84745abc38c03f3b78137a4149ec5bf2e2229816ce67f1715f5",
+        p.map,
     ) || !pinned(
         fixed,
         2447,
-        "80ffb82155eb9d6d85f0fda2153cac4012323a4340e0b046e94d08dd221bf8c8",
+        p.fixed,
     ) || map_copy != map + 0x559
         || fixed_copy != fixed + 0x848
     {
@@ -61,7 +92,7 @@ pub(super) fn verify_forum_post_menus(
     if !pinned(
         dynamic,
         325,
-        "8cf3986c78589c7f426e6d1a5d8cc032694b43d34009ed28bc65fa9239e6087f",
+        p.dynamic,
     ) || map_call != dynamic + 0x10d
     {
         return Err(fail("current post menu iterator owner"));
@@ -93,7 +124,7 @@ pub(super) fn verify_forum_post_menus(
         || !pinned(
             a.1,
             464,
-            "749b6b8cb8bb583ab4f23c5809bf698411d1aadb9d3b2b90d901c58ffe004b06",
+            p.fixed_finish,
         )
     {
         return Err(fail("post menu output conversion"));

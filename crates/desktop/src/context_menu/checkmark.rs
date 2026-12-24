@@ -16,6 +16,41 @@ const KIND_AND_CHECKED: usize = 0x20 + 0x1e0;
 const CLOSE_AFTER_ACTION: usize = 0x20 + 0x1e6;
 const SUPPRESS_DISMISSAL: usize = 0x20 + 0x1ec;
 
+/// Digests that differ between signed builds. 2.0.102170 keeps every size,
+/// call offset and jump table of 2.0.101989; only relocated bodies differ.
+struct Profile {
+    builder: &'static str,
+    action: &'static str,
+    opener: &'static str,
+    convert: &'static str,
+    project: &'static str,
+    build: &'static str,
+    render: &'static str,
+    checkbox: &'static str,
+}
+
+const PHOENIX_101989: Profile = Profile {
+    builder: "6b15e76feb5dbdaeb79206a8a2958f43ca8b6200ef67b44644dee11543ab1d79",
+    action: "bc01a25561d67b054a5b2585c1e6761341136895f1562e5a586e334bd502ade3",
+    opener: "42e5f22c0a2eb4ba160f94c8b530b1c692726cd0cb694827297a5434848f15c4",
+    convert: "6b969dab65f130a4f0da526c527d8c3329e379a50bd7e634f1c7ad9d667dbcc3",
+    project: "cd7718ad6c705960eb5dbae54908a3bfb74c47492f87570a5e51626ed4a790d3",
+    build: "50422a38eb3ffaa44992a121dc5937965dd498d5c35edfd2c8e3cb7d2f63ad16",
+    render: "27828e6a8ff8ce6d58a716cb635193b5203d6116761442ae255d05fd0b86400e",
+    checkbox: "e6b0b6bad46c4a32ef67180394f714f6af732c00420acdc11f1e6ca7a9687801",
+};
+
+const PHOENIX_102170: Profile = Profile {
+    builder: "1cbe0a620ba01458520eb2c2b7ded6cfce6379fe6cb8dabd0ec7e02c68c47985",
+    action: "c0dd9abe395a0d7483628888e73373f5f3d039b4250645d046f457a5e86df7e3",
+    opener: "938fda8df530581aeb9ab6efa9f4913ed37f85b8d91677705ddf442861e751ca",
+    convert: "77d8479c9dffd282636abf4ebfd2c1fb30f4f7ab126bcae55454aee27053c05e",
+    project: "f0d4061c025ece1113073375fcef27bc5e8178dd0f57a34118a9924e4e82ca84",
+    build: "25c8cc049f0e9118abd13aae494027e592e8f7bcd47b677192224d0170817929",
+    render: "0b83252490843ffb89579d71bb66ad919e8809e40adf86d59dfcfd301fb4f456",
+    checkbox: "9f9a091cbf0de90c8ab62402503683efa43e5ac8796e989194d28579e231a1d3",
+};
+
 #[derive(Serialize, Deserialize)]
 #[serde(deny_unknown_fields)]
 pub(crate) struct Prepared(());
@@ -24,10 +59,12 @@ pub(crate) fn prepare(scan: &ReferenceScan<'_, '_>) -> Option<Prepared> {
     if scan.pointer_width != 8 || x86::Abi::of(scan) != x86::Abi::Win64 {
         return None;
     }
-    verify_constructor(scan)?;
-    verify_conversion(scan)?;
-    verify_checkbox(scan)?;
-    Some(Prepared(()))
+    [&PHOENIX_101989, &PHOENIX_102170].into_iter().find_map(|p| {
+        verify_constructor(scan, p)?;
+        verify_conversion(scan, p)?;
+        verify_checkbox(scan, p)?;
+        Some(Prepared(()))
+    })
 }
 
 impl Prepared {
@@ -64,13 +101,13 @@ impl Prepared {
     }
 }
 
-fn verify_constructor(scan: &ReferenceScan<'_, '_>) -> Option<()> {
+fn verify_constructor(scan: &ReferenceScan<'_, '_>, p: &Profile) -> Option<()> {
     let copy = literal_site(
         scan,
         b"CopyCOPYcopySearch with Google",
         0x265,
         0x3027,
-        "6b15e76feb5dbdaeb79206a8a2958f43ca8b6200ef67b44644dee11543ab1d79",
+        p.builder,
     )?;
     let wrapper = pinned_call(
         scan,
@@ -84,7 +121,7 @@ fn verify_constructor(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         wrapper,
         0xc2,
         0x80,
-        "bc01a25561d67b054a5b2585c1e6761341136895f1562e5a586e334bd502ade3",
+        p.action,
     )?;
     // The constructor stamps tag 2 and moves 0x1f0 bytes to Item + 0x20.
     // Its leaf writes two scalar parameters to props + 0x1e0 and + 0x1e1.
@@ -94,7 +131,7 @@ fn verify_constructor(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         .then_some(())
 }
 
-fn verify_conversion(scan: &ReferenceScan<'_, '_>) -> Option<()> {
+fn verify_conversion(scan: &ReferenceScan<'_, '_>, p: &Profile) -> Option<()> {
     let mut openers = scan
         .source_code_refs(WORKSPACE_MENU, 931, 30)
         .into_iter()
@@ -107,7 +144,7 @@ fn verify_conversion(scan: &ReferenceScan<'_, '_>) -> Option<()> {
                 scan,
                 function,
                 0x2ae,
-                "42e5f22c0a2eb4ba160f94c8b530b1c692726cd0cb694827297a5434848f15c4",
+                p.opener,
             )
             .is_some()
         });
@@ -120,7 +157,7 @@ fn verify_conversion(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         open,
         0x6c,
         0xd29,
-        "6b969dab65f130a4f0da526c527d8c3329e379a50bd7e634f1c7ad9d667dbcc3",
+        p.convert,
     )?;
     // The converter carries both stock dismissal predicates to the Window
     // action. Each includes the close-after-action override for a checkbox.
@@ -151,7 +188,7 @@ fn verify_conversion(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         convert,
         0x5cf,
         0x4d8,
-        "cd7718ad6c705960eb5dbae54908a3bfb74c47492f87570a5e51626ed4a790d3",
+        p.project,
     )?;
     let kinds = lea(scan, project.checked_add(0x18c)?)?;
     if branch(scan, kinds, CHECKBOX)? != project.checked_add(0x19c)? {
@@ -164,19 +201,19 @@ fn verify_conversion(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         project,
         0x368,
         0x1e76,
-        "50422a38eb3ffaa44992a121dc5937965dd498d5c35edfd2c8e3cb7d2f63ad16",
+        p.build,
     )?;
     let kinds = lea(scan, build.checked_add(0x386)?)?;
     (branch(scan, kinds, CHECKBOX)? == build.checked_add(0x598)?).then_some(())
 }
 
-fn verify_checkbox(scan: &ReferenceScan<'_, '_>) -> Option<()> {
+fn verify_checkbox(scan: &ReferenceScan<'_, '_>, p: &Profile) -> Option<()> {
     let render = literal_site(
         scan,
         b"menu-check",
         0x3ffd,
         0x7548,
-        "27828e6a8ff8ce6d58a716cb635193b5203d6116761442ae255d05fd0b86400e",
+        p.render,
     )?;
     // Kind 1 selects the menu-check branch. It reads the final checked byte
     // and passes it unchanged as the checkbox renderer's second argument.
@@ -189,7 +226,7 @@ fn verify_checkbox(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         render,
         0x4044,
         0x1e6,
-        "e6b0b6bad46c4a32ef67180394f714f6af732c00420acdc11f1e6ca7a9687801",
+        p.checkbox,
     )?;
     (scan.read(lea(scan, checkbox.checked_add(0x148)?)?, 8)? == b"checkbox").then_some(())
 }

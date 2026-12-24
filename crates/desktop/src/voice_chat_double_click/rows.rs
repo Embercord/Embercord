@@ -14,13 +14,93 @@ use std::{ffi::c_void, sync::OnceLock};
 mod observe;
 
 const HOVER_ID: &[u8] = b"vc-row-hovered";
-const RENDER: &str = "8fbbaae4ab07e026a508b083366407a6b9403208f23fba95646cd2c5b4582640";
-const REGISTER_PREFETCH: &str = "82405795bdf3cb241b2abff0c539db00d42a55d8b1c979758ca30b20bdd504e4";
 const PREFETCH: &str = "4e7e5909ee95742447bafd796aef46a8173f090489a46b8cd87817c5f38c868d";
-const SELECTED_VOICE: &str = "b8760659e18b720e397a48b89f8678494825bf18d60d0ffe01bd551fd7104fe8";
+
+/// Phoenix 2.0.102170 keeps every code address, length and offset checked
+/// here. Only bodies with relocated data operands differ. The profile is
+/// selected by the row renderer and used for every later step.
+pub(super) struct Profile {
+    render: &'static str,
+    register_prefetch: &'static str,
+    selected_voice: &'static str,
+    mana_actions: &'static str,
+    mana_row_handler: &'static str,
+    mana_workspace_handler: &'static str,
+    register_row_click: &'static str,
+    row_click_update: &'static str,
+    row_workspace_handler: &'static str,
+    channel_tab_from_click: &'static str,
+    row_focus: &'static str,
+    scoped_reader: &'static str,
+    fallback_invoke: &'static str,
+    fallback_route: &'static str,
+    navigate_row: &'static str,
+    select_dispatch: &'static str,
+    voice_service: &'static str,
+    text_render: &'static str,
+    text_body: &'static str,
+    text_action: &'static str,
+    text_register: &'static str,
+    text_relay: &'static str,
+}
+
+pub(super) const PROFILES: [Profile; 2] = [
+    // 2.0.101989
+    Profile {
+        render: "8fbbaae4ab07e026a508b083366407a6b9403208f23fba95646cd2c5b4582640",
+        register_prefetch: "82405795bdf3cb241b2abff0c539db00d42a55d8b1c979758ca30b20bdd504e4",
+        selected_voice: "b8760659e18b720e397a48b89f8678494825bf18d60d0ffe01bd551fd7104fe8",
+        mana_actions: "cbad537383a618bc0e9544fc3764ea7be7780490e481e4c2a43bbad2536e987f",
+        mana_row_handler: "8ab38161d9aa58aa2c388e351b58b6d011db27574b5f9775025264e889d61c1e",
+        mana_workspace_handler: "0fa093d53762ae48c28ee4bd3d3549c9718fc86b6efa146285f346b8b2a6e42a",
+        register_row_click: "38db9070fe3ac3686e76b752b755e6b0bd210eda610c17c063dd779f47c997ad",
+        row_click_update: "1ba88e1dbb9e4aa78a367aadd81adf4c56cb1c4f0964e4ce4314706ade2056a9",
+        row_workspace_handler: "bbf309b4d8406d6fc66b27c596f6faec8aa1b5306e847a6ae4ef6c750c4d91f8",
+        channel_tab_from_click: "0b96127a62d487617bb258bada11a2112ed23accdd67248bebeb223b6608e07e",
+        row_focus: "ea1b8b013200c4582253891cdc616427c6ee4e017fa28b33242e41303888d96b",
+        scoped_reader: "65c0d88bdb81bfede6132e51064dbc1c387eff5e58b8ec39de106388bac3151b",
+        fallback_invoke: "b57c4eca190376a567a9e9b210b54327125547046e46ccfdaccc08e74a314336",
+        fallback_route: "bcf5987885aafe7bae9b563047f0068a6ae6e46e8d5e3ef49305974bf03da231",
+        navigate_row: "2b4a21642c9e2af916000cbfd0918ad587e04a7ee2bd4c35f7049d9ae94016b0",
+        select_dispatch: "b13963d20d253879a5dcbb12d7312aab5e33b343cd54060aac2b3d8e0f21ca0b",
+        voice_service: "83049498abc57e7916b545e0128193b9ef17b709e60b5612d3872020ed740f1a",
+        text_render: "182e41085a0b0cd3e83d6a01fcd804cb80df9460b6085ea32eb30e2efc744195",
+        text_body: "fbfa4b67764bd3376613c0436c1d95c9aeb39e8a2068caf3f8a9b194ac6bf342",
+        text_action: "aaa5816f0a5ad4bfb7b6a0a5151e7831dc54014da0d332f7d8f80a1b57b94827",
+        text_register: "aa0d3bdfdd8b5351bdd65be92d86e65cde375f24bfa12be4144540516954faa6",
+        text_relay: "830941a6be946928d904914162ca65f7cfa8433656d82b4a957d763fa18b9eb8",
+    },
+    // 2.0.102170
+    Profile {
+        render: "b8d8566da00b9c160e9071ca35093960ca6d5372537c1bfa60f2a1856974c9a0",
+        register_prefetch: "c79f58c4123c6f5c07cedc996c0851cde237473b06eade55b70e1cf0efcab6f2",
+        selected_voice: "a839750802f247826998ae7855f39ca7e36113a72da47faf23a355d7faaf2abc",
+        mana_actions: "7c1b783100edb59d0e6a3658546c46c8b925eeb14323a294ada9858e0c57fe48",
+        mana_row_handler: "c99d094c4cba7fe98209f45838ed06604800313d3ad8ff9dcbc71c2f385cadf3",
+        mana_workspace_handler: "a3c7c20f1ed28b3cf2d60d7340b3cc3c3a7554f356bed5b0c7456128b46435aa",
+        register_row_click: "91e509737817d1b431d3c7a93ae6c4711a40831c1b5e30e29be00027f7139400",
+        row_click_update: "b7e230b810bffed8f693cf4e86d9126a80d4d4f2035068e285de9a6647c557f5",
+        row_workspace_handler: "3f1553729f2691343cd6ae887b6a4326a02de4893d018df39bfaaf4799c14fe8",
+        channel_tab_from_click: "9b0f1c67b0f98d478de6131c9262df6104ad5bf57de83b5d44982a755c81ee6d",
+        row_focus: "564bbce9fc326d81436505d6ce1cde8fde4d49578e87edb89b49a916d91df442",
+        scoped_reader: "5a60e7c5be1c6a6bda4d665c8ecabf7199680b02382f1ef6129eebf27fc19612",
+        fallback_invoke: "e3d2f7b5e3f94f34a6449396ea800b77e809afcd3ad4af7e4016c2f031e5c9fe",
+        fallback_route: "a1d33d7c0e957313c189816b78e4e545a2df5f8c82c3971019b243635632b688",
+        navigate_row: "8f6f869c6724138291ee50848b69f7c44fa5938c2a59e91b1ec2bf9452468818",
+        select_dispatch: "26a6aa4def0f657747dd268a8f9acdd9656279de6dd71d61f0b9954d8a86b751",
+        voice_service: "5844b278bf69aed5b90f15617aa7fa38ac2e844002a2960a2b3ae651d6507399",
+        text_render: "555f5d91ad7bee328e4517726d1a1f0000a4ca8ab58ee36578ead56b1ec8526e",
+        text_body: "50b992a236bb0d58fb96969f7f66a5571f320ad1efdc8f0d8c22ed4b4a10f18a",
+        text_action: "858f06959b9b4fa27790c2bb1fada45603f82ae010cb59a1dedccd3cc40ba86f",
+        text_register: "3bc28f8610f77dfd3e8c3476c52e19e5e19eb896739862ab87a8577cd1ad0d54",
+        text_relay: "1b3860f2d8b0ee7934968531fcf12b56c877ad19f2668d96bee134aa82664349",
+    },
+];
 
 #[derive(Debug, PartialEq, Eq)]
 pub(super) struct RowSource {
+    /// Index into `PROFILES` of the build whose renderer matched.
+    pub build: usize,
     pub render: usize,
     pub selected_voice_snapshot: usize,
 }
@@ -37,12 +117,18 @@ pub(super) fn locate_source(scan: &ReferenceScan<'_, '_>) -> Result<RowSource, S
             let render = reference.function;
             if reference.line.addr.checked_sub(render) != Some(0x4826)
                 || reference.line.target != Some(anchor)
-                || pinned(scan, render, 0x6441, RENDER).is_none()
             {
                 continue;
             }
-            if let Some(selected_voice_snapshot) = verify_source(scan, render) {
+            let Some(build) = PROFILES
+                .iter()
+                .position(|p| pinned(scan, render, 0x6441, p.render).is_some())
+            else {
+                continue;
+            };
+            if let Some(selected_voice_snapshot) = verify_source(scan, &PROFILES[build], render) {
                 candidates.push(RowSource {
+                    build,
                     render,
                     selected_voice_snapshot,
                 });
@@ -60,7 +146,7 @@ pub(super) fn locate_source(scan: &ReferenceScan<'_, '_>) -> Result<RowSource, S
     ))
 }
 
-fn verify_source(scan: &ReferenceScan<'_, '_>, render: usize) -> Option<usize> {
+fn verify_source(scan: &ReferenceScan<'_, '_>, p: &Profile, render: usize) -> Option<usize> {
     // Voice (2) and stage (13) take the same branch into the hover identity.
     if scan.read(render + 0x474a, 14)?
         != [
@@ -72,7 +158,7 @@ fn verify_source(scan: &ReferenceScan<'_, '_>, render: usize) -> Option<usize> {
     // The listener registration receives the local channel ID in R8 and
     // the primary button (2) in DL. The callback's target only prefetches.
     let register = call(scan, render, 0x5119)?;
-    pinned(scan, register, 0xaa, REGISTER_PREFETCH)?;
+    pinned(scan, register, 0xaa, p.register_prefetch)?;
     let table_instruction = register + 0x45;
     let table = scan.read(table_instruction, 7).and_then(|code| {
         let line = phoenix_hook::x86::disasm(code, table_instruction, 1)
@@ -90,24 +176,13 @@ fn verify_source(scan: &ReferenceScan<'_, '_>, render: usize) -> Option<usize> {
     pinned(scan, callback, 0x7d, PREFETCH)?;
 
     let snapshot = call(scan, render, 0x33d0)?;
-    pinned(scan, snapshot, 0x14a, SELECTED_VOICE)?;
+    pinned(scan, snapshot, 0x14a, p.selected_voice)?;
     Some(snapshot)
 }
 
 const MANA_REGISTER: &str = "716db8d6cf9da42721c7a0e8d09c5bd6b109f4602cc3ffe59ea59db7fb28f3a7";
-const MANA_ACTIONS: &str = "cbad537383a618bc0e9544fc3764ea7be7780490e481e4c2a43bbad2536e987f";
-const MANA_ROW_HANDLER: &str = "8ab38161d9aa58aa2c388e351b58b6d011db27574b5f9775025264e889d61c1e";
-const MANA_WORKSPACE_HANDLER: &str =
-    "0fa093d53762ae48c28ee4bd3d3549c9718fc86b6efa146285f346b8b2a6e42a";
-const REGISTER_ROW_CLICK: &str = "38db9070fe3ac3686e76b752b755e6b0bd210eda610c17c063dd779f47c997ad";
 const ROW_CLICK_ONCE: &str = "996fc500f79a21ebb446ff0900d5c5c1e9f22fbe03c0f3ea175678965e0fb7fa";
 const ROW_CLICK_ROUTE: &str = "788f00dd66d3a0f800b7634627cfcd0161a3068bf8ac7664413e8de9db26e366";
-const ROW_CLICK_UPDATE: &str = "1ba88e1dbb9e4aa78a367aadd81adf4c56cb1c4f0964e4ce4314706ade2056a9";
-const ROW_WORKSPACE_HANDLER: &str =
-    "bbf309b4d8406d6fc66b27c596f6faec8aa1b5306e847a6ae4ef6c750c4d91f8";
-const CHANNEL_TAB_FROM_CLICK: &str =
-    "0b96127a62d487617bb258bada11a2112ed23accdd67248bebeb223b6608e07e";
-const ROW_FOCUS: &str = "ea1b8b013200c4582253891cdc616427c6ee4e017fa28b33242e41303888d96b";
 const VOICE_LOOKUP: &str = "d23281ceef787922063e32453c1e63a23495103634396f5f823cafdfafbc1698";
 const MANA_REGISTER_PREFIX: &[u8] = &[
     0x55, 0x41, 0x57, 0x41, 0x56, 0x41, 0x55, 0x41, 0x54, 0x56, 0x57, 0x53, 0x48, 0x81, 0xec, 0xa8,
@@ -132,12 +207,13 @@ pub(super) struct Prepared {
 
 pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, downgrade: usize) -> Result<Prepared, String> {
     let source = locate_source(scan)?;
-    let (retained, event) = locate_retained_click(scan, source.render, downgrade)
+    let p = &PROFILES[source.build];
+    let (retained, event) = locate_retained_click(scan, p, source.render, downgrade)
         .ok_or("retained guild channel row activation did not validate")?;
     let candidates = scan
         .find_bytes(MANA_REGISTER_PREFIX)
         .into_iter()
-        .filter_map(|register| locate_mana_click(scan, register, downgrade))
+        .filter_map(|register| locate_mana_click(scan, p, register, downgrade))
         .collect::<Vec<_>>();
     let [(mana, mana_event)] = candidates.as_slice() else {
         return Err(format!(
@@ -145,15 +221,17 @@ pub(super) fn prepare(scan: &ReferenceScan<'_, '_>, downgrade: usize) -> Result<
             candidates.len()
         ));
     };
-    if mana.address == retained.address || *mana_event != event || !scoped_click_valid(scan, event)
+    if mana.address == retained.address
+        || *mana_event != event
+        || !scoped_click_valid(scan, p, event)
     {
         return Err("guild channel row activations disagree on the stock click inputs".into());
     }
-    verify_mana_text_renderer(scan).ok_or("Mana text channel row did not validate")?;
+    verify_mana_text_renderer(scan, p).ok_or("Mana text channel row did not validate")?;
     #[cfg(feature = "native-development-hooks")]
     let observation = if super::recorder::requested() {
         Some(
-            observe::prepare(scan, source.render)
+            observe::prepare(scan, p, source.render)
                 .ok_or("guild voice row render did not validate")?,
         )
     } else {
@@ -200,7 +278,7 @@ fn row_listener(
 // Both row listeners obtain a temporary copy of the active GPUI click
 // before their Workspace updates. Use the same accessor while handling
 // a synchronous typed message action which carries no event of its own.
-fn scoped_click_valid(scan: &ReferenceScan<'_, '_>, entry: usize) -> bool {
+fn scoped_click_valid(scan: &ReferenceScan<'_, '_>, p: &Profile, entry: usize) -> bool {
     let Some(leaf) = scan.read(entry, 12) else {
         return false;
     };
@@ -219,7 +297,7 @@ fn scoped_click_valid(scan: &ReferenceScan<'_, '_>, entry: usize) -> bool {
         scan,
         reader,
         0x191,
-        "65c0d88bdb81bfede6132e51064dbc1c387eff5e58b8ec39de106388bac3151b",
+        p.scoped_reader,
     )
     .is_some()
         && scan.read(reader + 0x158, 6) == Some(&[0x88, 0x5e, 0x2e, 0x48, 0x89, 0xf0][..])
@@ -242,6 +320,7 @@ fn hook_site(
 
 fn locate_mana_click(
     scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
     register: usize,
     downgrade: usize,
 ) -> Option<(Site, usize)> {
@@ -249,23 +328,23 @@ fn locate_mana_click(
     // function pointer. Action 1 reconstructs the live completed click.
     pinned(scan, register, 0x1f7, MANA_REGISTER)?;
     let relay = rip_lea(scan, register + 0x19b)?;
-    pinned(scan, relay, 0xab8, MANA_ACTIONS)?;
+    pinned(scan, relay, 0xab8, p.mana_actions)?;
     let action_table = rip_lea(scan, relay + 0x78)?;
     let action_offset = i32::from_le_bytes(scan.read(action_table + 4, 4)?.try_into().ok()?);
     if action_table.checked_add_signed(action_offset as isize)? != relay + 0x685 {
         return None;
     }
 
-    let update = pinned_call(scan, relay, 0x6ca, 0x9c, MANA_ROW_HANDLER)?;
+    let update = pinned_call(scan, relay, 0x6ca, 0x9c, p.mana_row_handler)?;
     let listener = row_listener(scan, update, 0x4b, 0x3a)?;
-    pinned(scan, listener, 0x213, MANA_WORKSPACE_HANDLER)?;
+    pinned(scan, listener, 0x213, p.mana_workspace_handler)?;
     // The callback builds its Context with the shared retaining downgrade.
     // The tab helper runs only with a scoped ClickEvent. Plain activation
     // can still navigate with the absent sentinel, so gate its direct call.
     if call(scan, listener, 0x8b)? != downgrade {
         return None;
     }
-    pinned_call(scan, listener, 0xc6, 0x318, ROW_FOCUS)?;
+    pinned_call(scan, listener, 0xc6, 0x318, p.row_focus)?;
     let navigate = pinned_call(
         scan,
         listener,
@@ -286,12 +365,13 @@ fn locate_mana_click(
 
 fn locate_retained_click(
     scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
     render: usize,
     downgrade: usize,
 ) -> Option<(Site, usize)> {
     // The same renderer supplies both the row ID and route kind to the
     // completed activation Rc. Follow both call forms from its vtable.
-    let register = pinned_call(scan, render, 0x3e9a, 0xf4, REGISTER_ROW_CLICK)?;
+    let register = pinned_call(scan, render, 0x3e9a, 0xf4, p.register_row_click)?;
     let table = rip_lea(scan, register + 0xb8)?;
     if scan.read_usize(table + 8)? != 0x30 || scan.read_usize(table + 16)? != 8 {
         return None;
@@ -315,7 +395,7 @@ fn locate_retained_click(
         return None;
     }
 
-    let update = pinned_call(scan, route, 0x33, 0x179, ROW_CLICK_UPDATE)?;
+    let update = pinned_call(scan, route, 0x33, 0x179, p.row_click_update)?;
     let fallback = pinned_call(
         scan,
         route,
@@ -328,31 +408,35 @@ fn locate_retained_click(
         fallback,
         0x49,
         0x6a,
-        "b57c4eca190376a567a9e9b210b54327125547046e46ccfdaccc08e74a314336",
+        p.fallback_invoke,
     )?;
     let fallback_route = pinned_call(
         scan,
         invoke,
         0x52,
         0x49,
-        "bcf5987885aafe7bae9b563047f0068a6ae6e46e8d5e3ef49305974bf03da231",
+        p.fallback_route,
     )?;
     if call(scan, fallback_route, 0x32)? != update {
         return None;
     }
     let listener = row_listener(scan, update, 0x101, 0xf0)?;
-    pinned(scan, listener, 0x1fb, ROW_WORKSPACE_HANDLER)?;
+    pinned(scan, listener, 0x1fb, p.row_workspace_handler)?;
     if call(scan, listener, 0x87)? != downgrade {
         return None;
     }
-    pinned_call(scan, listener, 0xc9, 0x318, ROW_FOCUS)?;
-    verify_retained_navigation(scan, listener)?;
-    let click = pinned_call(scan, listener, 0xe1, 0x60, CHANNEL_TAB_FROM_CLICK)?;
+    pinned_call(scan, listener, 0xc9, 0x318, p.row_focus)?;
+    verify_retained_navigation(scan, p, listener)?;
+    let click = pinned_call(scan, listener, 0xe1, 0x60, p.channel_tab_from_click)?;
     let site = hook_site(scan, listener, 0xe1, click)?;
     Some((site, call(scan, update, 0x31)?))
 }
 
-fn verify_retained_navigation(scan: &ReferenceScan<'_, '_>, listener: usize) -> Option<()> {
+fn verify_retained_navigation(
+    scan: &ReferenceScan<'_, '_>,
+    p: &Profile,
+    listener: usize,
+) -> Option<()> {
     // The branch after tab handling navigates the clicked channel. Follow
     // it through the retained row wrapper to the stock voice and stage
     // service lookups. The separate forum branch is earlier in the listener.
@@ -382,7 +466,7 @@ fn verify_retained_navigation(scan: &ReferenceScan<'_, '_>, listener: usize) -> 
         navigate,
         0x1c,
         0x3a0,
-        "2b4a21642c9e2af916000cbfd0918ad587e04a7ee2bd4c35f7049d9ae94016b0",
+        p.navigate_row,
     )?;
     let voice = pinned_call(scan, navigate, 0x382, 0x30, VOICE_LOOKUP)?;
     pinned_call(
@@ -404,7 +488,7 @@ fn verify_retained_navigation(scan: &ReferenceScan<'_, '_>, listener: usize) -> 
         select,
         0x51,
         0xcf,
-        "b13963d20d253879a5dcbb12d7312aab5e33b343cd54060aac2b3d8e0f21ca0b",
+        p.select_dispatch,
     )?;
     if call(scan, dispatch, 0x8c)? != voice {
         return None;
@@ -414,12 +498,12 @@ fn verify_retained_navigation(scan: &ReferenceScan<'_, '_>, listener: usize) -> 
         voice,
         0x1b,
         0x86,
-        "83049498abc57e7916b545e0128193b9ef17b709e60b5612d3872020ed740f1a",
+        p.voice_service,
     )?;
     Some(())
 }
 
-fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>) -> Option<()> {
+fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>, p: &Profile) -> Option<()> {
     let mut matched = None;
     for label in scan.find_bytes(b"sidebar-channelrow-slop") {
         for reference in scan.code_refs(label..label + 1) {
@@ -429,7 +513,7 @@ fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>) -> Option<()> {
                     scan,
                     render,
                     0x2573,
-                    "182e41085a0b0cd3e83d6a01fcd804cb80df9460b6085ea32eb30e2efc744195",
+                    p.text_render,
                 )
                 .is_none()
             {
@@ -449,7 +533,7 @@ fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         render,
         0x147a,
         0x60f,
-        "fbfa4b67764bd3376613c0436c1d95c9aeb39e8a2068caf3f8a9b194ac6bf342",
+        p.text_body,
     )?;
     let activate = pinned_call(
         scan,
@@ -463,14 +547,14 @@ fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         activate,
         0x45,
         0xf5,
-        "aaa5816f0a5ad4bfb7b6a0a5151e7831dc54014da0d332f7d8f80a1b57b94827",
+        p.text_action,
     )?;
     let register = pinned_call(
         scan,
         activate,
         0x24,
         0xc9,
-        "aa0d3bdfdd8b5351bdd65be92d86e65cde375f24bfa12be4144540516954faa6",
+        p.text_register,
     )?;
     let table = rip_lea(scan, register + 0x69)?;
     let relay = scan.read_usize(table + 0x20)?;
@@ -478,7 +562,7 @@ fn verify_mana_text_renderer(scan: &ReferenceScan<'_, '_>) -> Option<()> {
         scan,
         relay,
         0xbe,
-        "830941a6be946928d904914162ca65f7cfa8433656d82b4a957d763fa18b9eb8",
+        p.text_relay,
     )
 }
 
@@ -628,9 +712,10 @@ mod tests {
         #[cfg(feature = "native-development-hooks")]
         {
             let renderer = locate_source(&scan).unwrap().render;
-            let passive = observe::prepare(&scan, renderer).unwrap();
+            let p = &PROFILES[locate_source(&scan).unwrap().build];
+            let passive = observe::prepare(&scan, p, renderer).unwrap();
             passive.verify(image).unwrap();
-            assert!(observe::prepare(&scan, renderer + 1).is_none());
+            assert!(observe::prepare(&scan, p, renderer + 1).is_none());
         }
         assert_eq!(
             prepared.sites.map(|site| site.address),
@@ -652,7 +737,8 @@ mod tests {
             scan.read(cleanup, 5).unwrap(),
             &[0x48, 0x8d, 0x4d, 0xe0, 0xe8]
         );
-        assert!(!scoped_click_valid(&scan, prepared.event + 1));
+        let p = &PROFILES[locate_source(&scan).unwrap().build];
+        assert!(!scoped_click_valid(&scan, p, prepared.event + 1));
         assert!(prepare(&scan, downgrade + 1).is_err());
         drop(scan);
 

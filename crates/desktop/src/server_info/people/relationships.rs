@@ -29,43 +29,49 @@ pub(super) struct Reader {
 type Presence = unsafe extern "C" fn(*const c_void, u64) -> u8;
 crate::fn_ptr_opt_addr!(Presence, presence_opt_addr);
 
+/// Start at the restricted-accounts renderer. It renders separate blocked
+/// and ignored groups from a typed projection of the same official State.
+/// Its whole body also selects the build for every later People digest.
+pub(super) fn renderer(scan: &ReferenceScan<'_, '_>) -> Option<usize> {
+    const HEADER: &[u8] = b"restricted-headerYou\xe2\x80\x99re in control.";
+    let mut renderers = scan.find_bytes(HEADER).into_iter().flat_map(|label| {
+        scan.code_refs(label..label + 1)
+            .into_iter()
+            .map(|reference| reference.function)
+    });
+    let renderer = renderers.next()?;
+    renderers.next().is_none().then_some(renderer)
+}
+
+pub(super) const RENDERER_BYTES: usize = 0x5de8;
+
 impl Reader {
     pub(super) fn locate(
         scan: &ReferenceScan<'_, '_>,
         store: &Metadata,
         user: Option<usize>,
+        build: &super::Build,
     ) -> Option<Self> {
-        // Start at the restricted-accounts renderer. It renders separate blocked
-        // and ignored groups from a typed projection of the same official State.
-        const HEADER: &[u8] = b"restricted-headerYou\xe2\x80\x99re in control.";
-        let mut renderers = scan.find_bytes(HEADER).into_iter().flat_map(|label| {
-            scan.code_refs(label..label + 1)
-                .into_iter()
-                .map(|reference| reference.function)
-        });
-        let renderer = renderers.next()?;
-        if renderers.next().is_some() {
-            return None;
-        }
+        let renderer = renderer(scan)?;
         pinned(
             scan,
             renderer,
-            0x5de8,
-            "615d3fda932a1ea3a21ec8b4428915cbf86d3d4157a8ada23a3a1d3972e8b3e9",
+            RENDERER_BYTES,
+            build.renderer,
         )?;
         let query = call(scan, renderer, 0xb5)?;
         pinned(
             scan,
             query,
             0xad,
-            "eebf6c21d2cdd49a15349789136c8bf5a925479a0b651dd2bef820b9c4009b99",
+            build.query,
         )?;
         let snapshot = call(scan, query, 0x80)?;
         pinned(
             scan,
             snapshot,
             0x860,
-            "7fe147a9d1c194a19d0118b5fe7811a40a6183bd5b72699041f849fb776712c9",
+            build.snapshot,
         )?;
         if call(scan, snapshot, 0x36)? != store.read_wrapper || store.state_offset != 0x10 {
             return None;
@@ -78,21 +84,21 @@ impl Reader {
             scan,
             select,
             0xe4,
-            "992041a4f23c983cb58cfe300536feb117aab24b5c839148092808a5fc0aebaf",
+            build.select,
         )?;
         let enumerate = call(scan, select, 0x8c)?;
         pinned(
             scan,
             enumerate,
             0x164,
-            "b052abc1e58d94240e9418e54a5c83eebd7a0fe139ee072a6f433a4647e0d975",
+            build.enumerate,
         )?;
         let predicate = call(scan, enumerate, 0x6a)?;
         let body = crate::native_layout_read::checked_body(
             scan,
             predicate,
             0x84,
-            "942078b90248a3d1d7a597afc7d275ec041120d4267c6374caf00dab8bbb96f4",
+            build.predicate,
         )?;
         let table = body
             .iter()
@@ -123,8 +129,13 @@ impl Reader {
             return None;
         }
         Some(Self {
-            presence: user.and_then(|user| locate_presence(scan, store, predicate, user)),
+            presence: user.and_then(|user| locate_presence(scan, store, predicate, user, build)),
         })
+    }
+
+    #[cfg(test)]
+    pub(super) fn has_presence(&self) -> bool {
+        self.presence.is_some()
     }
 
     /// The relation selector and native status formatter use the same immutable
@@ -202,13 +213,14 @@ fn locate_presence(
     store: &Metadata,
     predicate: usize,
     user: usize,
+    build: &super::Build,
 ) -> Option<Presence> {
     let read = call(scan, predicate, 0x34)?;
     pinned(
         scan,
         read,
         0x15b,
-        "43aa5b09d336da8048b7a43f75e6cbab851846dee7301b123c823853eb49a512",
+        build.read,
     )?;
     // Both map helpers and the User fallback must match the established cache
     // operations before the getter can be called within the lease.
@@ -238,7 +250,7 @@ fn locate_presence(
         scan,
         formatter,
         0x1eb5,
-        "1495dfb5631fa021b80a1e91f98e9f927af1f6d43972c5c99695a748c986e071",
+        build.formatter,
     )?;
     let select = call(scan, formatter, 0x136f)?;
     let tail = x86::disasm(scan.read(select, 0x1f)?, select, usize::MAX);
